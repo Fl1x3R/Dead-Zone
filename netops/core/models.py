@@ -1,0 +1,204 @@
+"""
+core/models.py
+==============
+Спільні dataclass-моделі, що фіксують інтерфейс між модулями.
+Визначено на тижні 1 згідно з ТЗ, розділ 6 «Основні сутності даних».
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Optional
+
+
+# ---------------------------------------------------------------------------
+# Перелічення
+# ---------------------------------------------------------------------------
+
+class NodeType(str, Enum):
+    """Тип вузла мережі."""
+    PC       = "pc"
+    ROUTER   = "router"
+    SWITCH   = "switch"
+    PHONE    = "phone"
+    TV       = "tv"
+    IOT      = "iot"
+    HOP      = "hop"        # транзитний вузол traceroute
+    INTERNET = "internet"
+    UNKNOWN  = "unknown"
+
+
+class LinkType(str, Enum):
+    """Тип каналу зв'язку."""
+    ETHERNET = "ethernet"
+    WIFI     = "wifi"
+    WAN      = "wan"
+    VIRTUAL  = "virtual"    # для режиму what-if
+    UNKNOWN  = "unknown"
+
+
+class NodeState(str, Enum):
+    """Стан вузла."""
+    ONLINE  = "online"
+    OFFLINE = "offline"
+    UNKNOWN = "unknown"
+
+
+class LinkState(str, Enum):
+    """Стан каналу."""
+    OK       = "ok"
+    WARNING  = "warning"    # > 70 % завантаження
+    CRITICAL = "critical"   # > 90 % завантаження
+    DOWN     = "down"
+    UNKNOWN  = "unknown"
+
+
+class EventLevel(str, Enum):
+    """Рівень критичності події."""
+    INFO     = "INFO"
+    WARNING  = "WARNING"
+    CRITICAL = "CRITICAL"
+
+
+class EventType(str, Enum):
+    """Тип події."""
+    LINK_UP          = "link_up"
+    LINK_DOWN        = "link_down"
+    LINK_WARNING     = "link_warning"
+    LINK_CRITICAL    = "link_critical"
+    LINK_NORMAL      = "link_normal"
+    NODE_ONLINE      = "node_online"
+    NODE_OFFLINE     = "node_offline"
+    NODE_DISCOVERED  = "node_discovered"
+    SPEED_RESULT     = "speed_result"
+    SYSTEM           = "system"
+
+
+# ---------------------------------------------------------------------------
+# Node
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Node:
+    """
+    Вузол мережі.
+
+    Attributes:
+        id:           Унікальний рядковий ідентифікатор (IP або MAC).
+        node_type:    Тип вузла (NodeType).
+        ip:           IP-адреса (може бути None для деяких вузлів).
+        mac:          MAC-адреса (може бути None).
+        vendor:       Виробник за OUI-базою.
+        hostname:     DNS/NetBIOS ім'я (якщо вдалося визначити).
+        state:        Поточний стан (NodeState).
+        last_seen:    Unix timestamp останнього виявлення.
+        is_virtual:   True — вузол доданий вручну в режимі what-if.
+        extra:        Довільні додаткові атрибути.
+    """
+    id:          str
+    node_type:   NodeType  = NodeType.UNKNOWN
+    ip:          Optional[str] = None
+    mac:         Optional[str] = None
+    vendor:      Optional[str] = None
+    hostname:    Optional[str] = None
+    state:       NodeState = NodeState.UNKNOWN
+    last_seen:   float     = field(default_factory=time.time)
+    is_virtual:  bool      = False
+    extra:       dict      = field(default_factory=dict)
+
+    def display_name(self) -> str:
+        """Зрозуміле для людини ім'я вузла."""
+        return self.hostname or self.ip or self.mac or self.id
+
+
+# ---------------------------------------------------------------------------
+# Link
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Link:
+    """
+    Канал між двома вузлами.
+
+    Attributes:
+        id:           Унікальний рядковий ідентифікатор.
+        src_id:       id вузла-джерела.
+        dst_id:       id вузла-призначення.
+        link_type:    Тип каналу (LinkType).
+        capacity_bps: Пропускна здатність, біт/с (None = невідома).
+        current_rx_bps: Поточне завантаження на прийом, біт/с.
+        current_tx_bps: Поточне завантаження на передачу, біт/с.
+        state:        Стан каналу (LinkState).
+        is_virtual:   True — канал доданий у режимі what-if.
+        extra:        Довільні додаткові атрибути.
+    """
+    id:              str
+    src_id:          str
+    dst_id:          str
+    link_type:       LinkType  = LinkType.UNKNOWN
+    capacity_bps:    Optional[float] = None
+    current_rx_bps:  float = 0.0
+    current_tx_bps:  float = 0.0
+    state:           LinkState = LinkState.UNKNOWN
+    is_virtual:      bool  = False
+    extra:           dict  = field(default_factory=dict)
+
+    @property
+    def utilization(self) -> Optional[float]:
+        """Завантаженість каналу у відсотках (None якщо ємність невідома)."""
+        if not self.capacity_bps:
+            return None
+        peak = max(self.current_rx_bps, self.current_tx_bps)
+        return min(peak / self.capacity_bps * 100, 100.0)
+
+
+# ---------------------------------------------------------------------------
+# Metric
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Metric:
+    """
+    Одиниця метрики, зібраної колектором.
+
+    Attributes:
+        id:        Ідентифікатор вузла або каналу.
+        ts:        Unix timestamp виміру.
+        rx_bps:    Швидкість прийому, біт/с.
+        tx_bps:    Швидкість передачі, біт/с.
+        rtt_ms:    Затримка, мс.
+        jitter_ms: Джитер, мс.
+        loss_pct:  Відсоток втрат пакетів (0–100).
+    """
+    id:         str
+    ts:         float = field(default_factory=time.time)
+    rx_bps:     Optional[float] = None
+    tx_bps:     Optional[float] = None
+    rtt_ms:     Optional[float] = None
+    jitter_ms:  Optional[float] = None
+    loss_pct:   Optional[float] = None
+
+
+# ---------------------------------------------------------------------------
+# Event
+# ---------------------------------------------------------------------------
+
+@dataclass
+class Event:
+    """
+    Подія в системі сповіщень.
+
+    Attributes:
+        ts:          Unix timestamp події.
+        level:       Рівень критичності (EventLevel).
+        event_type:  Тип події (EventType).
+        obj_id:      Ідентифікатор об'єкта (вузла/каналу).
+        description: Текстовий опис для відображення в UI.
+    """
+    ts:          float      = field(default_factory=time.time)
+    level:       EventLevel = EventLevel.INFO
+    event_type:  EventType  = EventType.SYSTEM
+    obj_id:      str        = ""
+    description: str        = ""

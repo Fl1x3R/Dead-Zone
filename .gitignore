@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Database (local data — не включати в репозиторій)
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Config з секретами
+config/secrets.json
+
+# PyInstaller
+dist/
+build/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# Tests
+.pytest_cache/
+htmlcov/
+.coverage
