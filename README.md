@@ -1,225 +1,200 @@
-# NetOps Dashboard — Звіт аудиту: Тиждень 1
+# 🌐 Dead Zone — Десктопна система моніторингу та аналізу комп'ютерної мережі
 
-> **Дата аудиту:** 2026-10-08
-> **Перевіряв:** Antigravity AI Code Reviewer
-> **Версія ТЗ:** «ТЗ_ NetOps Dashboard.md» (279 рядків)
-> **Предмет перевірки:** Завдання Тижня 1 — «Аналіз роутера (SNMP/UPnP/API), схема БД, каркас застосунку, репозиторій»
+> **Dead Zone** *(первинна робоча назва в ТЗ: NetOps Dashboard)* — це десктопний програмний комплекс реального часу для безперервного моніторингу, діагностики, візуалізації топології та інтелектуального аналізу комп'ютерної мережі (домашньої або SOHO).
 
 ---
 
-## 1. Загальний вердикт
+## 📌 Паспорт проєкту
 
-| Статус | Оцінка |
-|--------|--------|
-| ✅ **Тиждень 1 — ВИКОНАНО** | 100 % вимог закрито, 35 тестів у 3 файлах |
-
-> 💡 **Тестове середовище:** Середовище успішно відновлено (Python 3.12.15). Усі 35 тестів автоматично виконані та успішно пройдені.
-
----
-
-## 2. Вимоги Тижня 1 — деталізований статус
-
-### 2.1 Аналіз роутера (SNMP / UPnP / HTTP API)
-
-| Вимога ТЗ | Файл | Статус | Коментар |
-|-----------|------|--------|----------|
-| Визначення методу збору лічильників (SNMP / UPnP / HTTP API) | `netops/collectors/router/probe.py` | ✅ Готово | `RouterProbe.run()` — авто-зонд SNMP → UPnP → HTTP API |
-| SNMP-зонд (pysnmp, async GET sysDescr) | `netops/collectors/router/snmp.py` | ✅ Готово | Async pysnmp hlapi v3 |
-| UPnP IGD зонд (SSDP + SOAP GetStatusInfo) | `netops/collectors/router/upnp.py` | ✅ Готово | Чистий socket/requests, без зовнішніх lib |
-| HTTP API зонд (TP-Link, ASUS, MikroTik, Keenetic, OpenWrt) | `netops/collectors/router/http_api.py` | ✅ Готово | 5 відомих URL-кандидатів |
-| `make_collector()` — фабрика потрібного колектора | `probe.py` L61–85 | ✅ Готово | Повертає `SnmpCollector`, `UpnpCollector` або `HttpApiCollector` |
-| Визначення шлюзу (обхід VPN-адаптерів) | `netops/gui/main_window.py` L370–385 | ✅ Готово | Regex-парсинг `ipconfig` |
-
-### 2.2 Схема БД (SQLite)
-
-| Таблиця | Поля | Статус |
-|---------|------|--------|
-| `nodes` | id, node_type, ip, mac, vendor, hostname, state, last_seen, is_virtual, extra | ✅ |
-| `links` | id, src_id, dst_id, link_type, capacity_bps, current_rx_bps, current_tx_bps, state, is_virtual, extra | ✅ |
-| `metrics` | rowid, id, ts, rx_bps, tx_bps, rtt_ms, jitter_ms, loss_pct | ✅ |
-| `events` | rowid, ts, level, event_type, obj_id, description | ✅ |
-| Індекси | `idx_metrics_id_ts`, `idx_events_ts` | ✅ |
-| WAL-режим | `PRAGMA journal_mode = WAL` | ✅ |
-| Зовнішні ключі | `FOREIGN KEY (src_id/dst_id) REFERENCES nodes(id)` | ✅ |
-| Очищення | Метрики 7 днів, події 30 днів (`cleanup_old_data`) | ✅ |
-
-Файл: `netops/core/database.py`
-
-### 2.3 Спільні сутності (Node / Link / Metric / Event)
-
-| Клас | Файл | Повнота |
-|------|------|---------|
-| `Node` | `core/models.py` L83–113 | ✅ id, type, ip, mac, vendor, hostname, state, last_seen, is_virtual, extra |
-| `Link` | `core/models.py` L120–154 | ✅ id, src/dst, type, capacity, rx/tx, state, is_virtual; `.utilization` property |
-| `Metric` | `core/models.py` L161–181 | ✅ id, ts, rx_bps, tx_bps, rtt_ms, jitter_ms, loss_pct |
-| `Event` | `core/models.py` L188–204 | ✅ ts, level, event_type, obj_id, description |
-| Перелічення | NodeType(9), LinkType(5), NodeState(3), LinkState(5), EventLevel(3), EventType(11) | ✅ |
-
-### 2.4 Каркас застосунку (GUI)
-
-| Компонент | Файл | Статус |
-|-----------|------|--------|
-| Головне вікно (QMainWindow + 4 вкладки) | `netops/gui/main_window.py` | ✅ |
-| Темна тема (glassmorphism + GitHub-palette) | `main_window.py` L159–273 | ✅ |
-| Вкладка «Дашборд» | `netops/gui/dashboard.py` | ✅ Каркас |
-| Вкладка «Топологія» | `netops/gui/topology.py` | ✅ Каркас |
-| Вкладка «Події» | `netops/gui/events.py` | ✅ Каркас |
-| Вкладка «Рекомендації» | `netops/gui/recommendations.py` | ✅ Каркас |
-| Статусний рядок + таймер оновлення | `main_window.py` L341–345 | ✅ |
-| Кнопка «Зондувати роутер» (фоновий QThread) | `main_window.py` L285–323 | ✅ |
-
-### 2.5 Базові колектори
-
-| Колектор | Файл | Статус |
-|----------|------|--------|
-| `BaseCollector` (QThread-цикл) | `collectors/base.py` | ✅ start/stop/run/msleep |
-| `InterfaceCollector` (psutil, F-1.1) | `collectors/interfaces.py` | ✅ Працює |
-| `PingCollector` (ping, F-1.3) | `collectors/ping.py` | ✅ Базова реалізація |
-| `LanScanCollector` (F-1.4) | `collectors/lan_scan.py` | ⚙️ Каркас (Тиждень 3) |
-| `TracerouteCollector` (F-1.5) | `collectors/traceroute.py` | ⚙️ Каркас (Тиждень 3) |
-| `SpeedtestCollector` (F-1.6) | `collectors/speedtest.py` | ⚙️ Каркас (Тиждень 6) |
-
-### 2.6 Ядро: EventEngine + Settings + NetworkGraph
-
-| Модуль | Файл | Статус |
-|--------|------|--------|
-| `EventEngine` — дебаунс N=3, пороги 70%/90% (F-4.1–4.5, F-4.8) | `core/event_engine.py` | ✅ |
-| `Settings` — синглтон, settings.json + secrets.json (NF-6) | `config/settings.py` | ✅ |
-| `NetworkGraph` — networkx.DiGraph, базовий аналіз (F-5.1) | `analysis/graph.py` | ✅ Структура |
-
-### 2.7 Нефункціональні вимоги Тижня 1
-
-| ID | Вимога | Статус |
-|----|--------|--------|
-| NF-3 | SQLite + WAL + індекси + очищення | ✅ |
-| NF-6 | Секрети поза кодом (secrets.json у .gitignore) | ✅ |
-| NF-8 | Інтерфейс українською мовою | ✅ |
-| NF-9 | Структуровані модулі + базові тести | ✅ |
+| Параметр | Значення |
+| :--- | :--- |
+| **Назва проєкту** | **Dead Zone** |
+| **Цільова ОС** | Windows 10 / 11 (x64) |
+| **Стек технологій** | Python 3.12+, PySide6 (Qt for Python), pyqtgraph, SQLite (WAL), psutil, pysnmp, networkx |
+| **Поточна версія** | `0.2.0` (Повний стан після завершення завдань Тижня 2) |
+| **Статус тестування** | ✅ **71 із 71 тесту пройдено (100 %)** у 6 тестових модулях |
+| **Автономний дистрибутив** | `dist/Dead Zone.exe` (PyInstaller, працює без встановленого Python) |
+| **База даних** | `data/netops.db` (SQLite у режимі WAL із зовнішніми ключами та авто-ротацією) |
 
 ---
 
-## 3. Статистика тестів (статичний аудит)
+## 🎯 Мета та розв'язувані проблеми
 
-| Файл тестів | Клас | Кількість тестів |
-|-------------|------|-----------------|
-| `tests/test_models.py` | `TestNode` | 5 |
-| | `TestLink` | 5 |
-| | `TestMetric` | 1 |
-| | `TestEvent` | 2 |
-| `tests/test_database.py` | `TestNodeCRUD` | 5 |
-| | `TestLinkCRUD` | 2 |
-| | `TestMetrics` | 3 |
-| | `TestEvents` | 3 |
-| `tests/test_event_engine.py` | `TestDebounce` | 4 |
-| | `TestThresholds` | 2 |
-| | `TestNodeCheck` | 2 |
-| | `TestUpdateThresholds` | 1 |
-| **РАЗОМ** | | **35 тестів** |
+У типовій домашній мережі користувач має доступ лише до власного комп'ютера та вебінтерфейсу роутера, але позбавлений доступу до обладнання провайдера (ISP) чи керованих комутаторів. Коли виникають затримки в онлайн-іграх, зависання робочих відеоконференцій або падіння швидкості, виявити першопричину вкрай важко:
+- Чи це перевантажений локальний Wi-Fi / Ethernet канал?
+- Чи локальний ПК завантажує фонові оновлення?
+- Чи це вузьке місце або перевантаження WAN-порту роутера?
+- Чи це проблема на боці провайдера (високий RTT або втрата пакетів на магістральних серверах)?
 
-> ✅ **Виконання тестів:** Середовище відновлено (Python 3.12.15 + uv), всі **35 із 35 тестів успішно пройдено** (0 failed, 1 warning, час виконання 2.80s).
-> Команда для запуску:
-> ```powershell
-> .venv\Scripts\pytest.exe -v
-> ```
+**Dead Zone** усуває цю невизначеність:
+1. Збирає телеметрію в реальному часі без блокування UI.
+2. Проводить мульти-моніторинг затримок та розраховує джитер (RFC 3550).
+3. Знімає апаратні показники трафіку роутера через UPnP IGD SOAP або каскад SNMP / HTTP API.
+4. Будує інтерактивні графіки та топологічний граф з'єднань.
+5. Фіксує аномалії рушієм подій із захистом від брязкоту (дебаунсинг $N=3$).
+6. Формує обґрунтовані рекомендації щодо ліквідації вузьких місць і резервування лінків.
 
 ---
 
-## 4. Знайдені проблеми та зауваження
+## 📊 Поточний статус реалізації за планом ТЗ
 
-### 🔴 Критичні (блокують запуск)
-
-*Критичних проблем немає (усі усунено).*
-
-| # | Проблема | Статус | Рішення |
-|---|----------|--------|---------|
-| 1 | **venv зламаний** (відсутній інтерпретатор) | ✅ **ВИПРАВЛЕНО** | Встановлено `uv`, створено `.venv` на Python 3.12.15, інстальовано залежності, всі тести пройдено |
-
-### 🟡 Середні (обмежений функціонал)
-
-| # | Проблема | Місце | Рекомендація |
-|---|----------|-------|--------------|
-| 2 | `PingCollector._ping()` — **jitter завжди `None`** (коментар «в тижні 2») | `collectors/ping.py` L73 | Запланований Тиждень 2 ✓ |
-| 3 | `_detect_gateway()` у `probe.py` — не фільтрує VPN-адаптери (Radmin, vEthernet) | `probe.py` L388–415 | MainWindow має свою коректну реалізацію; уніфікувати у Тижні 2 |
-| 4 | `lan_scan.py`, `traceroute.py`, `speedtest.py` — заглушки без реальної логіки | `collectors/` | Заплановані Тижні 2–3 ✓ |
-| 5 | `NetworkGraph.articulation_points()`, `bridges()`, `bottlenecks()` — порожні | `analysis/graph.py` L86–99 | Запланований Тиждень 6 ✓ |
-
-### 🟢 Рекомендації (не блокують)
-
-| # | Рекомендація |
-|---|-------------|
-| 6 | Додати `conftest.py` у `tests/` для спільних фікстур |
-| 7 | `db_path` у `settings.py` defaults — відносний рядок; при запуску не з кореня може не знайтися |
-| 8 | У `requirements.txt` відсутній `speedtest-cli` (потрібен для F-1.6 на Тижні 2) |
+| Етап / Тиждень | Опис етапу за ТЗ | Статус | Реалізований функціонал |
+| :--- | :--- | :---: | :--- |
+| **Тиждень 1** | Аналіз роутера (SNMP/UPnP/API), схема БД, каркас застосунку | ✅ **ВИКОНАНО** | • Зонд роутера `RouterProbe` (SNMP v2c $\to$ UPnP IGD $\to$ HTTP API)<br>• База даних SQLite з WAL, індексами й авто-очищенням<br>• Доменні датакласи: `Node`, `Link`, `Metric`, `Event`<br>• Каркас GUI PySide6 (4 вкладки, темна тема, статусний рядок)<br>• Рушій подій `EventEngine` (пороги 70%/90%, дебаунс $N=3$) |
+| **Тиждень 2** | Колектори трафіку та затримок, запис у БД, живі графіки | ✅ **ВИКОНАНО** | • Відновлено середовище: Python 3.12.15 + швидкий менеджер `uv`<br>• `InterfaceCollector`: відсікання віртуальних адаптерів (VPN, Hyper-V, VMware, Docker) + LinkSpeed<br>• `PingCollector`: мульти-пінг (Шлюз + DNS 1.1.1.1 + Інтернет 8.8.8.8), джитер RFC 3550, двомовний парсер UA/EN<br>• Точне визначення фізичного шлюзу `_detect_physical_gateway()`<br>• `UpnpCollector`: збір лічильників WAN роутера (SOAP `WANCommonInterfaceConfig:1`)<br>• Динамічні графіки `pyqtgraph` (трафік Rx/Tx, затримка RTT, втрати Loss %)<br>• Перемикач джерела трафіку («🖥 Локальний ПК» vs «🌐 WAN роутера»)<br>• 6 KPI-карток з відображенням avg/max за період<br>• Автоматичний запис метрик і подій у SQLite БД<br>• **71 тест із 71 пройдено (100 %)**<br>• Автономна збірка EXE-файлу `dist/Dead Zone.exe` |
+| **Тиждень 3** | Виявлення пристроїв LAN, побудова графа мережі, старт тест-плану | ⏳ *На черзі* | • Реалізація `LanScanCollector` (ARP-скан + ping sweep, OUI vendor lookup)<br>• Побудова топологічного графа `NetworkGraph` + візуалізація `TopologyTab`<br>• Старт тест-плану та перші тестові сценарії |
+| **Тиждень 4–5** | Аналіз метрик, матриця затримок, візуалізація проблем на графі | ⏳ *Заплановано* | • Traceroute-колектор `traceroute.py`<br>• Візуалізація утилізації лінків кольором на графі (зелений / жовтий / червоний)<br>• Матриця затримок |
+| **Тиждень 6** | Speedtest, пошук вузьких місць, система рекомендацій | ⏳ *Заплановано* | • Колектор реальної ємності `speedtest.py`<br>• Алгоритми пошуку вузьких місць, точок зчленування та мостів (networkx)<br>• Генератор рекомендацій `recommendations.py` |
 
 ---
 
-## 5. Структура проєкту
+## 🏗 Архітектура та структура репозиторію
+
+Проєкт побудовано за принципом **чистої модульної архітектури** (Separation of Concerns). Модулі ядра, збору даних та аналітики повністю ізольовані від графічного інтерфейсу PySide6, що забезпечує бездоганну тестованість та можливість виконання через CLI.
 
 ```
 Dead Zone/
-├── netops/
-│   ├── __main__.py              # Точка входу
-│   ├── collectors/
-│   │   ├── base.py              # BaseCollector (QThread)         ✅
-│   │   ├── interfaces.py        # psutil rx/tx (F-1.1)            ✅
-│   │   ├── ping.py              # RTT/loss (F-1.3)                ✅ базова
-│   │   ├── lan_scan.py          # ARP-скан (F-1.4)                ⚙️ Тиждень 3
-│   │   ├── traceroute.py        # Traceroute (F-1.5)              ⚙️ Тиждень 3
-│   │   ├── speedtest.py         # Speedtest (F-1.6)               ⚙️ Тиждень 6
-│   │   └── router/
-│   │       ├── probe.py         # Авто-зонд SNMP/UPnP/HTTP        ✅
-│   │       ├── snmp.py          # SNMP-колектор                   ✅
-│   │       ├── upnp.py          # UPnP-колектор                   ✅
-│   │       └── http_api.py      # HTTP API-колектор               ✅
-│   ├── core/
-│   │   ├── models.py            # Node/Link/Metric/Event           ✅
-│   │   ├── database.py          # SQLite CRUD + агрегація          ✅
-│   │   └── event_engine.py      # Сповіщення + дебаунс            ✅
-│   ├── config/
-│   │   └── settings.py          # Синглтон налаштувань            ✅
-│   ├── analysis/
-│   │   ├── graph.py             # NetworkGraph (networkx)          ✅ структура
-│   │   └── recommendations.py   # Рекомендації                    ⚙️ Тиждень 6
-│   └── gui/
-│       ├── main_window.py       # MainWindow + темна тема          ✅
-│       ├── dashboard.py         # Вкладка Дашборд                 ✅ каркас
-│       ├── topology.py          # Вкладка Топологія               ✅ каркас
-│       ├── events.py            # Вкладка Події                   ✅ каркас
-│       └── recommendations.py   # Вкладка Рекомендації            ✅ каркас
-├── tests/
-│   ├── test_models.py           # 13 тестів                       ✅
-│   ├── test_database.py         # 13 тестів                       ✅
-│   └── test_event_engine.py     #  9 тестів                       ✅
-├── data/
-│   └── netops.db                # SQLite (WAL-режим, існує)
-├── requirements.txt             # Усі залежності                  ✅
-└── ТЗ_ NetOps Dashboard.md      # Технічне завдання
+├── run.py                          # Точка швидкого запуску застосунку
+├── DeadZone.spec                   # Конфігурація збирання PyInstaller у бінарний EXE
+├── COMMANDS.md                     # Повний довідник команд (запуск, тести, CLI-діагностика)
+├── README.md                       # Головна документація проєкту
+├── SYSTEM_ARCHITECTURE_REPORT.md   # Деталізований архітектурний звіт
+├── requirements.txt                # Залежності Python
+├── ТЗ_ NetOps Dashboard.md         # Вихідне технічне завдання
+│
+├── netops/                         # [ОСНОВНИЙ ПАКЕТ ЗАСТОСУНКУ]
+│   ├── __main__.py                 # Точка входу: ініціалізація QApplication("Dead Zone")
+│   ├── core/                       # [ЯДРО] Моделі даних, SQLite БД, бізнес-правила
+│   │   ├── models.py               # Датакласи: Node, Link, Metric, Event + Enums
+│   │   ├── database.py             # SQLite DDL, WAL-режим, CRUD, агрегація, індекси
+│   │   └── event_engine.py         # Аналіз порогів 70%/90%, дебаунсинг N=3
+│   ├── collectors/                 # [ДЖЕРЕЛА ТЕЛЕМЕТРІЇ] Асинхронні QThread-робітники
+│   │   ├── base.py                 # Базовий абстрактний клас BaseCollector (QThread)
+│   │   ├── interfaces.py           # Збір rx/tx адаптерів ПК, фільтр віртуальних карт
+│   │   ├── ping.py                 # Мульти-пінг: Шлюз, DNS, 8.8.8.8 + RFC 3550 джитер
+│   │   ├── lan_scan.py             # Каркас ARP-сканування мережі (Тиждень 3)
+│   │   ├── traceroute.py           # Каркас Traceroute (Тиждень 3)
+│   │   ├── speedtest.py            # Каркас Speedtest (Тиждень 6)
+│   │   └── router/                 # Підсистема взаємодії з маршрутизатором
+│   │       ├── probe.py            # Каскадний авто-зонд роутера (RouterProbe)
+│   │       ├── snmp.py             # Колектор SNMP v2c (pysnmp)
+│   │       ├── upnp.py             # Колектор UPnP IGD SOAP (лічильники WAN)
+│   │       └── http_api.py         # Колектор HTTP REST / Web-парсинг
+│   ├── analysis/                   # [АНАЛІТИКА ТА ГРАФИ]
+│   │   ├── graph.py                # NetworkGraph на базі networkx.DiGraph
+│   │   └── recommendations.py      # Генератор рекомендацій оптимізації
+│   ├── config/                     # [КОНФІГУРАЦІЯ ТА СЕКРЕТИ]
+│   │   ├── settings.py             # Синглтон налаштувань Settings.instance()
+│   │   ├── settings.json           # Загальні конфігураційні параметри
+│   │   └── secrets.json            # Облікові дані роутера (у .gitignore)
+│   └── gui/                        # [ГРАФІЧНИЙ ІНТЕРФЕЙС PySide6]
+│       ├── main_window.py          # Головне вікно, потік зондування, статусний рядок
+│       ├── dashboard.py            # Вкладка Дашборд: 6 KPI + динамічні графіки pyqtgraph
+│       ├── topology.py             # Вкладка інтерактивної топології
+│       ├── events.py               # Вкладка таблиці журналу подій
+│       └── recommendations.py      # Вкладка відображення рекомендацій
+│
+├── tests/                          # [НАБІР АВТОМАТИЗОВАНИХ ТЕСТІВ — 71 ТЕСТ]
+│   ├── test_models.py              # 13 тестів моделей даних та утилізації лінків
+│   ├── test_database.py            # 13 тестів SQLite CRUD, WAL та очищення
+│   ├── test_event_engine.py        #  9 тестів дебаунсингу N=3 та порогів
+│   ├── test_interface_collector.py # 13 тестів фільтрації віртуальних карт та LinkSpeed
+│   ├── test_ping_collector.py      # 14 тестів парсеру UA/EN, RFC 3550 джитеру та цілей
+│   └── test_upnp_collector.py      #  9 тестів SOAP XML WAN лічильників та дельти швидкості
+│
+├── dist/
+│   └── Dead Zone.exe               # Готовий скомпільований автономний EXE-файл
+└── data/
+    └── netops.db                   # Персистентна база даних SQLite (WAL)
 ```
 
 ---
 
-## 6. Виконання Тижня 2 — ВИКОНАНО
+## 🧪 Автоматизоване тестування
 
-Відповідно до ТЗ: **«Колектори трафіку та затримок, запис у БД, перші живі графіки»**
+У проєкті реалізовано суворе покриття модульними тестами на базі фреймворку `pytest`. Усі 71 тест виконуються ізольовано та стабільно менш ніж за 1 секунду:
 
-- [x] **Виправити venv** (виконано: Python 3.12.15 + uv)
-- [x] **Уніфікувати `_detect_physical_gateway()`** з фільтрацією VPN/віртуальних адаптерів (Radmin VPN, Hyper-V, VMware, Docker)
-- [x] **Завершити `PingCollector`** — jitter (RFC 3550), мульти-моніторинг (шлюз 192.168.0.1 + DNS 1.1.1.1 + Internet 8.8.8.8), двомовний парсер ping
-- [x] **UPnP-колектор роутера** — підтримка `WANCommonInterfaceConfig:1` SOAP GetTotalBytesReceived/GetTotalBytesSent
-- [x] **Інтегрувати `InterfaceCollector`** → фільтрація віртуальних інтерфейсів, швидкість лінка, запис у SQLite БД
-- [x] **Інтегрувати `PingCollector`** → запис у SQLite БД
-- [x] **Живі графіки на Дашборді (pyqtgraph)**: повнорозмірні графіки динаміки швидкості (Rx/Tx), затримок RTT та втрат Loss %, перемикач джерела трафіку («🖥 Локальний ПК» vs «🌐 WAN роутера»), 6 KPI-карток з avg/max
-- [x] **Покриття модульними тестами**: **71 із 71 тестів успішно пройдено (100 %)**
+| Файл тесту | Класи тестування | К-сть тестів | Опис перевірок | Статус |
+| :--- | :--- | :---: | :--- | :---: |
+| `tests/test_models.py` | `TestNode`, `TestLink`, `TestMetric`, `TestEvent` | 13 | Валідація моделей, розрахунок утилізації лінка (max Rx/Tx, обмеження 100%), fallback імен | ✅ PASSED |
+| `tests/test_database.py` | `TestNodeCRUD`, `TestLinkCRUD`, `TestMetrics`, `TestEvents` | 13 | CRUD операції, зовнішні ключі, агрегація метрик, ротація застарілих даних (7/30 днів) | ✅ PASSED |
+| `tests/test_event_engine.py` | `TestDebounce`, `TestThresholds`, `TestNodeCheck`, `TestUpdateThresholds` | 9 | Захист від брязкоту ($N=3$), генерація подій при перевищенні порогів 70%/90% | ✅ PASSED |
+| `tests/test_interface_collector.py` | `TestVirtualAdapterFilter`, `TestLinkSpeed`, `TestInterfaceCollector` | 13 | Фільтрація адаптерів Radmin/Hyper-V/VMware/Docker, швидкість лінка, розрахунок біт/с | ✅ PASSED |
+| `tests/test_ping_collector.py` | `TestPingParsing`, `TestJitterCalculation`, `TestMultiTarget`, `TestGatewayDetection` | 14 | Парсер виводу ping (UA/EN), розрахунок джитеру RFC 3550, мульти-цілі, детекція шлюзу | ✅ PASSED |
+| `tests/test_upnp_collector.py` | `TestSoapParsing`, `TestUpnpCollector` | 9 | Парсинг SOAP XML відповідей роутера, обчислення дельти WAN швидкості, обробка помилок | ✅ PASSED |
+| **РАЗОМ** | **6 тестових модулів** | **71** | **Повне покриття ключової бізнес-логіки та колекторів телеметрії** | **✅ 100 %** |
 
----
-
-## 7. Наступний етап: Тиждень 3 (Очікує підтвердження користувача)
-За ТЗ: **«Виявлення пристроїв LAN, побудова графа мережі; старт тест-плану»**
-- [ ] Реалізувати `LanScanCollector` — ARP-скан + ping sweep, OUI vendor lookup
-- [ ] Побудова топологічного графа мережі (`NetworkGraph`)
-- [ ] Старт тест-плану та перші сценарії тестування
+Команда для запуску всіх тестів:
+```powershell
+.\.venv\Scripts\pytest.exe -v
+```
 
 ---
 
-*Звіт оновлено за підсумками повного виконання завдань 2-го тижня.*
+## 🚀 Швидкий запуск
 
+### Варіант 1: Запуск готового EXE (рекомендовано для звичайного користувача)
+Застосунок скомпільовано в один автономний файл:
+```powershell
+.\dist\"Dead Zone.exe"
+```
+*(або двічі клікніть на `dist\Dead Zone.exe` у Провіднику Windows)*
+
+### Варіант 2: Запуск із вихідного коду (для розробників)
+```powershell
+# Запуск через кореневий скрипт:
+.\.venv\Scripts\python.exe run.py
+
+# Або як модуль Python:
+.\.venv\Scripts\python.exe -m netops
+```
+
+### Варіант 3: Перезбирання бінарного EXE (PyInstaller)
+Якщо ви внесли зміни в код застосунку і хочете створити свіжий EXE-файл:
+```powershell
+.\.venv\Scripts\pyinstaller.exe --noconfirm --clean DeadZone.spec
+```
+Новий файл буде збережено за шляхом `dist/Dead Zone.exe`.
+
+---
+
+## 🛠 Ключові діагностичні CLI-команди
+
+Для швидкої перевірки роботи мережевих компонентів без відкриття вікна інтерфейсу:
+
+```powershell
+# 1. Визначення реального фізичного шлюзу (ігноруючи віртуальні адаптери):
+.\.venv\Scripts\python.exe -c "from netops.gui.main_window import MainWindow; print('Фізичний шлюз:', MainWindow._detect_physical_gateway())"
+
+# 2. Зондування роутера (SNMP → UPnP → HTTP API):
+$env:PYTHONIOENCODING="utf-8"
+.\.venv\Scripts\python.exe -c "from netops.collectors.router.probe import RouterProbe; res = RouterProbe().run(); print('Знайдений метод:', res.method); print(res.summary)"
+
+# 3. Перевірка мульти-пінгу (Шлюз, DNS 1.1.1.1, Інтернет 8.8.8.8 + RFC 3550 джитер):
+.\.venv\Scripts\python.exe -c "from netops.collectors.ping import PingCollector; p = PingCollector(); print('Цілі:', p._auto_detect_targets()); rtt, loss, rtts = p._ping('8.8.8.8'); print(f'8.8.8.8 -> RTT: {rtt} ms, Loss: {loss}%, Виміри: {rtts}')"
+
+# 4. Перевірка кількості записів у базі даних SQLite:
+.\.venv\Scripts\python.exe -c "from netops.core.database import Database; db = Database('data/netops.db'); db.open(); print('Вузлів:', len(db.get_all_nodes()), '| Метрик:', len(db.get_metrics(limit=10000)), '| Подій:', len(db.get_events())); db.close()"
+```
+
+> 📖 **Повний перелік команд:** Детальні інструкції для кожного сценарію дивіться у файлі [COMMANDS.md](file:///e:/project/Dead%20Zone/COMMANDS.md).
+
+---
+
+## ⚙️ Вимоги та залежності
+
+* **Операційна система:** Windows 10 / 11 (64-bit)
+* **Python:** 3.11+ (рекомендовано 3.12.15)
+* **Основні пакети:**
+  * `PySide6` — сучасний десктопний GUI фреймворк
+  * `pyqtgraph` та `numpy` — апаратно прискорена динамічна візуалізація графіків
+  * `psutil` — апаратні лічильники інтерфейсів ПК
+  * `requests` та `pysnmp` — мережева взаємодія та опитування роутера
+  * `networkx` — топологічний аналіз графа мережі
+  * `pytest` — набір автоматизованих тестів
+  * `pyinstaller` — компіляція автономного EXE-дистрибутива
+
+Керування залежностями здійснюється через менеджер пакетів `uv` або стандартний `pip`:
+```powershell
+uv pip install -r requirements.txt
+```
