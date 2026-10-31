@@ -3,7 +3,7 @@
 > **Проєкт:** Dead Zone *(у вихідному ТЗ використовувалася первинна робоча назва «NetOps Dashboard»)*  
 > **Цільова платформа:** Windows 10/11 (Python 3.11+, PySide6)  
 > **Тип системи:** Десктопний програмний комплекс моніторингу та аналізу комп'ютерної мережі в реальному часі  
-> **Версія системи:** 0.2.0 (Стан після повного завершення Тижня 2)  
+> **Версія системи:** 0.3.0 (Стан після повного завершення Тижня 3)  
 > **Виконуваний файл:** `dist/Dead Zone.exe` (автономна збірка PyInstaller)
 
 ---
@@ -46,22 +46,27 @@ flowchart TD
         IC["InterfaceCollector\n(psutil лічильники фізичних адаптерів ПК)"]
         PC["PingCollector\n(мульти-пінг: Шлюз, DNS, 8.8.8.8 + RFC 3550 Jitter)"]
         RP["RouterProbe / UpnpCollector\n(SOAP / WAN лічильники роутера)"]
+        LS["LanScanCollector\n(ping-sweep + ARP + OUI + DNS, кожні 60 с)"]
+        TR["TracerouteCollector\n(tracert -d, кожні 5 хв)"]
     end
 
     subgraph Qt_Bus ["Шина повідомлень (Qt Signals / Slots)"]
         sig1["data_ready(metrics_dict)"]
         sig2["data_ready(Metric)"]
+        sig3["devices_found(list[Node])"]
+        sig4["hops_ready(list[Node])"]
     end
 
     subgraph UI_Layer ["Головний потік GUI (PySide6)"]
         MW["MainWindow"]
         DT["DashboardTab\n(6 KPI карток avg/max + повнорозмірні графіки pyqtgraph)"]
+        TT["TopologyTab\n(QGraphicsScene + NodeItem/EdgeItem + NodeDetailPanel)"]
         ET["EventsTab\n(Журнал подій)"]
     end
 
     subgraph Core_Services ["Ядро та аналітика"]
         EE["EventEngine\n(Дебаунсинг N=3, пороги 70%/90%)"]
-        NG["NetworkGraph\n(networkx.DiGraph)"]
+        NG["NetworkGraph\n(networkx.DiGraph + build_topology_from_lan/hops)"]
     end
 
     subgraph Storage ["Сховище даних"]
@@ -71,15 +76,23 @@ flowchart TD
     IC -->|сигнал| sig1
     PC -->|сигнал| sig2
     RP -->|сигнал| sig2
+    LS -->|сигнал| sig3
+    TR -->|сигнал| sig4
 
     sig1 --> DT
     sig2 --> DT
+    sig3 --> MW
+    sig4 --> MW
+
+    MW -->|build_topology_from_lan| NG
+    MW -->|build_topology_from_hops| NG
+    MW -->|on_devices_found| TT
+    MW -->|on_hops_found| TT
 
     DT --> DB
     DT --> EE
     EE -->|настала подія| ET
     EE -->|настала подія| DB
-    DT --> NG
 ```
 
 1. **Збір (Кожні 1.0 с):** Кожен колектор працює у власному циклі `QThread.run()`. Він спить через `self.msleep()`, робить періодичний замір, обчислює похідні величини (швидкість у бітах/с або затримку в мс) і емітує Qt-сигнал `data_ready`.
@@ -152,7 +165,13 @@ flowchart TD
       2. Графік затримок (RTT) з роздільними кривими для шлюзу, DNS та зовнішнього інтернету.
       3. Графік втрат пакетів (Loss %).
     * **Перемикач джерела трафіку:** Дозволяє вибирати між лічильниками локального адаптера ПК («🖥 Локальний ПК») та лічильниками загального WAN-каналу роутера («🌐 WAN роутера»).
-  * **Вкладка «Топологія» ([TopologyTab](file:///e:/project/Dead%20Zone/netops/gui/topology.py)):** Підготовлена для відображення інтерактивного графа пристроїв на `QGraphicsScene` (заплановано на Тиждень 3).
+  * **Вкладка «Топологія» ([TopologyTab](file:///e:/project/Dead%20Zone/netops/gui/topology.py)):** Повноцінна інтерактивна схема мережі на `QGraphicsScene` (реалізовано на Тижні 3):
+    - **Вузли (`NodeItem`):** Кольоровий кружок з градієнтом + іконка типу вузла + підпис (IP / hostname). Підтримка перетягування, hover-ефект (масштаб 1.15x), кліку для відображення деталей.
+    - **Ребра (`EdgeItem`):** Лінія між вузлами з підписом пропускної здатності та % навантаження, кольорова індикація (зелений/жовтий/червоний).
+    - **Автоматичне ієрархічне розміщення:** Інтернет → Хопи → Роутер → LAN-пристрої (4 яруси зверху-вниз).
+    - **Бічна панель деталей (`NodeDetailPanel`):** При кліку на вузол відображає тип, стан, IP, MAC, виробника, hostname, RTT хопу та час останньої активності.
+    - **Масштабування коліщатком** та панорамування (ScrollHandDrag).
+    - **Кнопки тулбара:** «⊡ Вписати», «≡ Розмістити», «↺ Оновити».
   * **Вкладка «Події» ([EventsTab](file:///e:/project/Dead%20Zone/netops/gui/events.py)):** Таблиця журналу подій з кольоровим виділенням рівнів тривоги та можливістю фільтрації.
   * **Вкладка «Рекомендації» ([RecommendationsTab](file:///e:/project/Dead%20Zone/netops/gui/recommendations.py)):** Інтерфейс інтелектуальних рекомендацій щодо оптимізації мережі та виявлення вузьких місць.
 
@@ -194,8 +213,8 @@ Dead Zone/
 │   │   ├── base.py        # Базовий клас BaseCollector (QThread)
 │   │   ├── interfaces.py  # Фізичні адаптери ПК (psutil, фільтрація віртуальних)
 │   │   ├── ping.py        # Мульти-пінг: шлюз, DNS, інтернет + RFC 3550 джитер
-│   │   ├── lan_scan.py    # Каркас ARP-сканування (Тиждень 3)
-│   │   ├── traceroute.py  # Каркас Traceroute (Тиждень 3)
+│   │   ├── lan_scan.py    # ⭐ НОВИЙ: ARP-скан + ping-sweep + OUI-таблиця + DNS-резолв
+│   │   ├── traceroute.py  # ⭐ НОВИЙ: tracert-парсер, побудова ланцюжка хопів
 │   │   ├── speedtest.py   # Каркас Speedtest (Тиждень 6)
 │   │   └── router/        # Підсистема взаємодії з роутером
 │   │       ├── probe.py   # Авто-зонд (RouterProbe, ProbeResult)
@@ -203,23 +222,26 @@ Dead Zone/
 │   │       ├── upnp.py    # Колектор UPnP IGD SOAP (лічильники WAN)
 │   │       └── http_api.py# Колектор HTTP REST / Web-парсинг
 │   ├── analysis/          # [АНАЛІТИКА ТА ГРАФИ]
-│   │   ├── graph.py       # NetworkGraph на базі networkx.DiGraph
+│   │   ├── graph.py       # ⭐ РОЗШИРЕНО: build_topology_from_lan/hops, аналіз AP/bridges
 │   │   └── recommendations.py # Генератор рекомендацій
 │   ├── config/            # [КОНФІГУРАЦІЯ]
 │   │   └── settings.py    # Синглтон налаштувань (settings.json + secrets.json)
 │   └── gui/               # [ПРЕДСТАВЛЕННЯ] Графічний інтерфейс PySide6
-│       ├── main_window.py # Головне вікно, потік зондування, статусний рядок
+│       ├── main_window.py # ⭐ РОЗШИРЕНО: LanScanCollector + TracerouteCollector + події
 │       ├── dashboard.py   # Вкладка Дашборд: 6 KPI + графіки pyqtgraph
-│       ├── topology.py    # Вкладка інтерактивної топології
+│       ├── topology.py    # ⭐ РОЗШИРЕНО: повна QGraphicsScene (NodeItem, EdgeItem, панель)
 │       ├── events.py      # Вкладка таблиці журналу подій
 │       └── recommendations.py # Вкладка відображення рекомендацій
-├── tests/                 # [НАБІР АВТОМАТИЗОВАНИХ ТЕСТІВ — 71 ТЕСТ]
+├── tests/                 # [НАБІР АВТОМАТИЗОВАНИХ ТЕСТІВ — 163 ТЕСТИ]
 │   ├── test_models.py              # 13 тестів моделей даних та утилізації лінків
 │   ├── test_database.py            # 13 тестів SQLite CRUD, WAL та очищення
 │   ├── test_event_engine.py        #  9 тестів дебаунсингу N=3 та порогів
 │   ├── test_interface_collector.py # 13 тестів фільтрації віртуальних карт та LinkSpeed
-│   ├── test_ping_collector.py      # 14 тестів парсеру UA/EN, RFC 3550 джитеру та цілей
-│   └── test_upnp_collector.py      #  9 тестів SOAP XML WAN лічильників та дельти швидкості
+│   ├── test_ping_collector.py      # 15 тестів парсеру UA/EN, RFC 3550 джитеру та цілей
+│   ├── test_upnp_collector.py      #  8 тестів SOAP XML WAN лічильників та дельти швидкості
+│   ├── test_lan_scan.py            # ⭐ НОВИЙ: 30 тестів ARP-скану, OUI, DNS, ping-sweep
+│   ├── test_traceroute.py          # ⭐ НОВИЙ: 23 тести парсеру tracert та Node-хопів
+│   └── test_graph.py               # ⭐ НОВИЙ: 39 тестів NetworkGraph (топологія, аналітика)
 ├── dist/
 │   └── Dead Zone.exe      # Скомпільований автономний EXE-файл для Windows
 └── data/
@@ -249,7 +271,7 @@ Dead Zone/
 
 ---
 
-## 6. Поточний стан (Status Quo) та підсумки Тижня 2
+## 6. Поточний стан (Status Quo) та підсумки Тижня 3
 
 ### Що повністю виконано на Етапі Тижня 1:
 * ✅ Повна схема бази даних SQLite з WAL-режимом, очищенням даних та індексами.
@@ -260,33 +282,52 @@ Dead Zone/
 
 ### Що повністю виконано на Етапі Тижня 2 («Колектори трафіку та затримок, запис у БД, перші живі графіки»):
 1. **Фільтрація віртуальних адаптерів та коректне визначення шлюзу ([InterfaceCollector](file:///e:/project/Dead%20Zone/netops/collectors/interfaces.py)):**
-   * Реалізовано ігнорування віртуальних інтерфейсів (Radmin VPN, Hyper-V, VMware, Docker, WSL, Bluetooth).
-   * Точне визначення фізичного шлюзу за замовчуванням (Tenda RX2 Pro на `192.168.0.1`).
+   * Ігнорування Radmin VPN, Hyper-V, VMware, Docker, WSL, Bluetooth.
    * Визначення пропускної здатності лінка (Link Speed) та розрахунок точних біт/с.
-2. **Мульти-моніторинг затримок та стабільності зв'язку ([PingCollector](file:///e:/project/Dead%20Zone/netops/collectors/ping.py)):**
-   * Одночасний періодичний моніторинг 3 цілей: Шлюз (`192.168.0.1`), DNS (`1.1.1.1`), Зовнішній інтернет (`8.8.8.8`).
-   * Розрахунок RTT, Packet Loss (%) та джитеру (Jitter) за стандартом RFC 3550.
-   * Двомовний парсинг відповідей системного ping (англійська та українська локалі Windows).
-3. **Колектор трафіку роутера через UPnP IGD ([UpnpCollector](file:///e:/project/Dead%20Zone/netops/collectors/router/upnp.py)):**
-   * Інтегровано збір апаратних WAN-лічильників роутера (`WANCommonInterfaceConfig:1` SOAP `GetTotalBytesReceived` / `GetTotalBytesSent`).
-   * Безперервне обчислення дельти байт та швидкості WAN rx/tx.
-4. **Повнорозмірні динамічні графіки на Дашборді ([DashboardTab](file:///e:/project/Dead%20Zone/netops/gui/dashboard.py)):**
-   * Графік динаміки трафіку (Rx/Tx) з масштабуванням одиниць (біт/с, Кбіт/с, Мбіт/с, Гбіт/с).
-   * Графік затримок (RTT) окремо для шлюзу, DNS та інтернету.
-   * Графік втрат пакетів (Loss %).
-   * Перемикач джерела трафіку («🖥 Локальний ПК» vs «🌐 WAN роутера»).
-   * 6 KPI-карток (Прийом, Передача, RTT, Jitter, Втрати, Пристроїв) з розрахунком середнього (avg) та максимального (max) значень за період.
-5. **Запис у SQLite-базу даних ([Database](file:///e:/project/Dead%20Zone/netops/core/database.py)):**
-   * Метрики ПК, WAN-трафіку та кожного пінгу автоматично зберігаються в таблицю `metrics` кожні 1–2 с.
-6. **Покриття модульними тестами:**
-   * **71 із 71 модульних тестів пройдено успішно** (100% успішність):
-     - `tests/test_interface_collector.py` (13 тестів)
-     - `tests/test_ping_collector.py` (14 тестів)
-     - `tests/test_upnp_collector.py` (9 тестів)
-     - `tests/test_database.py` (13 тестів)
-     - `tests/test_event_engine.py` (9 тестів)
-     - `tests/test_models.py` (13 тестів)
+2. **Мульти-моніторинг затримок ([PingCollector](file:///e:/project/Dead%20Zone/netops/collectors/ping.py)):** RTT, Loss %, джитер RFC 3550, двомовний парсинг.
+3. **Колектор WAN-трафіку роутера ([UpnpCollector](file:///e:/project/Dead%20Zone/netops/collectors/router/upnp.py)):** SOAP лічильники `GetTotalBytesReceived`/`GetTotalBytesSent`.
+4. **Динамічні графіки на Дашборді ([DashboardTab](file:///e:/project/Dead%20Zone/netops/gui/dashboard.py)):** Трафік, RTT, Loss %, перемикач ПК/WAN, 6 KPI-карток.
+5. **71 модульний тест** (тижні 1–2, 100% успішність).
+
+### Що повністю виконано на Етапі Тижня 3 («Виявлення пристроїв LAN, побудова графа мережі»):
+1. **Виявлення пристроїв LAN ([LanScanCollector](file:///e:/project/Dead%20Zone/netops/collectors/lan_scan.py)):**
+   * Паралельний `ping-sweep` у пулі 64 потоків по всьому `/24` підмережі.
+   * Зчитування ARP-таблиці ОС (`arp -a`) для визначення MAC-адрес.
+   * Вбудована OUI-таблиця 20+ виробників (Apple, Samsung, TP-Link, ASUS, Xiaomi, Huawei, Raspberry Pi тощо) для визначення виробника.
+   * Зворотній DNS-резолв (`socket.getfqdn`) з таймаутом 0.5 с у фоновому потоці.
+   * Логічне визначення типу вузла (`NodeType`) за виробником та hostname (ПК, Роутер, Телефон, ТВ, IoT).
+   * Автоматичне визначення підмережі локального адаптера через `psutil.net_if_addrs()`.
+   * **Сигнал:** `devices_found(list[Node])` кожні 60 с.
+2. **Побудова шляху до інтернету ([TracerouteCollector](file:///e:/project/Dead%20Zone/netops/collectors/traceroute.py)):**
+   * Запуск `tracert -d` (без DNS-резолву для швидкості) з обмеженням хопів та таймаутом.
+   * Повний regex-парсер рядків tracert: витягує номер хопу, IP та три виміри RTT (в т.ч. `*`).
+   * DNS-резолв кожного хопу з таймаутом 1 с.
+   * Перший хоп → `NodeType.ROUTER`, всі інші → `NodeType.HOP`.
+   * **Сигнал:** `hops_ready(list[Node])` кожні 5 хвилин.
+3. **Побудова топологічного графа ([NetworkGraph](file:///e:/project/Dead%20Zone/netops/analysis/graph.py)):**
+   * `build_topology_from_lan()`: зіркова топологія «шлюз → пристрої». Повертає `(new_ids, offline_ids)` для генерації подій.
+   * `build_topology_from_hops()`: лінійний ланцюжок хопів «шлюз → хоп₁ → … → Інтернет».
+   * Автоматичне виявлення нових вузлів (генерація `NODE_DISCOVERED`) та зниклих (генерація `NODE_OFFLINE`).
+   * Початкові алгоритми аналізу: `overloaded_links()`, `articulation_points()`, `bridges()`, `alternative_paths()`.
+4. **Інтерактивна вкладка топології ([TopologyTab](file:///e:/project/Dead%20Zone/netops/gui/topology.py)):**
+   * Повноцінна `QGraphicsScene` з анімованими вузлами `NodeItem` (радіальний градієнт, hover 1.15x) та ребрами `EdgeItem`.
+   * Ієрархічне розміщення у 4 яруси: Інтернет → Хопи traceroute → Роутер → LAN-пристрої.
+   * `NodeDetailPanel`: при кліку на вузол — IP, MAC, виробник, hostname, RTT хопу, час активності.
+   * Масштабування коліщатком (10× діапазон), панорамування (`ScrollHandDrag`).
+   * Кольорова індикація вузлів: 🟢 Онлайн / 🔴 Офлайн / 🔵 Хоп / 🟣 Інтернет.
+   * Автоматичне оновлення від `NetworkGraph` кожні 5 с (`QTimer`).
+5. **Інтеграція з MainWindow та подіями ([MainWindow](file:///e:/project/Dead%20Zone/netops/gui/main_window.py)):**
+   * `_on_devices_found()`: підключення `LanScanCollector → NetworkGraph → TopologyTab → EventEngine → DB`.
+   * `_on_hops_found()`: підключення `TracerouteCollector → NetworkGraph → TopologyTab`.
+   * Генерація подій `NODE_DISCOVERED` (INFO) для нових пристроїв та `NODE_OFFLINE` (WARNING) для зниклих.
+   * Лічильник «Пристроїв» у KPI-картці на Дашборді оновлюється після кожного сканування.
+6. **Покриття модульними тестами (Тиждень 3):**
+   * **163 із 163 тестів пройдено успішно** (100% успішність):
+     - `tests/test_lan_scan.py` (30 тестів: OUI, ARP, DNS, ping-sweep, LanScanCollector)
+     - `tests/test_traceroute.py` (23 тести: парсер, run_traceroute, TracerouteCollector)
+     - `tests/test_graph.py` (39 тестів: базові операції, set_gateway, build_topology_from_lan/hops, аналітика)
+     - Плюс всі 71 тест тижнів 1–2 залишаються зеленими.
 
 ---
-*Звіт актуалізовано за підсумками виконання робіт 2-го тижня. Роботи Тижня 3 ще НЕ розпочато (очікується вказівка користувача).*
+*Звіт актуалізовано за підсумками виконання робіт 3-го тижня. Роботи Тижня 4 ще НЕ розпочато (очікується вказівка користувача).*
 
