@@ -27,29 +27,36 @@ from PySide6.QtWidgets import (
 from netops.core.database import Database
 from netops.core.models import Metric
 from netops.analysis.graph import NetworkGraph
+from netops.gui.i18n import tr
 
 # Кількість точок на графіку (N секунд history)
 _HISTORY = 300  # 5 хвилин при інтервалі 1с
 
 
-def _bps_str(bps: float) -> str:
+def _bps_str(bps: float, lang: str = "uk") -> str:
     """Конвертувати біт/с у зручний рядок."""
+    unit_g = "Гбіт/с" if lang == "uk" else "Gbps"
+    unit_m = "Мбіт/с" if lang == "uk" else "Mbps"
+    unit_k = "Кбіт/с" if lang == "uk" else "Kbps"
+    unit_b = "біт/с" if lang == "uk" else "bps"
     if bps >= 1e9:
-        return f"{bps/1e9:.2f} Гбіт/с"
+        return f"{bps/1e9:.2f} {unit_g}"
     if bps >= 1e6:
-        return f"{bps/1e6:.2f} Мбіт/с"
+        return f"{bps/1e6:.2f} {unit_m}"
     if bps >= 1e3:
-        return f"{bps/1e3:.1f} Кбіт/с"
-    return f"{bps:.0f} біт/с"
+        return f"{bps/1e3:.1f} {unit_k}"
+    return f"{bps:.0f} {unit_b}"
 
 
-def _ms_str(ms: Optional[float]) -> str:
+def _ms_str(ms: Optional[float], lang: str = "uk") -> str:
     """Конвертувати мс у зручний рядок."""
     if ms is None:
         return "—"
+    unit_s = "с" if lang == "uk" else "s"
+    unit_ms = "мс" if lang == "uk" else "ms"
     if ms >= 1000:
-        return f"{ms/1000:.2f} с"
-    return f"{ms:.1f} мс"
+        return f"{ms/1000:.2f} {unit_s}"
+    return f"{ms:.1f} {unit_ms}"
 
 
 def _pct_str(pct: Optional[float]) -> str:
@@ -66,6 +73,8 @@ class _KpiCard(QFrame):
         self, title: str, color: str, icon: str = "", parent=None
     ) -> None:
         super().__init__(parent)
+        self._color = color
+        self._icon  = icon
         self.setFixedHeight(100)
         self.setObjectName("kpiCard")
         self.setStyleSheet(f"""
@@ -75,6 +84,7 @@ class _KpiCard(QFrame):
                 border: 1px solid #30363d;
                 border-radius: 10px;
                 border-left: 4px solid {color};
+                border-right: 4px solid {color};
             }}
         """)
 
@@ -83,21 +93,29 @@ class _KpiCard(QFrame):
         lyt.setSpacing(2)
 
         # Заголовок
-        title_lbl = QLabel(f"{icon}  {title}" if icon else title)
-        title_lbl.setStyleSheet("color: #8b949e; font-size: 11px; border: none;")
-        lyt.addWidget(title_lbl)
+        self._title_lbl = QLabel(f"{icon}  {title}" if icon else title)
+        self._title_lbl.setStyleSheet(
+            "color: #8b949e; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none;"
+        )
+        lyt.addWidget(self._title_lbl)
 
         # Значення
         self._val_lbl = QLabel("—")
         self._val_lbl.setStyleSheet(
-            f"color: {color}; font-size: 24px; font-weight: bold; border: none;"
+            f"color: {color}; font-size: 24px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none;"
         )
         lyt.addWidget(self._val_lbl)
 
         # Підпис (avg/max)
         self._sub_lbl = QLabel("")
-        self._sub_lbl.setStyleSheet("color: #484f58; font-size: 10px; border: none;")
+        self._sub_lbl.setStyleSheet(
+            "color: #484f58; font-size: 10px; font-weight: 600; font-family: 'Montserrat', sans-serif; border: none;"
+        )
         lyt.addWidget(self._sub_lbl)
+
+    def set_title(self, title: str) -> None:
+        """Оновити заголовок картки (для перемикання мови)."""
+        self._title_lbl.setText(f"{self._icon}  {title}" if self._icon else title)
 
     def set_value(self, text: str, subtitle: str = "") -> None:
         self._val_lbl.setText(text)
@@ -346,9 +364,9 @@ class DashboardTab(QWidget):
         source_row = QHBoxLayout()
         source_row.setSpacing(8)
 
-        lbl_source = QLabel("📊 Джерело трафіку:")
-        lbl_source.setStyleSheet("color: #8b949e; font-size: 12px;")
-        source_row.addWidget(lbl_source)
+        self._lbl_source = QLabel("📊 Джерело трафіку:")
+        self._lbl_source.setStyleSheet("color: #8b949e; font-size: 12px; font-family: 'Montserrat', sans-serif; font-weight: 600;")
+        source_row.addWidget(self._lbl_source)
 
         self._source_combo = QComboBox()
         self._source_combo.addItem("🖥 Локальний ПК", "local")
@@ -361,6 +379,8 @@ class DashboardTab(QWidget):
                 border: 1px solid #30363d;
                 border-radius: 6px;
                 padding: 4px 10px;
+                font-family: 'Montserrat', sans-serif;
+                font-weight: 600;
             }
             QComboBox::drop-down { border: none; }
             QComboBox QAbstractItemView {
@@ -368,6 +388,7 @@ class DashboardTab(QWidget):
                 color: #c9d1d9;
                 selection-background-color: #1f6feb;
                 border: 1px solid #30363d;
+                font-family: 'Montserrat', sans-serif;
             }
         """)
         self._source_combo.currentIndexChanged.connect(self._on_source_changed)
@@ -377,7 +398,6 @@ class DashboardTab(QWidget):
         root.addLayout(source_row)
 
         # ── Графіки ─────────────────────────────────────────────────────
-        # Використовуємо QSplitter для гнучкого розташування
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.setChildrenCollapsible(False)
         splitter.setHandleWidth(4)
@@ -389,28 +409,28 @@ class DashboardTab(QWidget):
         """)
 
         # Графік 1: Трафік
-        traffic_group = QGroupBox("📈 Трафік (Rx/Tx)")
-        traffic_lyt = QVBoxLayout(traffic_group)
+        self._traffic_group = QGroupBox("📈 Трафік (Rx/Tx)")
+        traffic_lyt = QVBoxLayout(self._traffic_group)
         traffic_lyt.setContentsMargins(4, 4, 4, 4)
         self._chart_traffic = _TrafficChart()
         traffic_lyt.addWidget(self._chart_traffic)
-        splitter.addWidget(traffic_group)
+        splitter.addWidget(self._traffic_group)
 
         # Графік 2: RTT + Jitter
-        latency_group = QGroupBox("⏱ Затримка (RTT)")
-        latency_lyt = QVBoxLayout(latency_group)
+        self._latency_group = QGroupBox("⏱ Затримка (RTT)")
+        latency_lyt = QVBoxLayout(self._latency_group)
         latency_lyt.setContentsMargins(4, 4, 4, 4)
         self._chart_latency = _LatencyChart()
         latency_lyt.addWidget(self._chart_latency)
-        splitter.addWidget(latency_group)
+        splitter.addWidget(self._latency_group)
 
         # Графік 3: Втрати
-        loss_group = QGroupBox("📉 Втрати пакетів (%)")
-        loss_lyt = QVBoxLayout(loss_group)
+        self._loss_group = QGroupBox("📉 Втрати пакетів (%)")
+        loss_lyt = QVBoxLayout(self._loss_group)
         loss_lyt.setContentsMargins(4, 4, 4, 4)
         self._chart_loss = _LossChart()
         loss_lyt.addWidget(self._chart_loss)
-        splitter.addWidget(loss_group)
+        splitter.addWidget(self._loss_group)
 
         # Розподілити простір: трафік — 50%, RTT — 30%, втрати — 20%
         splitter.setStretchFactor(0, 5)
@@ -418,6 +438,27 @@ class DashboardTab(QWidget):
         splitter.setStretchFactor(2, 2)
 
         root.addWidget(splitter, stretch=1)
+
+    def retranslate_ui(self, lang: str = "uk") -> None:
+        """Динамічне перемикання мови інтерфейсу."""
+        self._lang = lang
+        self._kpi_rx.set_title(tr("kpi_rx", lang))
+        self._kpi_tx.set_title(tr("kpi_tx", lang))
+        self._kpi_rtt.set_title(tr("kpi_rtt", lang))
+        self._kpi_jitter.set_title(tr("kpi_jitter", lang))
+        self._kpi_loss.set_title(tr("kpi_loss", lang))
+        self._kpi_dev.set_title(tr("kpi_devices", lang))
+        self._lbl_source.setText(tr("traffic_source", lang))
+        self._traffic_group.setTitle("📈 " + tr("chart_traffic_title", lang))
+        self._latency_group.setTitle("⏱ " + tr("chart_latency_title", lang))
+        self._loss_group.setTitle("📉 " + tr("chart_loss_title", lang))
+
+        curr_idx = self._source_combo.currentIndex()
+        self._source_combo.blockSignals(True)
+        self._source_combo.setItemText(0, tr("source_local", lang))
+        self._source_combo.setItemText(1, tr("source_router", lang))
+        self._source_combo.setCurrentIndex(curr_idx)
+        self._source_combo.blockSignals(False)
 
     def _on_source_changed(self, index: int) -> None:
         self._traffic_source = self._source_combo.itemData(index)
@@ -505,24 +546,26 @@ class DashboardTab(QWidget):
 
     def _update_traffic_display(self, rx: float, tx: float) -> None:
         """Оновити KPI та графік трафіку."""
+        lang = getattr(self, "_lang", "uk")
         self._kpi_rx.set_value(
-            _bps_str(rx),
-            self._calc_avg_max_str(self._rx_history, _bps_str),
+            _bps_str(rx, lang),
+            self._calc_avg_max_str(self._rx_history, lambda v: _bps_str(v, lang)),
         )
         self._kpi_tx.set_value(
-            _bps_str(tx),
-            self._calc_avg_max_str(self._tx_history, _bps_str),
+            _bps_str(tx, lang),
+            self._calc_avg_max_str(self._tx_history, lambda v: _bps_str(v, lang)),
         )
         self._chart_traffic.update(rx, tx)
 
     def _update_ping_kpi(self) -> None:
         """Оновити KPI карток RTT/Jitter/Loss з пріоритетом external > gateway > dns."""
+        lang = getattr(self, "_lang", "uk")
         for pref in ("external", "gateway", "dns"):
             if pref in self._rtt_history and self._rtt_history[pref]:
                 rtt_val = self._rtt_history[pref][-1]
                 self._kpi_rtt.set_value(
-                    _ms_str(rtt_val),
-                    self._calc_avg_max_str(self._rtt_history[pref], _ms_str),
+                    _ms_str(rtt_val, lang),
+                    self._calc_avg_max_str(self._rtt_history[pref], lambda v: _ms_str(v, lang)),
                 )
                 break
 
@@ -530,8 +573,8 @@ class DashboardTab(QWidget):
             if pref in self._jitter_history and self._jitter_history[pref]:
                 jitter_val = self._jitter_history[pref][-1]
                 self._kpi_jitter.set_value(
-                    _ms_str(jitter_val),
-                    self._calc_avg_max_str(self._jitter_history[pref], _ms_str),
+                    _ms_str(jitter_val, lang),
+                    self._calc_avg_max_str(self._jitter_history[pref], lambda v: _ms_str(v, lang)),
                 )
                 break
 
