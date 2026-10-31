@@ -3,8 +3,12 @@ gui/main_window.py
 ==================
 Головне вікно застосунку Dead Zone.
 
-Тиждень 2: інтеграція мульти-цільового PingCollector, UPnP колектора
-роутера, покращене визначення шлюзу з фільтрацією віртуальних адаптерів.
+Версія 0.3 (Тиждень 3):
+  • Виявлення пристроїв LAN (LanScanCollector)
+  • Побудова шляху до інтернету (TracerouteCollector)
+  • Повна інтеграція з NetworkGraph (set_gateway, build_topology_from_lan/hops)
+  • Генерація подій NODE_DISCOVERED / NODE_OFFLINE
+  • Автоматичне розміщення вузлів на TopologyTab
 
 Структура:
     ┌─────────────────────────────────┐
@@ -44,6 +48,8 @@ from netops.config.settings import Settings
 from netops.analysis.graph import NetworkGraph
 from netops.collectors.interfaces import InterfaceCollector
 from netops.collectors.ping import PingCollector
+from netops.collectors.lan_scan import LanScanCollector
+from netops.collectors.traceroute import TracerouteCollector
 
 from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
@@ -104,6 +110,10 @@ class MainWindow(QMainWindow):
             self._settings.get("router_ip") or self._detect_physical_gateway()
         )
 
+        # Ініціалізуємо граф із шлюзом (тиждень 3)
+        if self._gateway_ip:
+            self._graph.set_gateway(self._gateway_ip)
+
         # Колектори
         self._iface_collector = InterfaceCollector(
             interval_s=float(self._settings.get("interval_traffic_s", 1.0)),
@@ -126,6 +136,17 @@ class MainWindow(QMainWindow):
         # Колектор роутера (буде створений після зондування)
         self._router_collector = None
         self._probe_thread: Optional[_ProbeThread] = None
+
+        # LAN-сканер (тиждень 3)
+        self._lan_scan_collector = LanScanCollector(
+            interval_s=float(self._settings.get("interval_lan_scan_s", 60.0)),
+        )
+
+        # Traceroute-колектор (тиждень 3)
+        self._traceroute_collector = TracerouteCollector(
+            target=self._settings.get("traceroute_target", "8.8.8.8"),
+            interval_s=float(self._settings.get("interval_traceroute_s", 300.0)),
+        )
 
         self._setup_ui()
         self._apply_dark_theme()
@@ -350,6 +371,14 @@ class MainWindow(QMainWindow):
         self._ping_collector.data_ready.connect(self._tab_dashboard.on_ping_metric)
         self._ping_collector.error_occurred.connect(self._on_collector_error)
 
+        # LAN scan → TopologyTab + NetworkGraph + Dashboard device count
+        self._lan_scan_collector.devices_found.connect(self._on_devices_found)
+        self._lan_scan_collector.error_occurred.connect(self._on_collector_error)
+
+        # Traceroute → TopologyTab + NetworkGraph
+        self._traceroute_collector.hops_ready.connect(self._on_hops_found)
+        self._traceroute_collector.error_occurred.connect(self._on_collector_error)
+
     @Slot()
     def _on_probe_router(self) -> None:
         """Запустити зонд роутера у фоновому потоці."""
@@ -424,6 +453,77 @@ class MainWindow(QMainWindow):
         if event.level in (EventLevel.WARNING, EventLevel.CRITICAL):
             self._lbl_status.setText(f"🔔 {event.description}")
 
+    @Slot(object)
+    def _on_devices_found(self, nodes: list) -> None:
+        """
+        LAN-пристрої виявлено → оновити граф, топологію, дашборд.
+        Генерує події NODE_DISCOVERED для нових та NODE_OFFLINE для зниклих.
+        """
+        from netops.core.models import Event, EventLevel, EventType
+
+        # Побудувати топологію через NetworkGraph (виявить нових та офлайн)
+        new_ids, offline_ids = self._graph.build_topology_from_lan(
+            nodes, gateway_ip=self._gateway_ip
+        )
+
+        # Зберегти у БД
+        for node in nodes:
+            self._db.upsert_node(node)
+
+        # Генерувати події для нових пристроїв
+        for node_id in new_ids:
+            node = self._graph.get_node(node_id)
+            if node:
+                name = node.hostname or node.ip or node.id
+                evt = Event(
+                    level=EventLevel.INFO,
+                    event_type=EventType.NODE_DISCOVERED,
+                    obj_id=node_id,
+                    description=f"Виявлено новий пристрій: {name} ({node.vendor or 'Невідомий виробник'})",
+                )
+                self._on_event(evt)
+
+        # Генерувати події для зниклих пристроїв
+        for node_id in offline_ids:
+            node = self._graph.get_node(node_id)
+            if node:
+                name = node.hostname or node.ip or node.id
+                evt = Event(
+                    level=EventLevel.WARNING,
+                    event_type=EventType.NODE_OFFLINE,
+                    obj_id=node_id,
+                    description=f"Пристрій не відповідає: {name}",
+                )
+                self._on_event(evt)
+
+        # Оновити UI
+        all_nodes = self._graph.get_all_nodes()
+        self._tab_topology.on_devices_found(all_nodes)
+        online_count = sum(1 for n in all_nodes
+                           if n.state.value == "online"
+                           and n.node_type.value not in ("hop", "internet", "router"))
+        self._tab_dashboard.set_device_count(online_count)
+        self._lbl_status.setText(
+            f"🔍 Знайдено {len(nodes)} пристроїв у LAN"
+            + (f" (+{len(new_ids)} нових)" if new_ids else "")
+            + (f" ({len(offline_ids)} офлайн)" if offline_ids else "")
+        )
+
+    @Slot(object)
+    def _on_hops_found(self, hops: list) -> None:
+        """Хопи traceroute → оновити граф і топологію."""
+        # Побудувати ланцюжок через NetworkGraph
+        self._graph.build_topology_from_hops(hops, gateway_ip=self._gateway_ip)
+
+        # Зберегти у БД
+        for hop in hops:
+            self._db.upsert_node(hop)
+
+        # Оновити топологію (відображаємо всі вузли, включаючи хопи)
+        all_nodes = self._graph.get_all_nodes()
+        self._tab_topology.on_hops_found(hops)
+        self._lbl_status.setText(f"🛤 Traceroute: {len(hops)} хопів до інтернету")
+
     # ------------------------------------------------------------------
     # Status update
     # ------------------------------------------------------------------
@@ -441,11 +541,15 @@ class MainWindow(QMainWindow):
     def _start_collectors(self) -> None:
         self._iface_collector.start_collecting()
         self._ping_collector.start_collecting()
+        self._lan_scan_collector.start_collecting()
+        self._traceroute_collector.start_collecting()
         self._lbl_status.setText("Колектори запущені")
 
     def _stop_collectors(self) -> None:
         self._iface_collector.stop_collecting()
         self._ping_collector.stop_collecting()
+        self._lan_scan_collector.stop_collecting()
+        self._traceroute_collector.stop_collecting()
         if self._router_collector is not None:
             self._router_collector.stop_collecting()
 
