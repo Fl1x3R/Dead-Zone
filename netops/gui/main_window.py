@@ -55,6 +55,7 @@ from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
 from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
+from netops.gui.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +99,7 @@ class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self._settings = Settings.instance()
+        self._current_lang = self._settings.get("language", "uk")
 
         # Ядро
         self._db    = Database(self._settings.get("db_path", "data/netops.db"))
@@ -191,70 +193,170 @@ class MainWindow(QMainWindow):
         self._tab_events         = EventsTab(self._db)
         self._tab_recommendations = RecommendationsTab(self._graph)
 
-        self._tabs.addTab(self._tab_dashboard,       " Дашборд")
-        self._tabs.addTab(self._tab_topology,        " Топологія")
-        self._tabs.addTab(self._tab_events,          " Події")
-        self._tabs.addTab(self._tab_recommendations, " Рекомендації")
+        self._tabs.addTab(self._tab_dashboard,       tr("tab_dashboard", self._current_lang))
+        self._tabs.addTab(self._tab_topology,        tr("tab_topology", self._current_lang))
+        self._tabs.addTab(self._tab_events,          tr("tab_events", self._current_lang))
+        self._tabs.addTab(self._tab_recommendations, tr("tab_recommendations", self._current_lang))
 
         root_layout.addWidget(self._tabs, stretch=1)
 
         # Статусний рядок
         self._status_bar = QStatusBar()
         self.setStatusBar(self._status_bar)
-        self._lbl_status = QLabel("Ініціалізація…")
+        self._lbl_status = QLabel(tr("status_init", self._current_lang))
         self._lbl_time   = QLabel()
         self._status_bar.addWidget(self._lbl_status, 1)
         self._status_bar.addPermanentWidget(self._lbl_time)
 
+        # Застосувати локалізацію до всіх компонентів
+        self.set_language(self._current_lang)
+
     def _build_header(self) -> QWidget:
-        """Верхня панель із назвою та швидкими кнопками."""
+        """Верхня панель із назвою, статусом роутера, перемикачем мови та швидкими кнопками."""
         frame = QFrame()
         frame.setFixedHeight(56)
         frame.setObjectName("header")
 
         layout = QHBoxLayout(frame)
         layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(10)
 
-        # Логотип / назва
-        lbl_title = QLabel(" Dead Zone")
-        lbl_title.setFont(QFont("Inter", 16, QFont.Weight.Bold))
-        lbl_title.setObjectName("headerTitle")
-        layout.addWidget(lbl_title)
+        # 1. Логотип / назва (максимальний акцент, без темного квадрата)
+        self._lbl_title = QLabel("DEAD ZONE")
+        self._lbl_title.setFont(QFont("Montserrat", 18, QFont.Weight.Black))
+        self._lbl_title.setObjectName("headerTitle")
+        layout.addWidget(self._lbl_title)
+
+        # 2. Статус підключення роутера (наприклад ● UPNP)
+        self._lbl_conn = QLabel("● " + tr("status_init", self._current_lang))
+        self._lbl_conn.setObjectName("connStatus")
+        layout.addWidget(self._lbl_conn)
+
+        # 3. Перемикач мови одразу після статусу роутера (UA / EN)
+        lang_frame = QFrame()
+        lang_layout = QHBoxLayout(lang_frame)
+        lang_layout.setContentsMargins(0, 0, 0, 0)
+        lang_layout.setSpacing(3)
+
+        self._btn_lang_ua = QPushButton("UA")
+        self._btn_lang_ua.setFixedSize(36, 26)
+        self._btn_lang_ua.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_lang_ua.clicked.connect(lambda: self.set_language("uk"))
+
+        self._btn_lang_en = QPushButton("EN")
+        self._btn_lang_en.setFixedSize(36, 26)
+        self._btn_lang_en.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_lang_en.clicked.connect(lambda: self.set_language("en"))
+
+        lang_layout.addWidget(self._btn_lang_ua)
+        lang_layout.addWidget(self._btn_lang_en)
+        layout.addWidget(lang_frame)
 
         layout.addStretch()
 
         # Інформація про шлюз
-        gw_text = f"🌐 {self._gateway_ip}" if self._gateway_ip else "⚠ Шлюз не знайдено"
+        gw_text = f"🌐 {self._gateway_ip}" if self._gateway_ip else f"⚠ {tr('gateway_not_found', self._current_lang)}"
         self._lbl_gateway = QLabel(gw_text)
         self._lbl_gateway.setStyleSheet("color: #8b949e; font-size: 12px; padding: 0 12px;")
         layout.addWidget(self._lbl_gateway)
 
         # Кнопка зонду роутера
-        self._btn_probe = QPushButton(" Зондувати роутер")
+        self._btn_probe = QPushButton(tr("btn_probe", self._current_lang))
         self._btn_probe.setObjectName("btnProbe")
         self._btn_probe.clicked.connect(self._on_probe_router)
         layout.addWidget(self._btn_probe)
 
-        # Статус підключення
-        self._lbl_conn = QLabel(" Ініціалізація")
-        self._lbl_conn.setObjectName("connStatus")
-        layout.addWidget(self._lbl_conn)
-
         return frame
+
+    def set_language(self, lang: str) -> None:
+        """Перемкнути активну мову інтерфейсу (uk / en)."""
+        self._current_lang = lang
+        self._settings.set("language", lang)
+        self._settings.save()
+
+        # Оновити кнопки вибору мови
+        self._update_lang_switcher_style()
+
+        # Оновити заголовки вкладок
+        if hasattr(self, "_tabs"):
+            self._tabs.setTabText(0, tr("tab_dashboard", lang))
+            self._tabs.setTabText(1, tr("tab_topology", lang))
+            self._tabs.setTabText(2, tr("tab_events", lang))
+            self._tabs.setTabText(3, tr("tab_recommendations", lang))
+
+        # Оновити елементи шапки
+        if hasattr(self, "_btn_probe"):
+            self._btn_probe.setText(tr("btn_probe", lang))
+        if hasattr(self, "_lbl_gateway"):
+            if self._gateway_ip:
+                self._lbl_gateway.setText(f"🌐 {self._gateway_ip}")
+            else:
+                self._lbl_gateway.setText(f"⚠ {tr('gateway_not_found', lang)}")
+
+        # Оновити дочірні вкладки
+        if hasattr(self, "_tab_dashboard") and hasattr(self._tab_dashboard, "retranslate_ui"):
+            self._tab_dashboard.retranslate_ui(lang)
+        if hasattr(self, "_tab_topology") and hasattr(self._tab_topology, "retranslate_ui"):
+            self._tab_topology.retranslate_ui(lang)
+        if hasattr(self, "_tab_events") and hasattr(self._tab_events, "retranslate_ui"):
+            self._tab_events.retranslate_ui(lang)
+        if hasattr(self, "_tab_recommendations") and hasattr(self._tab_recommendations, "retranslate_ui"):
+            self._tab_recommendations.retranslate_ui(lang)
+
+    def _update_lang_switcher_style(self) -> None:
+        """Оновити підсвічування активної мови (UA/EN)."""
+        if not hasattr(self, "_btn_lang_ua") or not hasattr(self, "_btn_lang_en"):
+            return
+        active_style = (
+            "QPushButton {"
+            "  background-color: #1f6feb;"
+            "  color: #ffffff;"
+            "  font-family: 'Montserrat', sans-serif;"
+            "  font-weight: 800;"
+            "  font-size: 11px;"
+            "  border: 1px solid #388bfd;"
+            "  border-radius: 4px;"
+            "  padding: 0px;"
+            "}"
+        )
+        inactive_style = (
+            "QPushButton {"
+            "  background-color: #21262d;"
+            "  color: #8b949e;"
+            "  font-family: 'Montserrat', sans-serif;"
+            "  font-weight: 700;"
+            "  font-size: 11px;"
+            "  border: 1px solid #30363d;"
+            "  border-radius: 4px;"
+            "  padding: 0px;"
+            "}"
+            "QPushButton:hover {"
+            "  background-color: #30363d;"
+            "  color: #c9d1d9;"
+            "  border-color: #58a6ff;"
+            "}"
+        )
+        if self._current_lang == "uk":
+            self._btn_lang_ua.setStyleSheet(active_style)
+            self._btn_lang_en.setStyleSheet(inactive_style)
+        else:
+            self._btn_lang_ua.setStyleSheet(inactive_style)
+            self._btn_lang_en.setStyleSheet(active_style)
 
     # ------------------------------------------------------------------
     # Dark theme
     # ------------------------------------------------------------------
 
     def _apply_dark_theme(self) -> None:
-        """Темна тема у стилі glassmorphism."""
+        """Темна тема у стилі glassmorphism із акцентним шрифтом Montserrat."""
         self.setStyleSheet("""
             /* ── Основний фон ─────────────────────────────── */
             QMainWindow, QWidget {
                 background-color: #0d1117;
                 color: #e6edf3;
-                font-family: "Inter", "Segoe UI", sans-serif;
+                font-family: "Montserrat", "Segoe UI", sans-serif;
                 font-size: 13px;
+                font-weight: 600;
             }
 
             /* ── Шапка ────────────────────────────────────── */
@@ -263,8 +365,24 @@ class MainWindow(QMainWindow):
                     stop:0 #161b22, stop:1 #1f2937);
                 border-bottom: 1px solid #30363d;
             }
-            QLabel#headerTitle { color: #58a6ff; }
-            QLabel#connStatus  { color: #3fb950; padding: 0 8px; }
+            QLabel#headerTitle {
+                color: #58a6ff;
+                font-family: "Montserrat", sans-serif;
+                font-size: 20px;
+                font-weight: 900;
+                letter-spacing: 1.5px;
+                padding-right: 12px;
+            }
+            QLabel#connStatus {
+                color: #3fb950;
+                font-family: "Montserrat", sans-serif;
+                font-size: 11px;
+                font-weight: 800;
+                background-color: #161b22;
+                border: 1px solid #30363d;
+                border-radius: 12px;
+                padding: 4px 10px;
+            }
 
             /* ── Кнопки ───────────────────────────────────── */
             QPushButton {
@@ -273,6 +391,8 @@ class MainWindow(QMainWindow):
                 border: 1px solid #30363d;
                 border-radius: 6px;
                 padding: 5px 14px;
+                font-family: "Montserrat", sans-serif;
+                font-weight: 700;
             }
             QPushButton:hover  { background-color: #30363d; border-color: #58a6ff; }
             QPushButton:pressed { background-color: #1f6feb; color: #fff; }
@@ -282,7 +402,7 @@ class MainWindow(QMainWindow):
                     stop:0 #1f6feb, stop:1 #388bfd);
                 color: #fff;
                 border: none;
-                font-weight: 600;
+                font-weight: 800;
             }
             QPushButton#btnProbe:hover { background: #388bfd; }
 
@@ -297,12 +417,15 @@ class MainWindow(QMainWindow):
                 padding: 10px 20px;
                 border: none;
                 border-bottom: 2px solid transparent;
+                font-family: "Montserrat", sans-serif;
                 font-size: 13px;
+                font-weight: 700;
             }
             QTabBar::tab:selected {
                 color: #58a6ff;
                 border-bottom: 2px solid #58a6ff;
                 background: #0d1117;
+                font-weight: 800;
             }
             QTabBar::tab:hover { color: #c9d1d9; background: #21262d; }
 
@@ -311,6 +434,8 @@ class MainWindow(QMainWindow):
                 background: #161b22;
                 border-top: 1px solid #30363d;
                 color: #8b949e;
+                font-family: "Montserrat", sans-serif;
+                font-weight: 600;
             }
 
             /* ── Скролбари ────────────────────────────────── */
@@ -332,6 +457,7 @@ class MainWindow(QMainWindow):
                 border: 1px solid #30363d;
                 border-radius: 8px;
                 gridline-color: #21262d;
+                font-family: "Montserrat", sans-serif;
             }
             QTableWidget::item:selected { background: #1f6feb; color: #fff; }
             QHeaderView::section {
@@ -339,7 +465,8 @@ class MainWindow(QMainWindow):
                 color: #8b949e;
                 border: none;
                 padding: 6px;
-                font-weight: 600;
+                font-family: "Montserrat", sans-serif;
+                font-weight: 800;
             }
 
             /* ── GroupBox ─────────────────────────────────── */
@@ -349,17 +476,22 @@ class MainWindow(QMainWindow):
                 margin-top: 16px;
                 padding-top: 8px;
                 color: #8b949e;
+                font-family: "Montserrat", sans-serif;
             }
             QGroupBox::title {
                 subcontrol-origin: margin;
                 left: 12px;
                 padding: 0 4px;
                 color: #58a6ff;
-                font-weight: 600;
+                font-family: "Montserrat", sans-serif;
+                font-weight: 800;
             }
 
             /* ── Лейбли ───────────────────────────────────── */
-            QLabel { color: #c9d1d9; }
+            QLabel {
+                color: #c9d1d9;
+                font-family: "Montserrat", sans-serif;
+            }
         """)
 
     # ------------------------------------------------------------------
@@ -390,11 +522,11 @@ class MainWindow(QMainWindow):
                 self._gateway_ip = gw
                 self._lbl_gateway.setText(f"🌐 {gw}")
             else:
-                self._lbl_conn.setText("⚠ Шлюз не знайдено")
+                self._lbl_conn.setText(f"⚠ {tr('gateway_not_found', self._current_lang)}")
                 return
 
         self._btn_probe.setEnabled(False)
-        self._lbl_conn.setText("⟳ Зондування…")
+        self._lbl_conn.setText(tr("status_probing", self._current_lang))
 
         self._probe_thread = _ProbeThread(gw, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
@@ -402,7 +534,7 @@ class MainWindow(QMainWindow):
 
     def _auto_probe_router(self) -> None:
         """Автоматичне зондування роутера при запуску."""
-        self._lbl_conn.setText("⟳ Авто-зондування…")
+        self._lbl_conn.setText(tr("status_probing", self._current_lang))
         self._btn_probe.setEnabled(False)
         self._probe_thread = _ProbeThread(self._gateway_ip, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
@@ -414,7 +546,7 @@ class MainWindow(QMainWindow):
         self._btn_probe.setEnabled(True)
 
         if result is None or result.method == "none":
-            self._lbl_conn.setText("⚠ Метод не знайдено")
+            self._lbl_conn.setText(tr("status_no_method", self._current_lang))
             logger.warning("Router probe: no method found")
             return
 
