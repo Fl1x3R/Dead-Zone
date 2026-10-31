@@ -143,9 +143,10 @@ class MainWindow(QMainWindow):
         )
 
         # Traceroute-колектор (тиждень 3)
+        tracert_interval = self._settings.get("interval_traceroute_s") or self._settings.get("interval_tracert_s", 300.0)
         self._traceroute_collector = TracerouteCollector(
             target=self._settings.get("traceroute_target", "8.8.8.8"),
-            interval_s=float(self._settings.get("interval_traceroute_s", 300.0)),
+            interval_s=float(tracert_interval),
         )
 
         self._setup_ui()
