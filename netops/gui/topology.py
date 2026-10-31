@@ -31,7 +31,8 @@ from PySide6.QtWidgets import (
 )
 
 from netops.analysis.graph import NetworkGraph
-from netops.core.models import Node, Link, NodeState, LinkState, NodeType
+from netops.core.models import Node, Link, NodeState, LinkState, NodeType, LinkType
+from netops.gui.i18n import tr
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ class NodeItem(QGraphicsEllipseItem):
         # Підпис під вузлом
         self._label = QGraphicsTextItem(self)
         self._label.setDefaultTextColor(_TEXT_COLOR)
-        self._label.setFont(QFont("Segoe UI", 8))
+        self._label.setFont(QFont("Montserrat", 8, QFont.Weight.Bold))
         self._update_label()
 
         # Іконка всередині вузла
@@ -177,14 +178,15 @@ class EdgeItem(QGraphicsLineItem):
         self._link = link
 
         self.setZValue(-1)
-        self._update_appearance()
-        self._update_pos()
 
         # Підпис каналу
         self._label = QGraphicsTextItem()
         self._label.setDefaultTextColor(QColor("#8b949e"))
-        self._label.setFont(QFont("Segoe UI", 7))
+        self._label.setFont(QFont("Montserrat", 7, QFont.Weight.Bold))
+
+        self._update_appearance()
         self._update_label()
+        self._update_pos()
 
     def set_link(self, link: Optional[Link]) -> None:
         self._link = link
@@ -193,8 +195,8 @@ class EdgeItem(QGraphicsLineItem):
 
     def _update_appearance(self) -> None:
         if self._link is None:
-            color = _EDGE_COLOR
-            width = 1.5
+            color = QColor("#58a6ff")
+            width = 2.0
         else:
             state = self._link.state
             if state == LinkState.CRITICAL:
@@ -202,10 +204,15 @@ class EdgeItem(QGraphicsLineItem):
             elif state == LinkState.WARNING:
                 color = _EDGE_WARN
             elif state == LinkState.OK:
-                color = _EDGE_OK
+                src_n = self.src_id()
+                dst_n = self.dst_id()
+                if "internet" in (src_n, dst_n) or (self._link.link_type == LinkType.WAN):
+                    color = QColor("#58a6ff")
+                else:
+                    color = _EDGE_OK
             else:
-                color = _EDGE_COLOR
-            width = 2.0
+                color = QColor("#58a6ff")
+            width = 2.5
 
         pen = QPen(color, width, Qt.PenStyle.SolidLine)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
@@ -384,22 +391,25 @@ class NodeDetailPanel(QFrame):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.setFixedWidth(260)
+        self._lang = "uk"
+        self._current_node: Optional[Node] = None
+        self.setFixedWidth(270)
         self.setStyleSheet("""
             QFrame {
                 background: #161b22;
                 border-left: 1px solid #30363d;
+                font-family: 'Montserrat', sans-serif;
             }
-            QLabel { color: #c9d1d9; }
+            QLabel { color: #c9d1d9; font-family: 'Montserrat', sans-serif; }
         """)
 
         lyt = QVBoxLayout(self)
         lyt.setContentsMargins(14, 14, 14, 14)
         lyt.setSpacing(8)
 
-        title = QLabel("ℹ Деталі вузла")
-        title.setStyleSheet("color: #58a6ff; font-weight: bold; font-size: 13px;")
-        lyt.addWidget(title)
+        self._title = QLabel("ℹ Деталі вузла")
+        self._title.setStyleSheet("color: #58a6ff; font-weight: 800; font-size: 13px; font-family: 'Montserrat', sans-serif;")
+        lyt.addWidget(self._title)
 
         self._detail_text = QTextEdit()
         self._detail_text.setReadOnly(True)
@@ -409,8 +419,9 @@ class NodeDetailPanel(QFrame):
                 color: #c9d1d9;
                 border: 1px solid #30363d;
                 border-radius: 6px;
-                font-family: 'Consolas', monospace;
-                font-size: 12px;
+                font-family: 'Montserrat', 'Consolas', monospace;
+                font-size: 11px;
+                font-weight: 500;
                 padding: 8px;
             }
         """)
@@ -418,26 +429,37 @@ class NodeDetailPanel(QFrame):
 
         self.show_empty()
 
+    def retranslate_ui(self, lang: str = "uk") -> None:
+        self._lang = lang
+        self._title.setText(tr("node_details_title", lang))
+        if self._current_node:
+            self.show_node(self._current_node)
+        else:
+            self.show_empty()
+
     def show_empty(self) -> None:
-        self._detail_text.setPlainText("Натисніть на вузол\nдля перегляду деталей.")
+        self._current_node = None
+        self._detail_text.setPlainText(tr("node_details_empty", self._lang))
 
     def show_node(self, node: Node) -> None:
+        self._current_node = node
+        lang = self._lang
         icon = _NODE_ICONS.get(node.node_type, "❓")
         state_str = {
-            NodeState.ONLINE:  "🟢 Онлайн",
-            NodeState.OFFLINE: "🔴 Офлайн",
-            NodeState.UNKNOWN: "⚪ Невідомо",
+            NodeState.ONLINE:  tr("state_online", lang),
+            NodeState.OFFLINE: tr("state_offline", lang),
+            NodeState.UNKNOWN: tr("state_unknown", lang),
         }.get(node.state, str(node.state))
 
         lines = [
             f"{icon} {node.display_name()}",
             "─" * 28,
-            f"Тип:        {node.node_type.value}",
-            f"Стан:       {state_str}",
-            f"IP:         {node.ip or '—'}",
-            f"MAC:        {node.mac or '—'}",
-            f"Виробник:   {node.vendor or '—'}",
-            f"Hostname:   {node.hostname or '—'}",
+            f"{tr('detail_type', lang)}:        {node.node_type.value}",
+            f"{tr('detail_state', lang)}:       {state_str}",
+            f"IP:          {node.ip or '—'}",
+            f"MAC:         {node.mac or '—'}",
+            f"{tr('detail_vendor', lang)}:   {node.vendor or '—'}",
+            f"{tr('detail_hostname', lang)}:   {node.hostname or '—'}",
         ]
 
         if node.extra:
@@ -445,15 +467,15 @@ class NodeDetailPanel(QFrame):
             for k, v in node.extra.items():
                 if v is not None:
                     label = {
-                        "hop": "Хоп №",
+                        "hop": "Hop #" if lang == "en" else "Хоп №",
                         "rtt_ms": "RTT",
-                        "target": "Ціль",
+                        "target": "Target" if lang == "en" else "Ціль",
                     }.get(k, k)
-                    val_str = f"{v:.1f} мс" if k == "rtt_ms" and isinstance(v, float) else str(v)
+                    val_str = f"{v:.1f} ms" if k == "rtt_ms" and isinstance(v, float) else str(v)
                     lines.append(f"{label:12s}{val_str}")
 
         ts = time.strftime("%H:%M:%S", time.localtime(node.last_seen))
-        lines += ["─" * 28, f"Остання акт: {ts}"]
+        lines += ["─" * 28, f"{tr('detail_last_seen', lang)}: {ts}"]
 
         self._detail_text.setPlainText("\n".join(lines))
 
@@ -519,27 +541,40 @@ class TopologyTab(QWidget):
         lyt.setContentsMargins(10, 0, 10, 0)
         lyt.setSpacing(8)
 
-        title = QLabel("🗺 Топологія мережі")
-        title.setStyleSheet("color: #58a6ff; font-weight: bold; font-size: 13px;")
-        lyt.addWidget(title)
+        self._toolbar_title = QLabel("🗺 Топологія мережі")
+        self._toolbar_title.setStyleSheet("color: #58a6ff; font-weight: 800; font-size: 13px; font-family: 'Montserrat', sans-serif;")
+        lyt.addWidget(self._toolbar_title)
         lyt.addStretch()
 
-        btn_fit = QPushButton("⊡ Вписати")
-        btn_fit.setFixedWidth(90)
-        btn_fit.clicked.connect(self._view.fit_view)
-        lyt.addWidget(btn_fit)
+        self._btn_fit = QPushButton("⊡ Вписати")
+        self._btn_fit.setFixedWidth(95)
+        self._btn_fit.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
+        self._btn_fit.clicked.connect(self._view.fit_view)
+        lyt.addWidget(self._btn_fit)
 
-        btn_layout = QPushButton("≡ Розмістити")
-        btn_layout.setFixedWidth(100)
-        btn_layout.clicked.connect(self._do_layout)
-        lyt.addWidget(btn_layout)
+        self._btn_layout = QPushButton("≡ Розмістити")
+        self._btn_layout.setFixedWidth(115)
+        self._btn_layout.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
+        self._btn_layout.clicked.connect(self._do_layout)
+        lyt.addWidget(self._btn_layout)
 
-        btn_refresh = QPushButton("↺ Оновити")
-        btn_refresh.setFixedWidth(90)
-        btn_refresh.clicked.connect(self._refresh_from_graph)
-        lyt.addWidget(btn_refresh)
+        self._btn_refresh = QPushButton("↺ Оновити")
+        self._btn_refresh.setFixedWidth(95)
+        self._btn_refresh.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
+        self._btn_refresh.clicked.connect(self._refresh_from_graph)
+        lyt.addWidget(self._btn_refresh)
 
         return bar
+
+    def retranslate_ui(self, lang: str = "uk") -> None:
+        """Перекласти всі текстові елементи вкладки топології."""
+        self._lang = lang
+        self._toolbar_title.setText(tr("topo_title", lang))
+        self._btn_fit.setText(tr("btn_fit", lang))
+        self._btn_layout.setText(tr("btn_layout", lang))
+        self._btn_refresh.setText(tr("btn_refresh", lang))
+        self._detail_panel.retranslate_ui(lang)
+        self._update_count()
 
     # ------------------------------------------------------------------
     # Public slots — підключаються з MainWindow
@@ -547,7 +582,13 @@ class TopologyTab(QWidget):
     @Slot(object)
     def on_devices_found(self, nodes: list) -> None:
         """Отримати нові вузли від LanScanCollector / NetworkGraph."""
-        self._scene.update_nodes(nodes)
+        all_nodes = list(nodes)
+        existing_ids = {n.id for n in all_nodes}
+        for gn in self._graph.get_all_nodes():
+            if gn.id not in existing_ids:
+                all_nodes.append(gn)
+                existing_ids.add(gn.id)
+        self._scene.update_nodes(all_nodes)
         self._rebuild_edges()
         self._do_layout()
         self._update_count()
@@ -555,7 +596,13 @@ class TopologyTab(QWidget):
     @Slot(object)
     def on_hops_found(self, hops: list) -> None:
         """Отримати хопи від TracerouteCollector."""
-        self._scene.update_nodes(hops)
+        all_nodes = list(hops)
+        existing_ids = {n.id for n in all_nodes}
+        for gn in self._graph.get_all_nodes():
+            if gn.id not in existing_ids:
+                all_nodes.append(gn)
+                existing_ids.add(gn.id)
+        self._scene.update_nodes(all_nodes)
         self._rebuild_edges()
         self._do_layout()
         self._update_count()
@@ -622,11 +669,104 @@ class TopologyTab(QWidget):
         self._scene.update_all_edges()
 
     def _rebuild_edges(self) -> None:
-        """Перебудувати ребра на основі NetworkGraph."""
+        """Перебудувати ребра на основі NetworkGraph та з'єднати всі наявні вузли."""
         g = self._graph.graph
         edges = []
+        existing: set[Tuple[str, str]] = set()
+
+        # 1. Ребра з NetworkGraph
         for src_id, dst_id in g.edges():
-            edges.append((src_id, dst_id, None))
+            link = self._graph.get_link(f"{src_id}->{dst_id}") or self._graph.get_link(f"{dst_id}->{src_id}")
+            if link is None:
+                link = Link(
+                    id=f"{src_id}->{dst_id}",
+                    src_id=src_id,
+                    dst_id=dst_id,
+                    link_type=LinkType.ETHERNET if "internet" not in (src_id, dst_id) else LinkType.WAN,
+                    state=LinkState.OK,
+                )
+            edges.append((src_id, dst_id, link))
+            existing.add((src_id, dst_id))
+            existing.add((dst_id, src_id))
+
+        items = self._scene._node_items
+        from netops.core.models import NodeType as NT
+        gw_id = self._graph._gateway_id
+        if not gw_id or gw_id not in items:
+            for nid, it in items.items():
+                if it.node().node_type == NT.ROUTER:
+                    gw_id = nid
+                    break
+
+        # 2. Якщо в сцені є роутер/шлюз, з'єднуємо всі пристрої LAN зі шлюзом
+        if gw_id and gw_id in items:
+            for nid, it in items.items():
+                if nid != gw_id and it.node().node_type not in (NT.INTERNET, NT.HOP):
+                    if (gw_id, nid) not in existing:
+                        link = Link(
+                            id=f"{gw_id}->{nid}",
+                            src_id=gw_id,
+                            dst_id=nid,
+                            link_type=LinkType.ETHERNET,
+                            state=LinkState.OK,
+                        )
+                        edges.append((gw_id, nid, link))
+                        existing.add((gw_id, nid))
+                        existing.add((nid, gw_id))
+
+        # 3. З'єднуємо ланцюжок хопів traceroute, якщо вони є в сцені
+        hop_nodes = [it.node() for it in items.values() if it.node().node_type == NT.HOP]
+        if hop_nodes:
+            def _hop_sort_key(n):
+                if n.extra and "hop" in n.extra:
+                    try:
+                        return int(n.extra["hop"])
+                    except Exception:
+                        pass
+                return str(n.id)
+            sorted_hops = sorted(hop_nodes, key=_hop_sort_key)
+            prev_id = gw_id
+            for h in sorted_hops:
+                if prev_id and (prev_id, h.id) not in existing:
+                    link = Link(
+                        id=f"{prev_id}->{h.id}",
+                        src_id=prev_id,
+                        dst_id=h.id,
+                        link_type=LinkType.WAN,
+                        state=LinkState.OK,
+                    )
+                    edges.append((prev_id, h.id, link))
+                    existing.add((prev_id, h.id))
+                    existing.add((h.id, prev_id))
+                prev_id = h.id
+
+            inet_id = "internet"
+            if inet_id in items and prev_id and (prev_id, inet_id) not in existing:
+                link = Link(
+                    id=f"{prev_id}->{inet_id}",
+                    src_id=prev_id,
+                    dst_id=inet_id,
+                    link_type=LinkType.WAN,
+                    state=LinkState.OK,
+                )
+                edges.append((prev_id, inet_id, link))
+                existing.add((prev_id, inet_id))
+                existing.add((inet_id, prev_id))
+        elif gw_id and gw_id in items:
+            # Якщо хопів немає, але є роутер та інтернет-вузол
+            inet_id = "internet"
+            if inet_id in items and (gw_id, inet_id) not in existing:
+                link = Link(
+                    id=f"{gw_id}->{inet_id}",
+                    src_id=gw_id,
+                    dst_id=inet_id,
+                    link_type=LinkType.WAN,
+                    state=LinkState.OK,
+                )
+                edges.append((gw_id, inet_id, link))
+                existing.add((gw_id, inet_id))
+                existing.add((inet_id, gw_id))
+
         self._scene.set_edges(edges)
         self._scene.update_all_edges()
 
@@ -636,7 +776,8 @@ class TopologyTab(QWidget):
         total = len(items)
         hops = sum(1 for it in items.values() if it.node().node_type == NT.HOP)
         devices = total - hops
-        self._lbl_count.setText(f"Пристроїв: {devices}  |  Хопів: {hops}  |  Всього: {total}")
+        lang = getattr(self, "_lang", "uk")
+        self._lbl_count.setText(tr("devices_count_fmt", lang, dev=devices, hops=hops, total=total))
 
     @Slot(object)
     def _on_node_clicked(self, node: Node) -> None:
