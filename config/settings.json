@@ -1,6 +1,6 @@
 {
   "router_ip": "",
-  "router_method": "http_api",
+  "router_method": "upnp",
   "snmp_port": 161,
   "interval_traffic_s": 1.0,
   "interval_ping_s": 1.0,
