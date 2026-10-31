@@ -45,14 +45,15 @@ class EventsTab(QWidget):
 
         # Панель інструментів
         toolbar = QHBoxLayout()
-        lbl = QLabel(" Журнал подій")
-        lbl.setStyleSheet("font-size: 15px; font-weight: 600; color: #c9d1d9;")
-        toolbar.addWidget(lbl)
+        self._lbl_title = QLabel(" Журнал подій")
+        self._lbl_title.setStyleSheet("font-size: 15px; font-weight: 800; color: #c9d1d9; font-family: 'Montserrat', sans-serif;")
+        toolbar.addWidget(self._lbl_title)
         toolbar.addStretch()
 
-        btn_clear = QPushButton("Очистити")
-        btn_clear.clicked.connect(self._clear)
-        toolbar.addWidget(btn_clear)
+        self._btn_clear = QPushButton("Очистити")
+        self._btn_clear.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
+        self._btn_clear.clicked.connect(self._clear)
+        toolbar.addWidget(self._btn_clear)
         layout.addLayout(toolbar)
 
         # Таблиця
@@ -62,13 +63,19 @@ class EventsTab(QWidget):
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.setAlternatingRowColors(True)
-        self._table.setStyleSheet("alternate-background-color: #161b22;")
+        self._table.setStyleSheet("alternate-background-color: #161b22; font-family: 'Montserrat', sans-serif;")
+
+    def retranslate_ui(self, lang: str = "uk") -> None:
+        """Перекласти заголовки таблиці подій."""
+        self._lbl_title.setText(" Журнал подій" if lang == "uk" else " Event Log")
+        self._btn_clear.setText(" Очистити журнал" if lang == "uk" else " Clear Log")
+        headers = ["Час", "Рівень", "Тип", "Об'єкт", "Опис"] if lang == "uk" else ["Time", "Level", "Type", "Object", "Description"]
+        self._table.setHorizontalHeaderLabels(headers)
         self._table.verticalHeader().setVisible(False)
         self._table.setColumnWidth(0, 130)
         self._table.setColumnWidth(1, 80)
         self._table.setColumnWidth(2, 130)
         self._table.setColumnWidth(3, 150)
-        layout.addWidget(self._table)
 
     def _load_recent(self) -> None:
         """Завантажити останні події з БД."""
