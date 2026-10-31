@@ -2,20 +2,25 @@
 tests/test_gui_tabs.py
 ======================
 Тести для графічних компонентів та вкладок інтерфейсу (PySide6).
-Перевіряє коректну ініціалізацію, підключення тулбарів, сигналів/слотів та оновлення сцени.
+Перевіряє коректну ініціалізацію, підключення тулбарів, подвійні смуги KPI-карток,
+з'єднання топології та динамічну локалізацію (UA/EN).
 """
 
 import sys
+from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication
+from PySide6.QtGui import QFontDatabase
 
 from netops.core.database import Database
 from netops.core.models import Node, NodeType, NodeState
 from netops.analysis.graph import NetworkGraph
-from netops.gui.dashboard import DashboardTab
+from netops.gui.dashboard import DashboardTab, _KpiCard
 from netops.gui.topology import TopologyTab
 from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
+from netops.gui.main_window import MainWindow
+from netops.gui.i18n import tr
 
 
 @pytest.fixture(scope="session")
@@ -48,7 +53,21 @@ def graph():
 class TestGuiTabs:
     """Тести ініціалізації та функціонування вкладок інтерфейсу."""
 
-    def test_dashboard_tab_init(self, qapp, db, graph):
+    def test_montserrat_font_bundled(self, qapp):
+        """Перевіряємо наявність завантаженого файлу Montserrat."""
+        font_path = Path("netops/assets/fonts/Montserrat.ttf")
+        assert font_path.exists(), "Файл Montserrat.ttf повинен бути присутнім у netops/assets/fonts/"
+        font_id = QFontDatabase.addApplicationFont(str(font_path.resolve()))
+        assert font_id != -1, "Шрифт Montserrat повинен успішно реєструватися у QFontDatabase"
+
+    def test_kpi_card_double_colored_borders(self, qapp):
+        """Вимога 2: перевіряємо, що у KPI-картки є ідентичні смуги зліва та справа."""
+        card = _KpiCard("Прийом", "#3fb950")
+        qss = card.styleSheet()
+        assert "border-left: 4px solid #3fb950;" in qss
+        assert "border-right: 4px solid #3fb950;" in qss
+
+    def test_dashboard_tab_init_and_i18n(self, qapp, db, graph):
         tab = DashboardTab(db, graph)
         assert tab is not None
         assert tab._kpi_rx is not None
@@ -59,6 +78,13 @@ class TestGuiTabs:
         assert tab._kpi_dev is not None
         assert tab._source_combo is not None
 
+        # Перевірка ретрансляції дашборду
+        tab.retranslate_ui("en")
+        assert "Download" in tab._kpi_rx._title_lbl.text()
+        assert "Upload" in tab._kpi_tx._title_lbl.text()
+        tab.retranslate_ui("uk")
+        assert "Прийом" in tab._kpi_rx._title_lbl.text()
+
     def test_topology_tab_init_and_toolbar(self, qapp, graph):
         tab = TopologyTab(graph)
         assert tab is not None
@@ -66,16 +92,25 @@ class TestGuiTabs:
         assert tab._scene is not None
         assert tab._lbl_count is not None
 
-    def test_topology_tab_on_devices_found(self, qapp, graph):
+    def test_topology_tab_connections_rendered(self, qapp, graph):
+        """Вимога 3: робимо з'єднання між усіма вузлами, якщо з'єднання присутні."""
         tab = TopologyTab(graph)
-        nodes = [
-            Node(id="192.168.1.10", node_type=NodeType.PC, ip="192.168.1.10", state=NodeState.ONLINE),
-            Node(id="192.168.1.20", node_type=NodeType.PHONE, ip="192.168.1.20", state=NodeState.ONLINE),
-        ]
-        tab.on_devices_found(nodes)
+        # Додаємо вузли у граф
+        gw = Node(id="192.168.1.1", node_type=NodeType.ROUTER, ip="192.168.1.1", state=NodeState.ONLINE)
+        pc = Node(id="192.168.1.10", node_type=NodeType.PC, ip="192.168.1.10", state=NodeState.ONLINE)
+        phone = Node(id="192.168.1.20", node_type=NodeType.PHONE, ip="192.168.1.20", state=NodeState.ONLINE)
+        graph.update_node(gw)
+        graph.update_node(pc)
+        graph.update_node(phone)
+
+        tab.on_devices_found([pc, phone])
+
         # Перевіряємо, що вузли з'явилися на сцені
         assert "192.168.1.10" in tab._scene._node_items
         assert "192.168.1.20" in tab._scene._node_items
+
+        # Перевіряємо наявність ребер/ліній з'єднання
+        assert len(tab._scene._edge_items) >= 2, "Всі клієнтські вузли повинні мати з'єднання з роутером"
 
     def test_topology_tab_on_hops_found(self, qapp, graph):
         tab = TopologyTab(graph)
@@ -84,16 +119,59 @@ class TestGuiTabs:
             Node(id="10.0.0.1", node_type=NodeType.HOP, ip="10.0.0.1", state=NodeState.ONLINE),
             Node(id="8.8.8.8", node_type=NodeType.INTERNET, ip="8.8.8.8", state=NodeState.ONLINE),
         ]
+        graph.build_topology_from_hops(hops, gateway_ip="192.168.1.1")
         tab.on_hops_found(hops)
         assert "10.0.0.1" in tab._scene._node_items
         assert "8.8.8.8" in tab._scene._node_items
+        assert len(tab._scene._edge_items) >= 2, "Хопи повинні бути з'єднані ланцюжком"
 
-    def test_events_tab_init(self, qapp, db):
+    def test_events_tab_init_and_i18n(self, qapp, db):
         tab = EventsTab(db)
         assert tab is not None
         assert tab._table is not None
+        tab.retranslate_ui("en")
+        assert tab._btn_clear.text().strip() == "Clear Log"
+        tab.retranslate_ui("uk")
+        assert tab._btn_clear.text().strip() == "Очистити журнал"
 
-    def test_recommendations_tab_init(self, qapp, graph):
+    def test_recommendations_tab_init_and_i18n(self, qapp, graph):
         tab = RecommendationsTab(graph)
         assert tab is not None
         assert tab._engine is not None
+        tab.retranslate_ui("en")
+        assert tab._btn_analyze.text().strip() == "Analyze Network"
+        tab.retranslate_ui("uk")
+        assert tab._btn_analyze.text().strip() == "Аналізувати мережу"
+
+    def test_main_window_header_and_language_toggle(self, qapp):
+        """Вимоги 4 та 5: назва DEAD ZONE (без темного квадрата) та перемикач мови UA/EN."""
+        win = MainWindow()
+        # Перевірка назви
+        assert win._lbl_title.text() == "DEAD ZONE"
+        assert "🌐" not in win._lbl_title.text(), "Не повинно бути емодзі/символів, що створюють темний квадрат"
+
+        # Перевірка розташування та кнопок перемикача мови
+        assert hasattr(win, "_btn_lang_ua")
+        assert hasattr(win, "_btn_lang_en")
+        assert win._btn_lang_ua.text() == "UA"
+        assert win._btn_lang_en.text() == "EN"
+
+        # Тест перемикання на англійську
+        win.set_language("en")
+        assert win._current_lang == "en"
+        assert win._tabs.tabText(0).strip() == "Dashboard"
+        assert win._tabs.tabText(1).strip() == "Topology"
+        assert win._tabs.tabText(2).strip() == "Events"
+        assert win._tabs.tabText(3).strip() == "Recommendations"
+        assert win._btn_probe.text().strip() == "Probe Router"
+
+        # Тест перемикання назад на українську
+        win.set_language("uk")
+        assert win._current_lang == "uk"
+        assert win._tabs.tabText(0).strip() == "Дашборд"
+        assert win._tabs.tabText(1).strip() == "Топологія"
+        assert win._tabs.tabText(2).strip() == "Події"
+        assert win._tabs.tabText(3).strip() == "Рекомендації"
+        assert win._btn_probe.text().strip() == "Зондувати роутер"
+
+        win.close()
