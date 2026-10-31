@@ -232,7 +232,7 @@ Dead Zone/
 │       ├── topology.py    # ⭐ РОЗШИРЕНО: повна QGraphicsScene (NodeItem, EdgeItem, панель)
 │       ├── events.py      # Вкладка таблиці журналу подій
 │       └── recommendations.py # Вкладка відображення рекомендацій
-├── tests/                 # [НАБІР АВТОМАТИЗОВАНИХ ТЕСТІВ — 163 ТЕСТИ]
+├── tests/                 # [НАБІР АВТОМАТИЗОВАНИХ ТЕСТІВ — 169 ТЕСТІВ]
 │   ├── test_models.py              # 13 тестів моделей даних та утилізації лінків
 │   ├── test_database.py            # 13 тестів SQLite CRUD, WAL та очищення
 │   ├── test_event_engine.py        #  9 тестів дебаунсингу N=3 та порогів
@@ -241,7 +241,8 @@ Dead Zone/
 │   ├── test_upnp_collector.py      #  8 тестів SOAP XML WAN лічильників та дельти швидкості
 │   ├── test_lan_scan.py            # ⭐ НОВИЙ: 30 тестів ARP-скану, OUI, DNS, ping-sweep
 │   ├── test_traceroute.py          # ⭐ НОВИЙ: 23 тести парсеру tracert та Node-хопів
-│   └── test_graph.py               # ⭐ НОВИЙ: 39 тестів NetworkGraph (топологія, аналітика)
+│   ├── test_graph.py               # ⭐ НОВИЙ: 39 тестів NetworkGraph (топологія, аналітика)
+│   └── test_gui_tabs.py            # ⭐ НОВИЙ: 6 тестів ініціалізації вкладок GUI та топології
 ├── dist/
 │   └── Dead Zone.exe      # Скомпільований автономний EXE-файл для Windows
 └── data/
@@ -322,10 +323,11 @@ Dead Zone/
    * Генерація подій `NODE_DISCOVERED` (INFO) для нових пристроїв та `NODE_OFFLINE` (WARNING) для зниклих.
    * Лічильник «Пристроїв» у KPI-картці на Дашборді оновлюється після кожного сканування.
 6. **Покриття модульними тестами (Тиждень 3):**
-   * **163 із 163 тестів пройдено успішно** (100% успішність):
+   * **169 із 169 тестів пройдено успішно** (100% успішність):
      - `tests/test_lan_scan.py` (30 тестів: OUI, ARP, DNS, ping-sweep, LanScanCollector)
      - `tests/test_traceroute.py` (23 тести: парсер, run_traceroute, TracerouteCollector)
      - `tests/test_graph.py` (39 тестів: базові операції, set_gateway, build_topology_from_lan/hops, аналітика)
+     - `tests/test_gui_tabs.py` (6 тестів: ініціалізація та реакція на сигнали вкладок DashboardTab, TopologyTab, EventsTab, RecommendationsTab)
      - Плюс всі 71 тест тижнів 1–2 залишаються зеленими.
 
 ---
