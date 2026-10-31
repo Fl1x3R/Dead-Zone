@@ -44,9 +44,9 @@ python run.py
 
 ## 3. Автоматизоване тестування (pytest)
 
-Проєкт має **71 модульний тест у 6 тестових модулях** із 100% проходженням.
+Проєкт має **169 модульних тестів у 10 тестових модулях** із 100% проходженням.
 
-### Запуск усіх 71 тестів
+### Запуск усіх 169 тестів
 ```powershell
 .\.venv\Scripts\pytest.exe -v
 ```
@@ -65,20 +65,32 @@ python run.py
 # 4. Тести колектора адаптерів (фільтрація Radmin/Hyper-V/Docker, LinkSpeed, bps) — 13 тестів
 .\.venv\Scripts\pytest.exe tests/test_interface_collector.py -v
 
-# 5. Тести пінгу (парсинг UA/EN, джитер RFC 3550, мульти-цілі, детекція шлюзу) — 14 тестів
+# 5. Тести пінгу (парсинг UA/EN, джитер RFC 3550, мульти-цілі, детекція шлюзу) — 15 тестів
 .\.venv\Scripts\pytest.exe tests/test_ping_collector.py -v
 
-# 6. Тести UPnP роутера (SOAP XML парсинг WAN байт, розрахунок швидкості, помилки) — 9 тестів
+# 6. Тести UPnP роутера (SOAP XML парсинг WAN байт, розрахунок швидкості, помилки) — 8 тестів
 .\.venv\Scripts\pytest.exe tests/test_upnp_collector.py -v
+
+# 7. Тести LAN-сканування (OUI вендори, визначення типів, ARP-таблиця, ping-sweep) — 30 тестів
+.\.venv\Scripts\pytest.exe tests/test_lan_scan.py -v
+
+# 8. Тести Traceroute (парсер tracert, виділення RTT, IP, DNS-резолв хопів) — 23 тести
+.\.venv\Scripts\pytest.exe tests/test_traceroute.py -v
+
+# 9. Тести графової моделі (NetworkGraph, зіркова топологія, хопи, аналітика) — 39 тестів
+.\.venv\Scripts\pytest.exe tests/test_graph.py -v
+
+# 10. Тести графічних вкладок GUI (ініціалізація, тулбари, події, сцена) — 6 тестів
+.\.venv\Scripts\pytest.exe tests/test_gui_tabs.py -v
 ```
 
 ### Приклади точкового запуску тестів
 ```powershell
 # Запуск конкретного класу тестів
-.\.venv\Scripts\pytest.exe tests/test_ping_collector.py::TestJitterCalculation -v
+.\.venv\Scripts\pytest.exe tests/test_graph.py::TestTopologyBuilding -v
 
 # Запуск одного конкретного тесту
-.\.venv\Scripts\pytest.exe tests/test_interface_collector.py::TestVirtualAdapterFilter::test_radmin_is_virtual -v
+.\.venv\Scripts\pytest.exe tests/test_lan_scan.py::TestLookupVendor::test_known_oui_apple -v
 ```
 
 ---
@@ -105,6 +117,16 @@ $env:PYTHONIOENCODING="utf-8"
 ### Перевірка активних фізичних адаптерів ПК та швидкості лінка (psutil)
 ```powershell
 .\.venv\Scripts\python.exe -c "import psutil; from netops.collectors.interfaces import _is_virtual; print([(iface, 'Швидкість Мбіт/с:', stat.speed) for iface, stat in psutil.net_if_stats().items() if stat.isup and not _is_virtual(iface)])"
+```
+
+### Швидкий скан пристроїв локальної мережі (LanScanCollector)
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.lan_scan import _get_local_network, _ping_sweep, _get_arp_table; net = _get_local_network(); print('Підмережа:', net); ips = _ping_sweep(net); arp = _get_arp_table(); print(f'Знайдено активних хостів ({len(ips)}):', ips); print('Приклад ARP:', dict(list(arp.items())[:5]))"
+```
+
+### Перевірка побудови шляху до інтернету (TracerouteCollector)
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.traceroute import _run_tracert; nodes = _run_tracert('8.8.8.8', max_hops=10, timeout_per_hop=2); print('Хопи до 8.8.8.8:'); print('\n'.join(f'  Хоп {n.extra.get(\"hop\")}: {n.ip} ({n.hostname or \"noname\"}) RTT: {n.extra.get(\"rtt_ms\")} ms' for n in nodes))"
 ```
 
 ---
