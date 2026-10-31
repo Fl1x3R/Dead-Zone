@@ -30,19 +30,20 @@ class RecommendationsTab(QWidget):
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(8)
 
-        header = QLabel(" Рекомендації щодо оптимізації мережі")
-        header.setStyleSheet("font-size: 15px; font-weight: 600; color: #c9d1d9;")
-        layout.addWidget(header)
+        self._header = QLabel(" Рекомендації щодо оптимізації мережі")
+        self._header.setStyleSheet("font-size: 15px; font-weight: 800; color: #c9d1d9; font-family: 'Montserrat', sans-serif;")
+        layout.addWidget(self._header)
 
-        btn_analyze = QPushButton(" Аналізувати")
-        btn_analyze.clicked.connect(self._run_analysis)
-        layout.addWidget(btn_analyze)
+        self._btn_analyze = QPushButton(" Аналізувати")
+        self._btn_analyze.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
+        self._btn_analyze.clicked.connect(self._run_analysis)
+        layout.addWidget(self._btn_analyze)
 
         self._output = QTextEdit()
         self._output.setReadOnly(True)
         self._output.setStyleSheet(
             "background: #161b22; border: 1px solid #30363d; "
-            "border-radius: 8px; color: #c9d1d9; font-family: monospace; padding: 8px;"
+            "border-radius: 8px; color: #c9d1d9; font-family: 'Montserrat', 'Consolas', monospace; font-size: 12px; padding: 10px;"
         )
         self._output.setPlaceholderText(
             "Натисніть «Аналізувати», щоб отримати рекомендації.\n\n"
@@ -50,6 +51,23 @@ class RecommendationsTab(QWidget):
             "буде доступно у версії 0.6."
         )
         layout.addWidget(self._output, stretch=1)
+
+    def retranslate_ui(self, lang: str = "uk") -> None:
+        """Перекласти текстові елементи вкладки рекомендацій."""
+        self._header.setText(" Рекомендації щодо оптимізації мережі" if lang == "uk" else " Network Optimization Recommendations")
+        self._btn_analyze.setText(" Аналізувати мережу" if lang == "uk" else " Analyze Network")
+        if lang == "uk":
+            self._output.setPlaceholderText(
+                "Натисніть «Аналізувати», щоб отримати рекомендації.\n\n"
+                "Алгоритм аналізу (точки відмови, вузькі місця, альтернативні маршрути) "
+                "буде доступно у версії 0.6."
+            )
+        else:
+            self._output.setPlaceholderText(
+                "Click «Analyze Network» to generate recommendations.\n\n"
+                "In-depth bottleneck analysis and what-if routing simulation "
+                "will be available in version 0.6."
+            )
 
     def _run_analysis(self) -> None:
         recs = self._engine.get_recommendations()
