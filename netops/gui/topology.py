@@ -485,14 +485,14 @@ class TopologyTab(QWidget):
         left_lyt.setContentsMargins(0, 0, 0, 0)
         left_lyt.setSpacing(0)
 
-        # Тулбар
-        toolbar = self._build_toolbar()
-        left_lyt.addWidget(toolbar)
-
         # Сцена
         self._scene = TopologyScene()
         self._scene.node_clicked.connect(self._on_node_clicked)
         self._view = TopologyView(self._scene)
+
+        # Тулбар
+        toolbar = self._build_toolbar()
+        left_lyt.addWidget(toolbar)
         left_lyt.addWidget(self._view, stretch=1)
 
         # Статус кількості вузлів
