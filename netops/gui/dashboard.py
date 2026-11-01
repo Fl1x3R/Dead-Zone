@@ -67,7 +67,7 @@ def _pct_str(pct: Optional[float]) -> str:
 
 
 class _KpiCard(QFrame):
-    """Сучасна KPI-картка з назвою, значенням та міні-описом."""
+    """Сучасна KPI-картка з двосторонніми акцентними смужками (зліва та справа)."""
 
     def __init__(
         self, title: str, color: str, icon: str = "", parent=None
@@ -75,41 +75,40 @@ class _KpiCard(QFrame):
         super().__init__(parent)
         self._color = color
         self._icon  = icon
-        self.setFixedHeight(100)
+        self.setFixedHeight(76)
         self.setObjectName("kpiCard")
         self.setStyleSheet(f"""
             QFrame#kpiCard {{
-                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #161b22, stop:1 #0d1117);
-                border: 1px solid #30363d;
-                border-radius: 10px;
+                background-color: #0f1520;
+                border: 1px solid #2a3340;
+                border-radius: 8px;
                 border-left: 4px solid {color};
                 border-right: 4px solid {color};
             }}
         """)
 
         lyt = QVBoxLayout(self)
-        lyt.setContentsMargins(14, 10, 14, 10)
-        lyt.setSpacing(2)
+        lyt.setContentsMargins(12, 6, 12, 6)
+        lyt.setSpacing(1)
 
         # Заголовок
         self._title_lbl = QLabel(f"{icon}  {title}" if icon else title)
         self._title_lbl.setStyleSheet(
-            "color: #8b949e; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none;"
+            "color: #7aa3c8; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         lyt.addWidget(self._title_lbl)
 
         # Значення
         self._val_lbl = QLabel("—")
         self._val_lbl.setStyleSheet(
-            f"color: {color}; font-size: 24px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none;"
+            f"color: {color}; font-size: 20px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         lyt.addWidget(self._val_lbl)
 
         # Підпис (avg/max)
         self._sub_lbl = QLabel("")
         self._sub_lbl.setStyleSheet(
-            "color: #484f58; font-size: 10px; font-weight: 600; font-family: 'Montserrat', sans-serif; border: none;"
+            "color: #737373; font-size: 10px; font-weight: 600; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         lyt.addWidget(self._sub_lbl)
 
@@ -347,12 +346,12 @@ class DashboardTab(QWidget):
         kpi_row = QHBoxLayout()
         kpi_row.setSpacing(10)
 
-        self._kpi_rx     = _KpiCard("Прийом",     "#3fb950", "⬇")
-        self._kpi_tx     = _KpiCard("Передача",   "#f78166", "⬆")
-        self._kpi_rtt    = _KpiCard("RTT",        "#e3b341", "⏱")
-        self._kpi_jitter = _KpiCard("Jitter",     "#bc8cff", "〰")
-        self._kpi_loss   = _KpiCard("Втрати",     "#f85149", "📉")
-        self._kpi_dev    = _KpiCard("Пристроїв",  "#58a6ff", "💻")
+        self._kpi_rx     = _KpiCard("Прийом",     "#038649", "⬇")
+        self._kpi_tx     = _KpiCard("Передача",   "#ff6b1a", "⬆")
+        self._kpi_rtt    = _KpiCard("RTT",        "#e0c10e", "⏱")
+        self._kpi_jitter = _KpiCard("Jitter",     "#6d0bb7", "〰")
+        self._kpi_loss   = _KpiCard("Втрати",     "#c01414", "📉")
+        self._kpi_dev    = _KpiCard("Пристроїв",  "#00bfff", "💻")
 
         for w in (self._kpi_rx, self._kpi_tx, self._kpi_rtt,
                   self._kpi_jitter, self._kpi_loss, self._kpi_dev):
