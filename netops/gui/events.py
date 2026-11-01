@@ -50,8 +50,7 @@ class EventsTab(QWidget):
         toolbar.addWidget(self._lbl_title)
         toolbar.addStretch()
 
-        self._btn_clear = QPushButton("Очистити")
-        self._btn_clear.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
+        self._btn_clear = QPushButton(" Очистити")
         self._btn_clear.clicked.connect(self._clear)
         toolbar.addWidget(self._btn_clear)
         layout.addLayout(toolbar)
@@ -63,7 +62,30 @@ class EventsTab(QWidget):
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self._table.setAlternatingRowColors(True)
-        self._table.setStyleSheet("alternate-background-color: #161b22; font-family: 'Montserrat', sans-serif;")
+        self._table.verticalHeader().setVisible(False)
+        self._table.setColumnWidth(0, 130)
+        self._table.setColumnWidth(1, 80)
+        self._table.setColumnWidth(2, 130)
+        self._table.setColumnWidth(3, 150)
+        self._table.setStyleSheet("""
+            QTableWidget {
+                background-color: #1a1e24;
+                alternate-background-color: #21262d;
+                color: #CAC9C9;
+                border: 1px solid #3d495c;
+                border-radius: 6px;
+                font-family: 'Montserrat', sans-serif;
+                gridline-color: #2a3340;
+            }
+            QHeaderView::section {
+                background-color: #252627;
+                color: #00bfff;
+                font-weight: bold;
+                border: 1px solid #3d495c;
+                padding: 4px;
+            }
+        """)
+        layout.addWidget(self._table, stretch=1)
 
     def retranslate_ui(self, lang: str = "uk") -> None:
         """Перекласти заголовки таблиці подій."""
