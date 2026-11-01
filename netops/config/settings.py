@@ -57,6 +57,7 @@ _DEFAULTS: dict[str, Any] = {
     # UI
     "language":            "uk",
     "theme":               "dark",
+    "layout_mode":         "auto",
 }
 
 
