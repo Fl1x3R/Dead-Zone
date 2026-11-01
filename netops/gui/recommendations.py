@@ -34,8 +34,8 @@ class RecommendationsTab(QWidget):
         self._header.setStyleSheet("font-size: 15px; font-weight: 800; color: #c9d1d9; font-family: 'Montserrat', sans-serif;")
         layout.addWidget(self._header)
 
-        self._btn_analyze = QPushButton(" Аналізувати")
-        self._btn_analyze.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
+        self._btn_analyze = QPushButton(" Аналізувати мережу")
+        self._btn_analyze.setObjectName("btnProbe")
         self._btn_analyze.clicked.connect(self._run_analysis)
         layout.addWidget(self._btn_analyze)
 
