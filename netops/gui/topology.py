@@ -547,20 +547,14 @@ class TopologyTab(QWidget):
         lyt.addStretch()
 
         self._btn_fit = QPushButton("⊡ Вписати")
-        self._btn_fit.setFixedWidth(95)
-        self._btn_fit.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
         self._btn_fit.clicked.connect(self._view.fit_view)
         lyt.addWidget(self._btn_fit)
 
         self._btn_layout = QPushButton("≡ Розмістити")
-        self._btn_layout.setFixedWidth(115)
-        self._btn_layout.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
-        self._btn_layout.clicked.connect(self._do_layout)
+        self._btn_layout.clicked.connect(lambda: self._do_layout(force=True))
         lyt.addWidget(self._btn_layout)
 
         self._btn_refresh = QPushButton("↺ Оновити")
-        self._btn_refresh.setFixedWidth(95)
-        self._btn_refresh.setStyleSheet("font-family: 'Montserrat', sans-serif; font-weight: 700;")
         self._btn_refresh.clicked.connect(self._refresh_from_graph)
         lyt.addWidget(self._btn_refresh)
 
@@ -635,8 +629,12 @@ class TopologyTab(QWidget):
         self._do_layout()
         self._update_count()
 
-    def _do_layout(self) -> None:
-        """Ієрархічне розміщення: Інтернет → Хопи → Роутер → LAN-пристрої."""
+    def _do_layout(self, force: bool = False) -> None:
+        """
+        Ієрархічне розміщення: Інтернет → Хопи → Роутер → LAN-пристрої.
+        Якщо force=False, перерозподіляються лише щойно додані вузли,
+        а вже встановлені користувачем координати не скидаються.
+        """
         items = self._scene._node_items
         if not items:
             return
@@ -652,7 +650,7 @@ class TopologyTab(QWidget):
 
         # Параметри ярусів (зверху вниз)
         tier_spacing_y = 160
-        node_spacing_x = 120
+        node_spacing_x = 130
 
         tiers = [internet_ids, hop_ids, router_ids, lan_ids]
         for tier_idx, tier in enumerate(tiers):
@@ -663,8 +661,11 @@ class TopologyTab(QWidget):
             for i, node_id in enumerate(tier):
                 item = items.get(node_id)
                 if item:
-                    x = -total_w / 2 + i * node_spacing_x
-                    item.setPos(x, y)
+                    # Якщо force або вузол ще не має заданої позиції (біля 0,0 на початку)
+                    pos = item.pos()
+                    if force or (abs(pos.x()) < 0.001 and abs(pos.y()) < 0.001):
+                        x = -total_w / 2 + i * node_spacing_x
+                        item.setPos(x, y)
 
         self._scene.update_all_edges()
 
