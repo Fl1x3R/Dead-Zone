@@ -12,5 +12,6 @@
   "debounce_n": 3,
   "db_path": "data/netops.db",
   "language": "uk",
-  "theme": "dark"
+  "theme": "dark",
+  "layout_mode": "auto"
 }
