@@ -11,6 +11,8 @@ for pkg in ('netops', 'pysnmp', 'pyqtgraph'):
     binaries += tmp_ret[1]
     hiddenimports += tmp_ret[2]
 
+datas += [('icon.ico', '.'), ('netops/gui/Logo.png', 'netops/gui'), ('netops/gui/icon.ico', 'netops/gui')]
+
 a = Analysis(
     ['run.py'],
     pathex=['.'],
@@ -45,4 +47,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon='icon.ico',
 )
