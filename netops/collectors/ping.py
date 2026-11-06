@@ -164,10 +164,10 @@ class PingCollector(BaseCollector):
             output = result.stdout + result.stderr
 
             # --- Парсинг індивідуальних RTT ---
-            # Windows localizes ping output (English, Ukrainian, Russian).
+            # Windows localizes ping output in English and Ukrainian.
             individual_rtts: List[float] = []
             for m in re.finditer(
-                r"(?:time|час|время)\s*[<=]\s*(\d+)\s*(?:ms|мс)",
+                r"(?:time|час)\s*[<=]\s*(\d+)\s*(?:ms|мс)",
                 output,
                 re.IGNORECASE,
             ):
@@ -175,7 +175,7 @@ class PingCollector(BaseCollector):
 
             # --- Парсинг середнього RTT ---
             rtt_match = re.search(
-                r"(?:Середнє|Среднее)\s*=\s*(\d+)\s*мс|Average\s*=\s*(\d+)\s*ms",
+                r"Середнє\s*=\s*(\d+)\s*мс|Average\s*=\s*(\d+)\s*ms",
                 output,
                 re.IGNORECASE,
             )
@@ -192,7 +192,7 @@ class PingCollector(BaseCollector):
 
             # --- Парсинг Loss ---
             loss_match = re.search(
-                r"(\d+(?:[.,]\d+)?)%\s*(?:втрат\w*|потер\w*|loss)",
+                r"(\d+(?:[.,]\d+)?)%\s*(?:втрат\w*|loss)",
                 output,
                 re.IGNORECASE,
             )
