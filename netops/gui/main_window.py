@@ -608,7 +608,6 @@ class MainWindow(QMainWindow):
         self._current_lang = lang
         self._settings.set("language", lang)
         self._settings.save()
-
         # Оновити заголовки вкладок
         if hasattr(self, "_tabs"):
             self._tabs.setTabText(0, tr("tab_dashboard", lang))
