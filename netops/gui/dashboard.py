@@ -2,7 +2,7 @@
 gui/dashboard.py
 ================
 Вкладка «Дашборд» (F-3.x).
-Тиждень 4 (v0.4): повноцінний дашборд з усіма KPI, утилізацією,
+Дашборд з KPI, утилізацією,
 вибором часового періоду, графіком Jitter та панеллю топ-пристроїв.
 
 Функціональні вимоги:
@@ -499,19 +499,22 @@ class _LatencyChart(QWidget):
                 pen=pg.mkPen(color=color, width=2),
                 name=name,
             )
-            self._data[target] = deque(maxlen=_HISTORY)
-            self._time_data[target] = deque(maxlen=_HISTORY)
+            self._data[target] = deque([0.0] * _HISTORY, maxlen=_HISTORY)
+            self._time_data[target] = deque(
+                [float(-i) for i in range(_HISTORY - 1, -1, -1)],
+                maxlen=_HISTORY,
+            )
 
         layout.addWidget(self._plot)
 
         self._t0 = time.time()
 
-    def update_target(self, label: str, rtt_ms: Optional[float]) -> None:
+    def update_target(self, label: str, rtt_ms: float) -> None:
         if label not in self._data:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
-        self._data[label].append(float("nan") if rtt_ms is None else rtt_ms)
+        self._data[label].append(rtt_ms)
 
         t = list(self._time_data[label])
         for target, curve in self._curves.items():
@@ -558,8 +561,11 @@ class _JitterChart(QWidget):
                 pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashDotLine),
                 name=name,
             )
-            self._data[target] = deque(maxlen=_HISTORY)
-            self._time_data[target] = deque(maxlen=_HISTORY)
+            self._data[target] = deque([0.0] * _HISTORY, maxlen=_HISTORY)
+            self._time_data[target] = deque(
+                [float(-i) for i in range(_HISTORY - 1, -1, -1)],
+                maxlen=_HISTORY,
+            )
 
         layout.addWidget(self._plot)
 
@@ -612,19 +618,22 @@ class _LossChart(QWidget):
                 pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashLine),
                 name=name,
             )
-            self._data[target] = deque(maxlen=_HISTORY)
-            self._time_data[target] = deque(maxlen=_HISTORY)
+            self._data[target] = deque([0.0] * _HISTORY, maxlen=_HISTORY)
+            self._time_data[target] = deque(
+                [float(-i) for i in range(_HISTORY - 1, -1, -1)],
+                maxlen=_HISTORY,
+            )
 
         layout.addWidget(self._plot)
 
         self._t0 = time.time()
 
-    def update_target(self, label: str, loss_pct: Optional[float]) -> None:
+    def update_target(self, label: str, loss_pct: float) -> None:
         if label not in self._data:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
-        self._data[label].append(float("nan") if loss_pct is None else loss_pct)
+        self._data[label].append(loss_pct)
 
         for target, curve in self._curves.items():
             d = list(self._data[target])
@@ -786,7 +795,7 @@ class _TopDevicesPanel(QFrame):
 
 class DashboardTab(QWidget):
     """
-    Вкладка Дашборд (v0.4 — Тиждень 4).
+    Вкладка Дашборд.
 
     Відображає:
     - KPI-картки: Прийом, Передача, RTT, Jitter, Втрати, Пристроїв, Утилізація
@@ -1481,9 +1490,9 @@ class DashboardTab(QWidget):
             self._chart_traffic.mark_packet_loss(metric.ts)
 
         # Оновити графіки (передаємо 0 якщо значення відсутнє)
-        self._chart_latency.update_target(label, rtt)
+        self._chart_latency.update_target(label, rtt if rtt is not None else 0.0)
         self._chart_jitter.update_target(label, jitter if jitter is not None else 0.0)
-        self._chart_loss.update_target(label, loss)
+        self._chart_loss.update_target(label, loss if loss is not None else 0.0)
 
         # Зберегти історію
         if label not in self._rtt_history:
