@@ -127,6 +127,19 @@ def run_traceroute(target: str, max_hops: int = 20, timeout_ms: int = 3000) -> L
     for line in out.splitlines():
         parsed = _parse_tracert_line(line)
         if parsed is None:
+            # Keep timeout hops in sequence. Dropping them makes the GUI draw
+            # a misleading direct connection across an unknown part of path.
+            hop_match = re.match(r"^\s*(\d+)\s+", line)
+            if hop_match and "*" in line:
+                hop_n = int(hop_match.group(1))
+                nodes.append(Node(
+                    id=f"timeout:{hop_n}",
+                    node_type=NodeType.ROUTER if hop_n == 1 else NodeType.HOP,
+                    hostname=f"Хоп {hop_n}: тайм-аут",
+                    state=NodeState.UNKNOWN,
+                    last_seen=time.time(),
+                    extra={"hop": hop_n, "rtt_ms": None, "target": target, "timed_out": True},
+                ))
             continue
 
         hop_n = parsed["hop"]

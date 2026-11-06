@@ -30,7 +30,12 @@ config/secrets.json
 
 # PyInstaller
 dist/
+!dist/
+dist/*
+!dist/build_exe.bat
 build/
+dist_chart_*/
+build_chart_*/
 
 # OS
 Thumbs.db

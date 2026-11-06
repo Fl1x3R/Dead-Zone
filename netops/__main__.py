@@ -21,7 +21,7 @@ def main() -> None:
 
     app = QApplication(sys.argv)
     app.setApplicationName("Dead Zone")
-    app.setApplicationVersion(getattr(netops, "__version__", "0.3.0"))
+    app.setApplicationVersion(getattr(netops, "__version__", "0.3.4"))
 
     # Встановлення іконки додатку
     icon_path = Path(__file__).resolve().parent / "gui" / "icon.ico"

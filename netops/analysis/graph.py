@@ -174,16 +174,17 @@ class NetworkGraph:
                     src_id=gw_ip,
                     dst_id=device.ip or device.id,
                     link_type=LinkType.UNKNOWN,
-                    state=LinkState.OK,
+                    state=LinkState.UNKNOWN,
+                    extra={"inferred": True, "reason": "lan_host_reachable_via_gateway"},
                 )
                 self.update_link(link)
 
         # Виявити вузли, що зникли (не відповідали в поточному скані)
         # Ігноруємо: шлюз, інтернет-вузол, хопи (вони мають окремий цикл)
         offline_ids: List[str] = []
-        skip_types = {NodeType.HOP.value, NodeType.INTERNET.value, NodeType.ROUTER.value}
+        skip_types = {NodeType.HOP.value, NodeType.INTERNET.value}
         for node_id, node in list(self._nodes.items()):
-            if self._g.nodes.get(node_id, {}).get("node_type") in skip_types:
+            if node_id == gw_ip or self._g.nodes.get(node_id, {}).get("node_type") in skip_types:
                 continue
             if node.is_virtual:
                 continue
@@ -206,6 +207,12 @@ class NetworkGraph:
         gw_ip = gateway_ip or self._gateway_id
         if gw_ip:
             self.set_gateway(gw_ip)
+
+        # A route can change after reconnects or network reconfiguration.
+        # Remove the previous traceroute chain before storing the new one.
+        for link_id, link in list(self._links.items()):
+            if link_id.startswith("hop:"):
+                self.remove_link(link.src_id, link.dst_id)
 
         for hop in hops:
             self.update_node(hop)

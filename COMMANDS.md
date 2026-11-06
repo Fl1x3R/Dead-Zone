@@ -36,9 +36,9 @@ python run.py
 
 Якщо ви внесли зміни в код і хочете скомпілювати нову автономну збірку `Dead Zone.exe`:
 ```powershell
-.\.venv\Scripts\pyinstaller.exe --noconfirm --clean DeadZone.spec
+.\dist\build_exe.bat
 ```
-Готовий виконуваний файл генерується у: `dist\Dead Zone.exe`.
+Батнік збирає EXE у тимчасову папку й після успішної збірки замінює файл `dist\Dead Zone.exe`. Якщо збірка не вдалася, попередній EXE залишається на місці.
 
 ---
 

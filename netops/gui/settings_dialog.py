@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 
 from netops.config.settings import Settings
 from netops.gui.i18n import tr
+from netops.gui.theme import Fonts, Icons
 
 
 class SettingsDialog(QDialog):
@@ -37,7 +38,8 @@ class SettingsDialog(QDialog):
         self._gateway_ip = gateway_ip
 
         self.setWindowTitle("Налаштування" if self._current_lang == "uk" else "Settings")
-        self.setFixedSize(480, 480)
+        self.setMinimumSize(520, 500)
+        self.resize(560, 520)
         self.setModal(True)
         self._setup_ui()
         self._apply_style()
@@ -48,21 +50,21 @@ class SettingsDialog(QDialog):
         layout.setSpacing(16)
 
         # Заголовок вікна
-        title_lbl = QLabel("⚙  НАЛАШТУВАННЯ СИСТЕМИ")
-        title_lbl.setFont(QFont("Montserrat", 14, QFont.Weight.Bold))
+        title_lbl = QLabel(f"{Icons.SETTINGS_GLYPH}  НАЛАШТУВАННЯ СИСТЕМИ")
+        title_lbl.setFont(QFont(Fonts.BODY, 14, QFont.Weight.Bold))
         title_lbl.setStyleSheet("color: #00bfff; letter-spacing: 1px;")
         layout.addWidget(title_lbl)
 
         # ── Розділ: Мова інтерфейсу ───────────────────────────────────────
         grp_lang = QGroupBox("Мова інтерфейсу / Language")
-        grp_lang.setFont(QFont("Montserrat", 10, QFont.Weight.Bold))
+        grp_lang.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
         lyt_lang = QHBoxLayout(grp_lang)
 
-        self._btn_lang_uk = QPushButton("🇺🇦 Українська (UK)")
+        self._btn_lang_uk = QPushButton(f"{Icons.UK_FLAG} Українська (UK)")
         self._btn_lang_uk.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_lang_uk.clicked.connect(lambda: self._select_lang("uk"))
 
-        self._btn_lang_en = QPushButton("🇬🇧 English (EN)")
+        self._btn_lang_en = QPushButton(f"{Icons.GB_FLAG} English (GB)")
         self._btn_lang_en.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_lang_en.clicked.connect(lambda: self._select_lang("en"))
 
@@ -73,7 +75,7 @@ class SettingsDialog(QDialog):
 
         # ── Розділ: Оформлення інтерфейсу ─────────────────────────────────
         grp_layout = QGroupBox("Макет інтерфейсу / Layout")
-        grp_layout.setFont(QFont("Montserrat", 10, QFont.Weight.Bold))
+        grp_layout.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
         lyt_layout = QHBoxLayout(grp_layout)
 
         self._combo_layout = QComboBox()
@@ -86,26 +88,34 @@ class SettingsDialog(QDialog):
 
         # ── Розділ: Зондування роутера ────────────────────────────────────
         grp_router = QGroupBox("Шлюз / Роутер")
-        grp_router.setFont(QFont("Montserrat", 10, QFont.Weight.Bold))
+        grp_router.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
         lyt_router = QVBoxLayout(grp_router)
         lyt_router.setSpacing(8)
 
         row_gw = QHBoxLayout()
-        row_gw.addWidget(QLabel("IP роутера:"))
+        lbl_gw = QLabel("IP роутера:")
+        lbl_gw.setMinimumWidth(90)
+        row_gw.addWidget(lbl_gw)
         self._txt_gw = QLineEdit(self._gateway_ip or self._settings.get("router_ip", ""))
         self._txt_gw.setPlaceholderText("192.168.1.1")
-        row_gw.addWidget(self._txt_gw)
+        self._txt_gw.setMinimumWidth(180)
+        self._txt_gw.setMinimumHeight(32)
+        row_gw.addWidget(self._txt_gw, stretch=1)
         lyt_router.addLayout(row_gw)
 
-        row_probe = QHBoxLayout()
+        # Статус методу + кнопка — у двох окремих рядках для запобігання врізання
         self._lbl_probe_status = QLabel(f"Метод: {self._settings.get('router_method', 'не визначено')}")
         self._lbl_probe_status.setStyleSheet("color: #7aa3c8; font-size: 11px;")
-        row_probe.addWidget(self._lbl_probe_status)
-        row_probe.addStretch()
+        self._lbl_probe_status.setWordWrap(True)
+        lyt_router.addWidget(self._lbl_probe_status)
 
-        self._btn_probe = QPushButton("🔍 Зондувати зараз")
+        row_probe = QHBoxLayout()
+        row_probe.addStretch()
+        self._btn_probe = QPushButton(f"{Icons.SEARCH} Зондувати зараз")
         self._btn_probe.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_probe.setObjectName("btnProbeAction")
+        self._btn_probe.setMinimumWidth(190)
+        self._btn_probe.setMinimumHeight(32)
         self._btn_probe.clicked.connect(self._on_probe_click)
         row_probe.addWidget(self._btn_probe)
         lyt_router.addLayout(row_probe)
@@ -114,7 +124,7 @@ class SettingsDialog(QDialog):
 
         # ── Розділ: Інтервали опитування ─────────────────────────────────
         grp_intervals = QGroupBox("Інтервали опитування (секунди)")
-        grp_intervals.setFont(QFont("Montserrat", 10, QFont.Weight.Bold))
+        grp_intervals.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
         lyt_intervals = QHBoxLayout(grp_intervals)
 
         lyt_intervals.addWidget(QLabel("Трафік:"))
@@ -148,11 +158,11 @@ class SettingsDialog(QDialog):
         """Заповнити випадаючий список режимів макету відповідно до поточної мови."""
         self._combo_layout.clear()
         if self._current_lang == "uk":
-            self._combo_layout.addItem("Автоматичний (виїзне меню по ☰, клік зовні закриває)", "auto")
+            self._combo_layout.addItem(f"Автоматичний (виїзне меню по {Icons.MENU_GLYPH}, клік зовні закриває)", "auto")
             self._combo_layout.addItem("Завжди відкритий сайдбар", "sidebar")
             self._combo_layout.addItem("Старий інтерфейс (вкладки меню вгорі)", "compact")
         else:
-            self._combo_layout.addItem("Automatic (drawer via ☰, click outside closes)", "auto")
+            self._combo_layout.addItem(f"Automatic (drawer via {Icons.MENU_GLYPH}, click outside closes)", "auto")
             self._combo_layout.addItem("Always open sidebar", "sidebar")
             self._combo_layout.addItem("Classic interface (horizontal menu tabs)", "compact")
 

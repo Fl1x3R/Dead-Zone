@@ -20,12 +20,13 @@ from PySide6.QtWidgets import (
 
 from netops.core.database import Database
 from netops.core.models import Event, EventLevel
+from netops.gui.theme import Colors
 
 
 _LEVEL_COLORS = {
-    EventLevel.INFO:     "#8b949e",
-    EventLevel.WARNING:  "#e3b341",
-    EventLevel.CRITICAL: "#f78166",
+    EventLevel.INFO:     Colors.TEXT_MUTED,
+    EventLevel.WARNING:  Colors.WARNING,
+    EventLevel.CRITICAL: Colors.EVENT_CRITICAL,
 }
 
 
@@ -121,7 +122,7 @@ class EventsTab(QWidget):
         else:
             self._table.insertRow(row)
 
-        color = _LEVEL_COLORS.get(event.level, "#c9d1d9")
+        color = _LEVEL_COLORS.get(event.level, Colors.TEXT_PRIMARY)
         ts_str = time.strftime("%d.%m %H:%M:%S", time.localtime(event.ts))
 
         cells = [

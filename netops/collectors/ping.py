@@ -164,10 +164,10 @@ class PingCollector(BaseCollector):
             output = result.stdout + result.stderr
 
             # --- Парсинг індивідуальних RTT ---
-            # Шукаємо "time=Xms", "time<Xms", "час=Xмс", "час<Xмс"
+            # Windows localizes ping output (English, Ukrainian, Russian).
             individual_rtts: List[float] = []
             for m in re.finditer(
-                r"(?:time|час)\s*[<=]\s*(\d+)\s*(?:ms|мс)",
+                r"(?:time|час|время)\s*[<=]\s*(\d+)\s*(?:ms|мс)",
                 output,
                 re.IGNORECASE,
             ):
@@ -175,7 +175,7 @@ class PingCollector(BaseCollector):
 
             # --- Парсинг середнього RTT ---
             rtt_match = re.search(
-                r"Середнє\s*=\s*(\d+)\s*мс|Average\s*=\s*(\d+)\s*ms",
+                r"(?:Середнє|Среднее)\s*=\s*(\d+)\s*мс|Average\s*=\s*(\d+)\s*ms",
                 output,
                 re.IGNORECASE,
             )
@@ -191,8 +191,12 @@ class PingCollector(BaseCollector):
                 rtt_ms = sum(individual_rtts) / len(individual_rtts)
 
             # --- Парсинг Loss ---
-            loss_match = re.search(r"(\d+)%\s*(?:втрат|loss)", output, re.IGNORECASE)
-            loss_pct = float(loss_match.group(1)) if loss_match else (
+            loss_match = re.search(
+                r"(\d+(?:[.,]\d+)?)%\s*(?:втрат\w*|потер\w*|loss)",
+                output,
+                re.IGNORECASE,
+            )
+            loss_pct = float(loss_match.group(1).replace(",", ".")) if loss_match else (
                 0.0 if rtt_ms is not None else 100.0
             )
 

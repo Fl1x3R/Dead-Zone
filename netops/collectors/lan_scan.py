@@ -38,7 +38,6 @@ logger = logging.getLogger(__name__)
 # Перші 3 октети MAC (нижній регістр, без роздільника) → виробник
 _OUI_TABLE: Dict[str, str] = {
     # Apple
-    "000000": "Xerox",
     "001122": "Apple",
     "a4c361": "Apple",
     "f0b429": "Apple",
@@ -120,14 +119,14 @@ def _guess_node_type(vendor: str, hostname: str) -> NodeType:
     v = vendor.lower()
     h = hostname.lower()
 
-    if any(kw in v for kw in ("tp-link", "asus", "d-link", "netgear", "huawei", "mikrotik")):
+    # Vendor alone is not enough to call every Huawei device a router; the
+    # same OUI family is used by phones and other client devices.
+    if any(kw in v for kw in ("tp-link", "asus", "d-link", "netgear", "mikrotik")):
         return NodeType.ROUTER
     if any(kw in h for kw in ("router", "gateway", "ap.", "wrt", "openwrt")):
         return NodeType.ROUTER
-    if any(kw in v for kw in ("apple",)):
-        if any(kw in h for kw in ("iphone", "ipad")):
-            return NodeType.PHONE
-        return NodeType.PC
+    if "apple" in v and any(kw in h for kw in ("iphone", "ipad")):
+        return NodeType.PHONE
     if any(kw in v for kw in ("samsung", "xiaomi", "huawei")):
         return NodeType.PHONE
     if any(kw in h for kw in ("phone", "android", "iphone", "ipad", "tablet")):
@@ -204,10 +203,29 @@ def _get_local_network() -> str:
     """
     import psutil
     addrs = psutil.net_if_addrs()
+    stats = psutil.net_if_stats()
+
+    # UDP connect asks the OS which source address it would use for the
+    # default route; it does not send a packet. This avoids choosing a stale
+    # Ethernet, VPN, or virtual adapter just because it appears first.
+    routed_ip = ""
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("8.8.8.8", 53))
+        routed_ip = probe.getsockname()[0]
+    except OSError:
+        pass
+    finally:
+        probe.close()
+
+    candidates = []
     for iface, addr_list in addrs.items():
         low = iface.lower()
         if any(kw in low for kw in ("loopback", "radmin", "hyper-v", "vethernet",
                                      "vmware", "docker", "wsl", "bluetooth")):
+            continue
+        iface_stats = stats.get(iface)
+        if iface_stats is not None and not iface_stats.isup:
             continue
         for addr in addr_list:
             if addr.family != socket.AF_INET:
@@ -220,13 +238,25 @@ def _get_local_network() -> str:
                 continue
             try:
                 network = ipaddress.IPv4Network(f"{ip}/{mask}", strict=False)
-                # Обмежуємо скан до /24 якщо підмережа більша
+                # Скануємо весь /24 навколо активної адреси, а не перші 254
+                # адреси великої підмережі (які можуть бути в іншому сегменті).
                 if network.prefixlen < 24:
                     network = ipaddress.IPv4Network(f"{ip}/24", strict=False)
-                return str(network)
+                candidates.append((ip, network, iface))
             except Exception:
                 continue
-    return ""
+    if not candidates:
+        return ""
+    for ip, network, _iface in candidates:
+        if ip == routed_ip:
+            return str(network)
+    # Fallback for offline environments where the OS cannot resolve a route.
+    # Prefer common physical adapter names, keeping interface enumeration as
+    # the final fallback for localized/custom driver names.
+    candidates.sort(key=lambda item: not any(
+        name in item[2].lower() for name in ("wi-fi", "wifi", "wireless", "ethernet")
+    ))
+    return str(candidates[0][1])
 
 
 # ---------------------------------------------------------------------------
@@ -277,6 +307,7 @@ class LanScanCollector(BaseCollector):
         hosts = list(network.hosts())
         # Для великих мереж обмежуємо /24
         if len(hosts) > 254:
+            logger.warning("LanScanCollector: мережа %s завелика, обмежуємо скан першими 254 адресами", network)
             hosts = hosts[:254]
 
         logger.info("LanScanCollector: скануємо %s (%d хостів)", network_str, len(hosts))
@@ -324,9 +355,11 @@ class LanScanCollector(BaseCollector):
             )
             nodes.append(node)
 
-        if nodes:
-            self.devices_found.emit(nodes)
-            logger.info("LanScanCollector: emitted %d nodes", len(nodes))
+        # Emit even an empty, successful scan so the graph can mark devices
+        # that disappeared as offline. Network detection/command failures
+        # return earlier and therefore do not masquerade as an empty LAN.
+        self.devices_found.emit(nodes)
+        logger.info("LanScanCollector: emitted %d nodes", len(nodes))
 
 
 def _resolve_hostname(ip: str, timeout: float = 0.5) -> Optional[str]:

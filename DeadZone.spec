@@ -1,4 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
+from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
 
 datas = []
@@ -11,7 +12,15 @@ for pkg in ('netops', 'pysnmp', 'pyqtgraph'):
     binaries += tmp_ret[1]
     hiddenimports += tmp_ret[2]
 
-datas += [('icon.ico', '.'), ('netops/gui/Logo.png', 'netops/gui'), ('netops/gui/icon.ico', 'netops/gui')]
+datas += [
+    ('icon.ico', '.'),
+    ('netops/gui/Logo.png', 'netops/gui'),
+    ('netops/gui/icon.ico', 'netops/gui'),
+]
+datas += [
+    (str(icon_path), 'netops/assets/ico')
+    for icon_path in Path('netops/assets/ico').glob('*.png')
+]
 
 a = Analysis(
     ['run.py'],

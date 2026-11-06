@@ -30,10 +30,9 @@ import logging
 import re
 import subprocess
 import time
-from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QTimer, Qt, Slot, QThread, Signal, QEvent, QPoint, QRect
+from PySide6.QtCore import QTimer, Qt, Slot, QThread, Signal, QEvent, QPoint, QRect, QSize
 from PySide6.QtGui import QFont, QIcon, QPalette, QColor, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QMainWindow, QStatusBar,
@@ -57,6 +56,7 @@ from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
 from netops.gui.settings_dialog import SettingsDialog
 from netops.gui.i18n import tr
+from netops.gui.theme import Fonts, Glyphs, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
 
 logger = logging.getLogger(__name__)
 
@@ -231,9 +231,9 @@ class MainWindow(QMainWindow):
         self._status_bar.addPermanentWidget(self._lbl_time)
 
         # Встановлення іконки вікна
-        icon_path = Path(__file__).resolve().parent / "icon.ico"
+        icon_path = APP_ICON_PATH
         if not icon_path.exists():
-            icon_path = Path(__file__).resolve().parent / "Logo.png"
+            icon_path = LOGO_PATH
         if icon_path.exists():
             self.setWindowIcon(QIcon(str(icon_path)))
 
@@ -261,21 +261,15 @@ class MainWindow(QMainWindow):
     @staticmethod
     def _get_logo_pixmap(size: int = 76) -> Optional[QPixmap]:
         """Отримати масштабований QPixmap логотипу."""
-        candidates = [
-            Path(__file__).resolve().parent / "Logo.png",
-            Path(__file__).resolve().parent.parent / "assets" / "Logo.png",
-            Path("netops/gui/Logo.png").resolve(),
-            Path("Logo.png").resolve(),
-        ]
-        for p in candidates:
-            if p.exists():
-                pix = QPixmap(str(p))
-                if not pix.isNull():
-                    return pix.scaled(
-                        size, size,
-                        Qt.AspectRatioMode.KeepAspectRatio,
-                        Qt.TransformationMode.SmoothTransformation,
-                    )
+        p = LOGO_PATH
+        if p.exists():
+            pix = QPixmap(str(p))
+            if not pix.isNull():
+                return pix.scaled(
+                    size, size,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
         return None
 
     def _build_sidebar(self) -> QFrame:
@@ -301,7 +295,7 @@ class MainWindow(QMainWindow):
         # Назва програми під логотипом (збільшена на +4 пункти)
         self._lbl_title_sidebar = QLabel("DEAD ZONE")
         self._lbl_title_sidebar.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._lbl_title_sidebar.setFont(QFont("MuseoModerno", 22, QFont.Weight.ExtraBold))
+        self._lbl_title_sidebar.setFont(QFont(Fonts.DISPLAY, 22, QFont.Weight.ExtraBold))
         self._lbl_title_sidebar.setObjectName("sidebarTitle")
         layout.addWidget(self._lbl_title_sidebar, alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -324,6 +318,69 @@ class MainWindow(QMainWindow):
             self._sidebar_buttons.append(btn)
 
         layout.addStretch()
+
+        # ── Інформаційна панель (нижня частина сайдбару) ──────────────
+        info_frame = QFrame()
+        info_frame.setObjectName("sidebarInfoFrame")
+        info_frame.setStyleSheet(
+            "QFrame#sidebarInfoFrame {"
+            "  background-color: rgba(0, 191, 255, 0.05);"
+            "  border: 1px solid rgba(0, 191, 255, 0.2);"
+            "  border-radius: 8px;"
+            "}"
+        )
+        info_layout = QVBoxLayout(info_frame)
+        info_layout.setContentsMargins(10, 8, 10, 8)
+        info_layout.setSpacing(4)
+
+        def _info_row(icon: str, label: str, value_lbl_name: str) -> QLabel:
+            row = QHBoxLayout()
+            row.setSpacing(6)
+            lbl_icon = QLabel(icon)
+            lbl_icon.setFixedWidth(16)
+            lbl_icon.setStyleSheet("color: #00bfff; background: transparent; border: none; font-size: 11px;")
+            row.addWidget(lbl_icon)
+            lbl_key = QLabel(label)
+            lbl_key.setStyleSheet("color: #7aa3c8; background: transparent; border: none; font-size: 10px;")
+            row.addWidget(lbl_key)
+            row.addStretch()
+            lbl_val = QLabel("—")
+            lbl_val.setObjectName(value_lbl_name)
+            lbl_val.setStyleSheet("color: #cac9c9; background: transparent; border: none; font-size: 10px; font-weight: 700;")
+            lbl_val.setAlignment(Qt.AlignmentFlag.AlignRight)
+            row.addWidget(lbl_val)
+            container = QWidget()
+            container.setStyleSheet("background: transparent;")
+            container.setLayout(row)
+            info_layout.addWidget(container)
+            return lbl_val
+
+        # Заголовок панелі
+        lbl_info_title = QLabel("⬡  SYSTEM INFO")
+        lbl_info_title.setStyleSheet(
+            "color: #00bfff; font-size: 10px; font-weight: 800; "
+            "letter-spacing: 1px; background: transparent; border: none;"
+        )
+        info_layout.addWidget(lbl_info_title)
+
+        sep = QFrame()
+        sep.setFrameShape(QFrame.Shape.HLine)
+        sep.setStyleSheet("color: rgba(0,191,255,0.2); background: rgba(0,191,255,0.2); border: none; max-height: 1px;")
+        info_layout.addWidget(sep)
+
+        self._info_gateway   = _info_row("⌖", "Шлюз:", "infoGateway")
+        self._info_method    = _info_row("⚡", "Метод:", "infoMethod")
+        self._info_iface     = _info_row("⬡", "Інтерфейс:", "infoIface")
+        self._info_uptime    = _info_row("⏱", "Аптайм:", "infoUptime")
+        self._info_devices   = _info_row("⬢", "Пристроїв:", "infoDevices")
+
+        # Заповнити початкові значення
+        self._info_gateway.setText(self._gateway_ip or "—")
+        self._info_method.setText(self._settings.get("router_method", "—"))
+        self._info_devices.setText("0")
+        self._sidebar_uptime_start = time.time()
+
+        layout.addWidget(info_frame)
         return sidebar
 
     def _build_header(self) -> QWidget:
@@ -337,7 +394,9 @@ class MainWindow(QMainWindow):
         layout.setSpacing(10)
 
         # Кнопка з трьома смужками (гамбургер ☰) для повернення до сучасного меню
-        self._btn_toggle_layout = QPushButton("☰")
+        self._btn_toggle_layout = QPushButton()
+        self._btn_toggle_layout.setIcon(themed_icon(Icons.MENU))
+        self._btn_toggle_layout.setIconSize(QSize(20, 20))
         self._btn_toggle_layout.setFixedSize(34, 34)
         self._btn_toggle_layout.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_toggle_layout.setObjectName("burgerBtn")
@@ -355,7 +414,7 @@ class MainWindow(QMainWindow):
 
         # Назва програми
         self._lbl_title_header = QLabel("DEAD ZONE")
-        self._lbl_title_header.setFont(QFont("MuseoModerno", 24, QFont.Weight.ExtraBold))
+        self._lbl_title_header.setFont(QFont(Fonts.DISPLAY, 24, QFont.Weight.ExtraBold))
         self._lbl_title_header.setObjectName("headerTitle")
         layout.addWidget(self._lbl_title_header)
 
@@ -367,7 +426,9 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._lbl_conn_header)
 
         # Кнопка налаштувань ⚙
-        self._btn_settings_header = QPushButton("⚙")
+        self._btn_settings_header = QPushButton()
+        self._btn_settings_header.setIcon(themed_icon(Icons.SETTINGS))
+        self._btn_settings_header.setIconSize(QSize(20, 20))
         self._btn_settings_header.setFixedSize(34, 34)
         self._btn_settings_header.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_settings_header.setObjectName("btnSettings")
@@ -388,7 +449,9 @@ class MainWindow(QMainWindow):
         layout.setSpacing(10)
 
         # Кнопка гамбургер для відкриття сайдбару (показується коли сайдбар закритий)
-        self._btn_toggle_topbar = QPushButton("☰")
+        self._btn_toggle_topbar = QPushButton()
+        self._btn_toggle_topbar.setIcon(themed_icon(Icons.MENU))
+        self._btn_toggle_topbar.setIconSize(QSize(18, 18))
         self._btn_toggle_topbar.setFixedSize(30, 30)
         self._btn_toggle_topbar.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_toggle_topbar.setObjectName("burgerBtn")
@@ -398,7 +461,7 @@ class MainWindow(QMainWindow):
 
         # Назва активної вкладки
         self._lbl_active_title = QLabel("DASHBOARD")
-        self._lbl_active_title.setFont(QFont("MuseoModerno", 15, QFont.Weight.ExtraBold))
+        self._lbl_active_title.setFont(QFont(Fonts.DISPLAY, 15, QFont.Weight.ExtraBold))
         self._lbl_active_title.setObjectName("activeTabTitle")
         layout.addWidget(self._lbl_active_title)
 
@@ -410,7 +473,9 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._lbl_conn_topbar)
 
         # Кнопка налаштувань ⚙
-        self._btn_settings_topbar = QPushButton("⚙")
+        self._btn_settings_topbar = QPushButton()
+        self._btn_settings_topbar.setIcon(themed_icon(Icons.SETTINGS))
+        self._btn_settings_topbar.setIconSize(QSize(20, 20))
         self._btn_settings_topbar.setFixedSize(34, 34)
         self._btn_settings_topbar.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_settings_topbar.setObjectName("btnSettings")
@@ -482,7 +547,10 @@ class MainWindow(QMainWindow):
         self._tabs.setCurrentIndex(idx)
 
     def eventFilter(self, watched, event) -> bool:
-        """Закриття сайдбару при кліку за його межами (в режимі auto)."""
+        """Закриття сайдбару при кліку за його межами (в режимі auto).
+        Виключає весь топбар (де знаходиться кнопка ☰) щоб уникнути
+        race-condition між відкриттям та негайним закриттям сайдбару.
+        """
         if event.type() == QEvent.Type.MouseButtonPress:
             if (
                 getattr(self, "_current_layout_mode", "auto") == "auto"
@@ -492,7 +560,12 @@ class MainWindow(QMainWindow):
                 click_pos = event.globalPosition().toPoint()
                 sidebar_top_left = self._sidebar_frame.mapToGlobal(QPoint(0, 0))
                 sidebar_rect = QRect(sidebar_top_left, self._sidebar_frame.size())
-                if not sidebar_rect.contains(click_pos):
+                # Виключити топбар (кнопка ☰ там)
+                topbar_rect = QRect()
+                if hasattr(self, "_content_topbar") and self._content_topbar.isVisible():
+                    tl = self._content_topbar.mapToGlobal(QPoint(0, 0))
+                    topbar_rect = QRect(tl, self._content_topbar.size())
+                if not sidebar_rect.contains(click_pos) and not topbar_rect.contains(click_pos):
                     self._close_sidebar()
         return super().eventFilter(watched, event)
 
@@ -725,6 +798,7 @@ class MainWindow(QMainWindow):
 
     def _connect_signals(self) -> None:
         self._iface_collector.data_ready.connect(self._tab_dashboard.on_iface_metrics)
+        self._iface_collector.data_ready.connect(self._on_iface_metrics_sidebar)
         self._iface_collector.error_occurred.connect(self._on_collector_error)
         self._ping_collector.data_ready.connect(self._tab_dashboard.on_ping_metric)
         self._ping_collector.error_occurred.connect(self._on_collector_error)
@@ -753,7 +827,7 @@ class MainWindow(QMainWindow):
             if gw:
                 self._gateway_ip = gw
             else:
-                self._update_conn_labels(f"⚠ {tr('gateway_not_found', self._current_lang)}")
+                self._update_conn_labels(f"{Glyphs.WARNING} {tr('gateway_not_found', self._current_lang)}")
                 return
 
         self._update_conn_labels(tr("status_probing", self._current_lang))
@@ -779,6 +853,9 @@ class MainWindow(QMainWindow):
 
         method = result.method.upper()
         self._update_conn_labels(f".{method}")
+        # Оновити метод у сайдбарі одразу
+        if hasattr(self, "_info_method"):
+            self._info_method.setText(method)
 
         # Створити та запустити колектор роутера
         collector = result.make_collector()
@@ -804,14 +881,29 @@ class MainWindow(QMainWindow):
     @Slot(str)
     def _on_collector_error(self, msg: str) -> None:
         logger.warning("Collector error: %s", msg)
-        self._lbl_status.setText(f"⚠ {msg}")
+        self._lbl_status.setText(f"{Glyphs.WARNING} {msg}")
+
+    @Slot(object)
+    def _on_iface_metrics_sidebar(self, metrics) -> None:
+        """РћРЅРѕРІРёС‚Рё РЅР°Р·РІСѓ Р°РєС‚РёРІРЅРѕРіРѕ С–РЅС‚РµСЂС„РµР№СЃСѓ РІ СЃР°Р№РґР±Р°СЂС–."""
+        if not hasattr(self, "_info_iface"):
+            return
+        try:
+            iface_name = getattr(metrics, "interface", None) or getattr(metrics, "name", None)
+            if not iface_name and isinstance(metrics, dict):
+                iface_name = metrics.get("interface") or metrics.get("name")
+            if iface_name:
+                short = iface_name[:12] + "..." if len(str(iface_name)) > 12 else str(iface_name)
+                self._info_iface.setText(short)
+        except Exception:
+            pass
 
     def _on_event(self, event: Event) -> None:
         """Callback з EventEngine -> зберегти в БД + оновити вкладку подій."""
         self._db.insert_event(event)
         self._tab_events.add_event(event)
         if event.level in (EventLevel.WARNING, EventLevel.CRITICAL):
-            self._lbl_status.setText(f"🔔 {event.description}")
+            self._lbl_status.setText(f"{Glyphs.EVENTS} {event.description}")
 
     @Slot(object)
     def _on_devices_found(self, nodes: list) -> None:
@@ -821,6 +913,10 @@ class MainWindow(QMainWindow):
         """
         from netops.core.models import Event, EventLevel, EventType
 
+        previously_offline = {
+            node.id for node in self._graph.get_all_nodes()
+            if node.state.value == "offline"
+        }
         # Побудувати топологію через NetworkGraph (виявить нових та офлайн)
         new_ids, offline_ids = self._graph.build_topology_from_lan(
             nodes, gateway_ip=self._gateway_ip
@@ -829,6 +925,18 @@ class MainWindow(QMainWindow):
         # Зберегти у БД
         for node in nodes:
             self._db.upsert_node(node)
+
+        # Report recovery transitions separately from first discovery.
+        current_ids = {node.id for node in nodes}
+        for node_id in previously_offline & current_ids:
+            node = self._graph.get_node(node_id)
+            if node:
+                self._on_event(Event(
+                    level=EventLevel.INFO,
+                    event_type=EventType.NODE_ONLINE,
+                    obj_id=node_id,
+                    description=f"Пристрій знову в мережі: {node.hostname or node.ip or node.id}",
+                ))
 
         # Генерувати події для нових пристроїв
         for node_id in new_ids:
@@ -847,6 +955,9 @@ class MainWindow(QMainWindow):
         for node_id in offline_ids:
             node = self._graph.get_node(node_id)
             if node:
+                # Persist the state transition as well as the event so the
+                # database does not keep showing this node as online.
+                self._db.upsert_node(node)
                 name = node.hostname or node.ip or node.id
                 evt = Event(
                     level=EventLevel.WARNING,
@@ -864,7 +975,7 @@ class MainWindow(QMainWindow):
                            and n.node_type.value not in ("hop", "internet", "router"))
         self._tab_dashboard.set_device_count(online_count)
         self._lbl_status.setText(
-            f"🔍 Знайдено {len(nodes)} пристроїв у LAN"
+            f"{Glyphs.SEARCH} Знайдено {len(nodes)} пристроїв у LAN"
             + (f" (+{len(new_ids)} нових)" if new_ids else "")
             + (f" ({len(offline_ids)} офлайн)" if offline_ids else "")
         )
@@ -882,7 +993,7 @@ class MainWindow(QMainWindow):
         # Оновити топологію (відображаємо всі вузли, включаючи хопи)
         all_nodes = self._graph.get_all_nodes()
         self._tab_topology.on_hops_found(hops)
-        self._lbl_status.setText(f"🛤 Traceroute: {len(hops)} хопів до інтернету")
+        self._lbl_status.setText(f"{Glyphs.TRACEROUTE} Traceroute: {len(hops)} хопів до інтернету")
 
     # ------------------------------------------------------------------
     # Status update
@@ -893,6 +1004,20 @@ class MainWindow(QMainWindow):
         self._lbl_time.setText(
             time.strftime("  %H:%M:%S  ", time.localtime())
         )
+        # Оновити аптайм у сайдбарі
+        if hasattr(self, "_info_uptime") and hasattr(self, "_sidebar_uptime_start"):
+            elapsed = int(time.time() - self._sidebar_uptime_start)
+            h, rem = divmod(elapsed, 3600)
+            m, s = divmod(rem, 60)
+            self._info_uptime.setText(f"{h:02d}:{m:02d}:{s:02d}")
+        # Оновити метод роутера
+        if hasattr(self, "_info_method"):
+            method = self._settings.get("router_method", "—") or "—"
+            self._info_method.setText(method.upper() if method != "—" else "—")
+        # Оновити кількість пристроїв
+        if hasattr(self, "_info_devices"):
+            count = len(self._graph.get_all_nodes())
+            self._info_devices.setText(str(count))
 
     # ------------------------------------------------------------------
     # Collectors
@@ -919,6 +1044,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         self._status_timer.stop()
+        self._tab_dashboard.close_chart_windows()
         self._stop_collectors()
         if self._probe_thread is not None and self._probe_thread.isRunning():
             self._probe_thread.quit()
