@@ -40,11 +40,11 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Кольори за станами
 # ---------------------------------------------------------------------------
-_COLOR_ONLINE   = QColor(Colors.SUCCESS)   # зелений — норма
+_COLOR_ONLINE   = QColor(Colors.TOPOLOGY_ONLINE) # зелений — норма
 _COLOR_WARNING  = QColor(Colors.WARNING)   # жовтий — попередження
 _COLOR_CRITICAL = QColor(Colors.CRITICAL)  # червоний — критично
 _COLOR_OFFLINE  = QColor(Colors.OFFLINE)    # сірий — офлайн/невідомо
-_COLOR_HOP      = QColor(Colors.ACCENT_ALT) # синій — транзитний хоп
+_COLOR_HOP      = QColor(Colors.TOPOLOGY_HOP) # транзитний хоп
 _COLOR_INTERNET = QColor(Colors.INTERNET)   # фіолетовий — інтернет
 
 _BG_COLOR      = QColor(Colors.PANEL_DARK)
@@ -102,7 +102,7 @@ class NodeItem(QGraphicsEllipseItem):
 
     def _update_icon(self) -> None:
         icon_path = NODE_ICONS.get(self._node.node_type, Icons.UNKNOWN)
-        pixmap = themed_pixmap(icon_path, Colors.TEXT_BRIGHT)
+        pixmap = themed_pixmap(icon_path, Colors.ICON)
         if not pixmap.isNull():
             pixmap = pixmap.scaled(
                 22, 22,
@@ -173,7 +173,7 @@ class EdgeItem(QGraphicsLineItem):
 
         # Підпис каналу
         self._label = QGraphicsTextItem()
-        self._label.setDefaultTextColor(QColor("#8b949e"))
+        self._label.setDefaultTextColor(QColor(Colors.TOPOLOGY_EDGE_LABEL))
         self._label.setFont(QFont(Fonts.BODY, 7, QFont.Weight.Bold))
 
         self._update_appearance()
@@ -187,7 +187,7 @@ class EdgeItem(QGraphicsLineItem):
 
     def _update_appearance(self) -> None:
         if self._link is None:
-            color = QColor("#58a6ff")
+            color = QColor(Colors.TOPOLOGY_LINK)
             width = 2.0
         else:
             state = self._link.state
@@ -199,11 +199,11 @@ class EdgeItem(QGraphicsLineItem):
                 src_n = self.src_id()
                 dst_n = self.dst_id()
                 if "internet" in (src_n, dst_n) or (self._link.link_type == LinkType.WAN):
-                    color = QColor("#58a6ff")
+                    color = QColor(Colors.TOPOLOGY_LINK)
                 else:
                     color = _EDGE_OK
             else:
-                color = QColor("#58a6ff")
+                color = QColor(Colors.TOPOLOGY_LINK)
             width = 2.5
 
         pen = QPen(color, width, Qt.PenStyle.SolidLine)
@@ -386,36 +386,36 @@ class NodeDetailPanel(QFrame):
         self._lang = "uk"
         self._current_node: Optional[Node] = None
         self.setFixedWidth(270)
-        self.setStyleSheet("""
-            QFrame {
-                background: #161b22;
-                border-left: 1px solid #30363d;
+        self.setStyleSheet(f"""
+            QFrame {{
+                background: {Colors.SURFACE_RAISED};
+                border-left: 1px solid {Colors.BORDER};
                 font-family: 'Montserrat', sans-serif;
-            }
-            QLabel { color: #c9d1d9; font-family: 'Montserrat', sans-serif; }
+            }}
+            QLabel {{ color: {Colors.TEXT_PRIMARY}; font-family: 'Montserrat', sans-serif; }}
         """)
 
         lyt = QVBoxLayout(self)
         lyt.setContentsMargins(14, 14, 14, 14)
         lyt.setSpacing(8)
 
-        self._title = QLabel(f"{Glyphs.INFO} Деталі вузла")
-        self._title.setStyleSheet("color: #58a6ff; font-weight: 800; font-size: 13px; font-family: 'Montserrat', sans-serif;")
+        self._title = QLabel("Деталі вузла")
+        self._title.setStyleSheet(f"color: {Colors.ACCENT}; font-weight: 800; font-size: 13px; font-family: 'Montserrat', sans-serif;")
         lyt.addWidget(self._title)
 
         self._detail_text = QTextEdit()
         self._detail_text.setReadOnly(True)
-        self._detail_text.setStyleSheet("""
-            QTextEdit {
-                background: #0d1117;
-                color: #c9d1d9;
-                border: 1px solid #30363d;
+        self._detail_text.setStyleSheet(f"""
+            QTextEdit {{
+                background: {Colors.PANEL_DARK};
+                color: {Colors.TEXT_PRIMARY};
+                border: 1px solid {Colors.BORDER};
                 border-radius: 6px;
                 font-family: 'Montserrat', 'Consolas', monospace;
                 font-size: 11px;
                 font-weight: 500;
                 padding: 8px;
-            }
+            }}
         """)
         lyt.addWidget(self._detail_text, stretch=1)
 
@@ -436,7 +436,6 @@ class NodeDetailPanel(QFrame):
     def show_node(self, node: Node) -> None:
         self._current_node = node
         lang = self._lang
-        icon = NODE_GLYPHS.get(node.node_type, Glyphs.UNKNOWN)
         state_str = {
             NodeState.ONLINE:  tr("state_online", lang),
             NodeState.OFFLINE: tr("state_offline", lang),
@@ -444,7 +443,7 @@ class NodeDetailPanel(QFrame):
         }.get(node.state, str(node.state))
 
         lines = [
-            f"{icon} {node.display_name()}",
+            f"{node.display_name()}",
             "─" * 28,
             f"{tr('detail_type', lang)}:        {node.node_type.value}",
             f"{tr('detail_state', lang)}:       {state_str}",
@@ -512,8 +511,8 @@ class TopologyTab(QWidget):
         # Статус кількості вузлів
         self._lbl_count = QLabel("Пристроїв: 0  |  Хопів: 0")
         self._lbl_count.setStyleSheet(
-            "color: #8b949e; font-size: 11px; padding: 4px 12px;"
-            "background: #161b22; border-top: 1px solid #30363d;"
+            f"color: {Colors.TEXT_MUTED}; font-size: 11px; padding: 4px 12px;"
+            f"background: {Colors.SURFACE_RAISED}; border-top: 1px solid {Colors.BORDER};"
         )
         left_lyt.addWidget(self._lbl_count)
 
@@ -527,13 +526,14 @@ class TopologyTab(QWidget):
         bar = QFrame()
         bar.setFixedHeight(44)
         bar.setStyleSheet(
-            "background: #161b22; border-bottom: 1px solid #30363d;"
+            f"background: {Colors.SURFACE_RAISED}; border-bottom: 1px solid {Colors.BORDER};"
         )
         lyt = QHBoxLayout(bar)
         lyt.setContentsMargins(10, 0, 10, 0)
         lyt.setSpacing(8)
 
         self._toolbar_icon = QLabel()
+        self._toolbar_icon.setStyleSheet("background: transparent; border: none;")
         title_icon = themed_pixmap(Icons.TOPOLOGY).scaled(
             18, 18,
             Qt.AspectRatioMode.KeepAspectRatio,
@@ -543,7 +543,7 @@ class TopologyTab(QWidget):
         lyt.addWidget(self._toolbar_icon)
 
         self._toolbar_title = QLabel("Топологія мережі")
-        self._toolbar_title.setStyleSheet("color: #58a6ff; font-weight: 800; font-size: 13px; font-family: 'Montserrat', sans-serif;")
+        self._toolbar_title.setStyleSheet(f"color: {Colors.ACCENT}; font-weight: 800; font-size: 13px; font-family: 'Montserrat', sans-serif;")
         lyt.addWidget(self._toolbar_title)
         lyt.addStretch()
 

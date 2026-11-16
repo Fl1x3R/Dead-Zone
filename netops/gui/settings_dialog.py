@@ -28,7 +28,6 @@ class SettingsDialog(QDialog):
     """Вікно налаштувань програми."""
 
     language_changed = Signal(str)
-    layout_mode_changed = Signal(str)
     probe_requested = Signal()
 
     def __init__(self, current_lang: str = "uk", gateway_ip: str = "", parent=None) -> None:
@@ -50,9 +49,9 @@ class SettingsDialog(QDialog):
         layout.setSpacing(16)
 
         # Заголовок вікна
-        title_lbl = QLabel(f"{Glyphs.SETTINGS}  НАЛАШТУВАННЯ СИСТЕМИ")
+        title_lbl = QLabel("НАЛАШТУВАННЯ СИСТЕМИ")
         title_lbl.setFont(QFont(Fonts.BODY, 14, QFont.Weight.Bold))
-        title_lbl.setStyleSheet("color: #00bfff; letter-spacing: 1px;")
+        title_lbl.setStyleSheet("color: #969696; letter-spacing: 1px;")
         layout.addWidget(title_lbl)
 
         # ── Розділ: Мова інтерфейсу ───────────────────────────────────────
@@ -60,11 +59,11 @@ class SettingsDialog(QDialog):
         grp_lang.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
         lyt_lang = QHBoxLayout(grp_lang)
 
-        self._btn_lang_uk = QPushButton(f"{Glyphs.UK_FLAG} Українська (UK)")
+        self._btn_lang_uk = QPushButton("Українська (UK)")
         self._btn_lang_uk.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_lang_uk.clicked.connect(lambda: self._select_lang("uk"))
 
-        self._btn_lang_en = QPushButton(f"{Glyphs.GB_FLAG} English (GB)")
+        self._btn_lang_en = QPushButton("English (GB)")
         self._btn_lang_en.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_lang_en.clicked.connect(lambda: self._select_lang("en"))
 
@@ -72,19 +71,6 @@ class SettingsDialog(QDialog):
         lyt_lang.addWidget(self._btn_lang_en)
         layout.addWidget(grp_lang)
         self._update_lang_buttons()
-
-        # ── Розділ: Оформлення інтерфейсу ─────────────────────────────────
-        grp_layout = QGroupBox("Макет інтерфейсу / Layout")
-        grp_layout.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt_layout = QHBoxLayout(grp_layout)
-
-        self._combo_layout = QComboBox()
-        self._populate_layout_options()
-        self._select_current_layout_mode()
-        self._combo_layout.currentIndexChanged.connect(self._on_layout_mode_changed)
-
-        lyt_layout.addWidget(self._combo_layout)
-        layout.addWidget(grp_layout)
 
         # ── Розділ: Зондування роутера ────────────────────────────────────
         grp_router = QGroupBox("Шлюз / Роутер")
@@ -105,13 +91,13 @@ class SettingsDialog(QDialog):
 
         # Статус методу + кнопка — у двох окремих рядках для запобігання врізання
         self._lbl_probe_status = QLabel(f"Метод: {self._settings.get('router_method', 'не визначено')}")
-        self._lbl_probe_status.setStyleSheet("color: #7aa3c8; font-size: 11px;")
+        self._lbl_probe_status.setStyleSheet("color: #737373; font-size: 11px;")
         self._lbl_probe_status.setWordWrap(True)
         lyt_router.addWidget(self._lbl_probe_status)
 
         row_probe = QHBoxLayout()
         row_probe.addStretch()
-        self._btn_probe = QPushButton(f"{Glyphs.SEARCH} Зондувати зараз")
+        self._btn_probe = QPushButton("Зондувати зараз")
         self._btn_probe.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_probe.setObjectName("btnProbeAction")
         self._btn_probe.setMinimumWidth(190)
@@ -154,50 +140,21 @@ class SettingsDialog(QDialog):
 
         layout.addLayout(btn_layout)
 
-    def _populate_layout_options(self) -> None:
-        """Заповнити випадаючий список режимів макету відповідно до поточної мови."""
-        self._combo_layout.clear()
-        if self._current_lang == "uk":
-            self._combo_layout.addItem(f"Автоматичний (виїзне меню по {Glyphs.MENU}, клік зовні закриває)", "auto")
-            self._combo_layout.addItem("Завжди відкритий сайдбар", "sidebar")
-            self._combo_layout.addItem("Старий інтерфейс (вкладки меню вгорі)", "compact")
-        else:
-            self._combo_layout.addItem(f"Automatic (drawer via {Glyphs.MENU}, click outside closes)", "auto")
-            self._combo_layout.addItem("Always open sidebar", "sidebar")
-            self._combo_layout.addItem("Classic interface (horizontal menu tabs)", "compact")
-
-    def _select_current_layout_mode(self) -> None:
-        """Вибрати поточний збережений режим у списку."""
-        current_mode = self._settings.get("layout_mode", "auto")
-        for i in range(self._combo_layout.count()):
-            if self._combo_layout.itemData(i) == current_mode:
-                self._combo_layout.setCurrentIndex(i)
-                break
-
     def _select_lang(self, lang: str) -> None:
         self._current_lang = lang
         self._settings.set("language", lang)
         self._settings.save()
         self._update_lang_buttons()
-        # Оновити тексти списку макетів зі збереженням вибору
-        current_mode = self._combo_layout.currentData() or self._settings.get("layout_mode", "auto")
-        self._combo_layout.blockSignals(True)
-        self._populate_layout_options()
-        for i in range(self._combo_layout.count()):
-            if self._combo_layout.itemData(i) == current_mode:
-                self._combo_layout.setCurrentIndex(i)
-                break
-        self._combo_layout.blockSignals(False)
         self.language_changed.emit(lang)
 
     def _update_lang_buttons(self) -> None:
         active = (
-            "background-color: #00bfff; color: #0a0d14; font-weight: bold; "
+            "background-color: #8A0F0F; color: #CAC9C9; font-weight: bold; "
             "border: none; border-radius: 6px; padding: 6px 12px;"
         )
         inactive = (
-            "background-color: #1f2530; color: #CAC9C9; "
-            "border: 1px solid #3d495c; border-radius: 6px; padding: 6px 12px;"
+            "background-color: #252627; color: #CAC9C9; "
+            "border: 1px solid #969696; border-radius: 6px; padding: 6px 12px;"
         )
         if self._current_lang == "uk":
             self._btn_lang_uk.setStyleSheet(active)
@@ -205,13 +162,6 @@ class SettingsDialog(QDialog):
         else:
             self._btn_lang_uk.setStyleSheet(inactive)
             self._btn_lang_en.setStyleSheet(active)
-
-    def _on_layout_mode_changed(self, idx: int) -> None:
-        mode = self._combo_layout.currentData()
-        if mode:
-            self._settings.set("layout_mode", mode)
-            self._settings.save()
-            self.layout_mode_changed.emit(mode)
 
     def _on_probe_click(self) -> None:
         ip = self._txt_gw.text().strip()
@@ -241,8 +191,8 @@ class SettingsDialog(QDialog):
                 font-family: 'Montserrat', sans-serif;
             }
             QGroupBox {
-                color: #00bfff;
-                border: 1px solid #3d495c;
+                color: #969696;
+                border: 1px solid #969696;
                 border-radius: 8px;
                 margin-top: 10px;
                 padding-top: 14px;
@@ -258,37 +208,37 @@ class SettingsDialog(QDialog):
                 font-family: 'Montserrat', sans-serif;
             }
             QLineEdit, QSpinBox, QComboBox {
-                background-color: #1a1e24;
-                color: #ffffff;
-                border: 1px solid #3d495c;
+                background-color: #252627;
+                color: #CAC9C9;
+                border: 1px solid #969696;
                 border-radius: 6px;
                 padding: 2px 8px;
                 font-family: 'Montserrat', sans-serif;
             }
             QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
-                border-color: #00bfff;
+                border-color: #8A0F0F;
             }
             QPushButton {
-                background-color: #1a1e24;
+                background-color: #252627;
                 color: #CAC9C9;
-                border: 1px solid #3d495c;
+                border: 1px solid #969696;
                 border-radius: 6px;
                 padding: 6px 14px;
                 font-family: 'Montserrat', sans-serif;
                 font-weight: 600;
             }
             QPushButton:hover {
-                background-color: #2a3340;
-                border-color: #00bfff;
-                color: #ffffff;
+                background-color: rgba(138, 15, 15, 51);
+                border-color: #8A0F0F;
+                color: #CAC9C9;
             }
             QPushButton#btnProbeAction {
-                background-color: #00bfff;
-                color: #0a0d14;
+                background-color: #8A0F0F;
+                color: #CAC9C9;
                 border: none;
                 font-weight: bold;
             }
             QPushButton#btnProbeAction:hover {
-                background-color: #33ccff;
+                background-color: #a62121;
             }
         """)

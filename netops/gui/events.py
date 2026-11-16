@@ -47,7 +47,7 @@ class EventsTab(QWidget):
         # Панель інструментів
         toolbar = QHBoxLayout()
         self._lbl_title = QLabel(" Журнал подій")
-        self._lbl_title.setStyleSheet("font-size: 15px; font-weight: 800; color: #c9d1d9; font-family: 'Montserrat', sans-serif;")
+        self._lbl_title.setStyleSheet("font-size: 15px; font-weight: 800; color: #CAC9C9; font-family: 'Montserrat', sans-serif;")
         toolbar.addWidget(self._lbl_title)
         toolbar.addStretch()
 
@@ -70,19 +70,19 @@ class EventsTab(QWidget):
         self._table.setColumnWidth(3, 150)
         self._table.setStyleSheet("""
             QTableWidget {
-                background-color: #1a1e24;
-                alternate-background-color: #21262d;
+                background-color: #252627;
+                alternate-background-color: #252627;
                 color: #CAC9C9;
-                border: 1px solid #3d495c;
+                border: 1px solid #969696;
                 border-radius: 6px;
                 font-family: 'Montserrat', sans-serif;
-                gridline-color: #2a3340;
+                gridline-color: #969696;
             }
             QHeaderView::section {
                 background-color: #252627;
-                color: #00bfff;
+                color: #969696;
                 font-weight: bold;
-                border: 1px solid #3d495c;
+                border: 1px solid #969696;
                 padding: 4px;
             }
         """)

@@ -56,7 +56,8 @@ from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
 from netops.gui.settings_dialog import SettingsDialog
 from netops.gui.i18n import tr
-from netops.gui.theme import Fonts, Glyphs, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
+from netops.gui.theme import Colors, Fonts, Glyphs, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
+from netops.gui.side_menu import SideMenu, BurgerButton
 
 logger = logging.getLogger(__name__)
 
@@ -79,23 +80,40 @@ class _ProbeThread(QThread):
         self._gw = gateway_ip
 
     def run(self) -> None:
-        from netops.collectors.router.probe import RouterProbe
-        settings = Settings.instance()
-        probe = RouterProbe(
-            gateway_ip=self._gw,
-            snmp_community=settings.get_secret("snmp_community", "public"),
-            http_username=settings.get_secret("router_username", "admin"),
-            http_password=settings.get_secret("router_password", ""),
-        )
-        result = probe.run()
-        logger.info("Probe result:\n%s", result.summary)
-        settings.set("router_method", result.method)
-        settings.save()
-        self.probe_finished.emit(result)
+        result = None
+        try:
+            from netops.collectors.router.probe import RouterProbe
+            settings = Settings.instance()
+            probe = RouterProbe(
+                gateway_ip=self._gw,
+                snmp_community=settings.get_secret("snmp_community", "public"),
+                http_username=settings.get_secret("router_username", "admin"),
+                http_password=settings.get_secret("router_password", ""),
+            )
+            result = probe.run()
+            logger.info("Probe result:\n%s", result.summary)
+            settings.set("router_method", result.method)
+            settings.save()
+        except Exception:
+            logger.exception("Router probe failed")
+        finally:
+            self.probe_finished.emit(result)
 
 
 class MainWindow(QMainWindow):
     """Головне вікно Dead Zone."""
+
+    startup_ready = Signal()
+    startup_progress = Signal(str)
+    _STARTUP_LABELS = {
+        "traffic": "Збір даних про мережевий трафік…",
+        "ping": "Вимірювання RTT, jitter і втрат пакетів…",
+        "lan": "Сканування локальної мережі та побудова топології…",
+        "traceroute": "Побудова маршруту до інтернету…",
+        "probe": "Зондування роутера…",
+        "graphs": "Запуск і компонування графіків…",
+    }
+    _STARTUP_ORDER = ("traffic", "ping", "lan", "traceroute", "probe", "graphs")
 
     def __init__(self) -> None:
         super().__init__()
@@ -112,6 +130,15 @@ class MainWindow(QMainWindow):
         self._gateway_ip = (
             self._settings.get("router_ip") or self._detect_physical_gateway()
         )
+        self._startup_stages = {
+            "graphs": False,
+            "traffic": False,
+            "ping": False,
+            "lan": False,
+            "traceroute": False,
+            "probe": not bool(self._gateway_ip),
+        }
+        self._startup_ready_emitted = False
 
         # Ініціалізуємо граф із шлюзом (тиждень 3)
         if self._gateway_ip:
@@ -195,11 +222,7 @@ class MainWindow(QMainWindow):
         content_layout.setContentsMargins(0, 0, 0, 0)
         content_layout.setSpacing(0)
 
-        # Верхня шапка для Варіанту 1
-        self._header_frame = self._build_header()
-        content_layout.addWidget(self._header_frame)
-
-        # Верхній Top bar для контенту Варіанту 2
+        # Верхній Top bar для контенту
         self._content_topbar = self._build_content_topbar()
         content_layout.addWidget(self._content_topbar)
 
@@ -207,6 +230,7 @@ class MainWindow(QMainWindow):
         self._tabs = QTabWidget()
         self._tabs.setDocumentMode(True)
         self._tabs.setMovable(False)
+        self._tabs.tabBar().hide()
 
         self._tab_dashboard       = DashboardTab(self._db, self._graph)
         self._tab_topology        = TopologyTab(self._graph)
@@ -230,6 +254,17 @@ class MainWindow(QMainWindow):
         self._status_bar.addWidget(self._lbl_status, 1)
         self._status_bar.addPermanentWidget(self._lbl_time)
 
+        # ── Анімоване виїзне меню (SideMenu) ──
+        self._side_menu = SideMenu(
+            central,
+            ["Dashboard", "Topology", "Events", "Recommendations"],
+            top=0,
+            bg="#252627",
+            accent="#8A0F0F",
+        )
+        self._side_menu.item_clicked.connect(self._on_side_menu_item_clicked)
+        self._side_menu.open_changed.connect(self._btn_toggle_topbar.set_open)
+
         # Встановлення іконки вікна
         icon_path = APP_ICON_PATH
         if not icon_path.exists():
@@ -242,9 +277,8 @@ class MainWindow(QMainWindow):
         if app_inst:
             app_inst.installEventFilter(self)
 
-        # Початковий режим макету ('auto' за умовчанням)
-        initial_mode = self._settings.get("layout_mode", "auto")
-        self._set_layout_mode(initial_mode)
+        # Статичний сайдбар прихований, меню викликається через SideMenu
+        self._sidebar_frame.hide()
 
         # Сумісність з тестами
         self._lbl_title = self._lbl_title_sidebar
@@ -324,8 +358,8 @@ class MainWindow(QMainWindow):
         info_frame.setObjectName("sidebarInfoFrame")
         info_frame.setStyleSheet(
             "QFrame#sidebarInfoFrame {"
-            "  background-color: rgba(0, 191, 255, 0.05);"
-            "  border: 1px solid rgba(0, 191, 255, 0.2);"
+            "  background-color: rgba(138, 15, 15, 20);"
+            "  border: 1px solid rgba(150, 150, 150, 77);"
             "  border-radius: 8px;"
             "}"
         )
@@ -338,15 +372,15 @@ class MainWindow(QMainWindow):
             row.setSpacing(6)
             lbl_icon = QLabel(icon)
             lbl_icon.setFixedWidth(16)
-            lbl_icon.setStyleSheet("color: #00bfff; background: transparent; border: none; font-size: 11px;")
+            lbl_icon.setStyleSheet("color: #969696; background: transparent; border: none; font-size: 11px;")
             row.addWidget(lbl_icon)
             lbl_key = QLabel(label)
-            lbl_key.setStyleSheet("color: #7aa3c8; background: transparent; border: none; font-size: 10px;")
+            lbl_key.setStyleSheet("color: #737373; background: transparent; border: none; font-size: 10px;")
             row.addWidget(lbl_key)
             row.addStretch()
             lbl_val = QLabel("—")
             lbl_val.setObjectName(value_lbl_name)
-            lbl_val.setStyleSheet("color: #cac9c9; background: transparent; border: none; font-size: 10px; font-weight: 700;")
+            lbl_val.setStyleSheet("color: #CAC9C9; background: transparent; border: none; font-size: 10px; font-weight: 700;")
             lbl_val.setAlignment(Qt.AlignmentFlag.AlignRight)
             row.addWidget(lbl_val)
             container = QWidget()
@@ -358,14 +392,14 @@ class MainWindow(QMainWindow):
         # Заголовок панелі
         lbl_info_title = QLabel("⬡  SYSTEM INFO")
         lbl_info_title.setStyleSheet(
-            "color: #00bfff; font-size: 10px; font-weight: 800; "
+            "color: #969696; font-size: 10px; font-weight: 800; "
             "letter-spacing: 1px; background: transparent; border: none;"
         )
         info_layout.addWidget(lbl_info_title)
 
         sep = QFrame()
         sep.setFrameShape(QFrame.Shape.HLine)
-        sep.setStyleSheet("color: rgba(0,191,255,0.2); background: rgba(0,191,255,0.2); border: none; max-height: 1px;")
+        sep.setStyleSheet("color: rgba(150, 150, 150, 64); background: rgba(150, 150, 150, 64); border: none; max-height: 1px;")
         info_layout.addWidget(sep)
 
         self._info_gateway   = _info_row("⌖", "Шлюз:", "infoGateway")
@@ -383,63 +417,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(info_frame)
         return sidebar
 
-    def _build_header(self) -> QWidget:
-        """Верхня панель для Варіанту 1 (Горизонтальний / Класичний макет)."""
-        frame = QFrame()
-        frame.setFixedHeight(50)
-        frame.setObjectName("headerCompact")
-
-        layout = QHBoxLayout(frame)
-        layout.setContentsMargins(12, 0, 16, 0)
-        layout.setSpacing(10)
-
-        # Кнопка з трьома смужками (гамбургер ☰) для повернення до сучасного меню
-        self._btn_toggle_layout = QPushButton()
-        self._btn_toggle_layout.setIcon(themed_icon(Icons.MENU))
-        self._btn_toggle_layout.setIconSize(QSize(20, 20))
-        self._btn_toggle_layout.setFixedSize(34, 34)
-        self._btn_toggle_layout.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_toggle_layout.setObjectName("burgerBtn")
-        self._btn_toggle_layout.setToolTip("Перемкнути на виїзне меню (Auto)")
-        self._btn_toggle_layout.clicked.connect(self._toggle_layout_mode)
-        layout.addWidget(self._btn_toggle_layout)
-
-        # Логотип 32x32 без темного фону
-        pix = self._get_logo_pixmap(32)
-        if pix:
-            lbl_logo = QLabel()
-            lbl_logo.setStyleSheet("background: transparent; border: none;")
-            lbl_logo.setPixmap(pix)
-            layout.addWidget(lbl_logo)
-
-        # Назва програми
-        self._lbl_title_header = QLabel("DEAD ZONE")
-        self._lbl_title_header.setFont(QFont(Fonts.DISPLAY, 24, QFont.Weight.ExtraBold))
-        self._lbl_title_header.setObjectName("headerTitle")
-        layout.addWidget(self._lbl_title_header)
-
-        layout.addStretch()
-
-        # Статус підключення роутера (.HTTP_API)
-        self._lbl_conn_header = QLabel(".HTTP_API")
-        self._lbl_conn_header.setObjectName("badgeApi")
-        layout.addWidget(self._lbl_conn_header)
-
-        # Кнопка налаштувань ⚙
-        self._btn_settings_header = QPushButton()
-        self._btn_settings_header.setIcon(themed_icon(Icons.SETTINGS))
-        self._btn_settings_header.setIconSize(QSize(20, 20))
-        self._btn_settings_header.setFixedSize(34, 34)
-        self._btn_settings_header.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_settings_header.setObjectName("btnSettings")
-        self._btn_settings_header.setToolTip("Налаштування")
-        self._btn_settings_header.clicked.connect(self._open_settings)
-        layout.addWidget(self._btn_settings_header)
-
-        return frame
-
     def _build_content_topbar(self) -> QWidget:
-        """Верхня смуга контентної зони (коли сайдбар закритий або в режимі auto)."""
+        """Верхня смуга контентної зони."""
         frame = QFrame()
         frame.setFixedHeight(46)
         frame.setObjectName("contentTopBar")
@@ -448,12 +427,9 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(16, 0, 16, 0)
         layout.setSpacing(10)
 
-        # Кнопка гамбургер для відкриття сайдбару (показується коли сайдбар закритий)
-        self._btn_toggle_topbar = QPushButton()
-        self._btn_toggle_topbar.setIcon(themed_icon(Icons.MENU))
-        self._btn_toggle_topbar.setIconSize(QSize(18, 18))
+        # Кнопка гамбургер для відкриття меню SideMenu
+        self._btn_toggle_topbar = BurgerButton()
         self._btn_toggle_topbar.setFixedSize(30, 30)
-        self._btn_toggle_topbar.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_toggle_topbar.setObjectName("burgerBtn")
         self._btn_toggle_topbar.setToolTip("Відкрити меню навігації")
         self._btn_toggle_topbar.clicked.connect(self._toggle_sidebar)
@@ -485,87 +461,49 @@ class MainWindow(QMainWindow):
 
         return frame
 
-    def _set_layout_mode(self, mode: str) -> None:
-        """Встановити режим макету: 'auto' (за умовчанням), 'sidebar' або 'compact'."""
-        self._current_layout_mode = mode
-        self._settings.set("layout_mode", mode)
-        self._settings.save()
-
-        if mode == "sidebar":
-            # Завжди відкритий сайдбар
-            self._header_frame.hide()
-            self._sidebar_frame.show()
-            self._content_topbar.show()
-            self._btn_toggle_topbar.hide()
-            self._tabs.tabBar().hide()
-            self._update_sidebar_nav_style(self._tabs.currentIndex())
-        elif mode == "compact":
-            # Старий горизонтальний інтерфейс
-            self._sidebar_frame.hide()
-            self._content_topbar.hide()
-            self._header_frame.show()
-            self._tabs.tabBar().show()
-        else:
-            # Автоматичний (виїзний) режим за умовчанням:
-            # Сайдбар закритий, вкладки приховані, доступні по кнопці ☰
-            self._header_frame.hide()
-            self._sidebar_frame.hide()
-            self._content_topbar.show()
-            self._btn_toggle_topbar.show()
-            self._tabs.tabBar().hide()
-            self._update_sidebar_nav_style(self._tabs.currentIndex())
-
     def _open_sidebar(self) -> None:
-        """Відкрити сайдбар та приховати кнопку ☰."""
-        self._sidebar_frame.show()
-        self._btn_toggle_topbar.hide()
+        """Відкрити виїзне меню."""
+        if hasattr(self, "_side_menu"):
+            self._side_menu.open_menu()
 
     def _close_sidebar(self) -> None:
-        """Закрити сайдбар та повернути кнопку ☰ у режимі auto."""
-        if getattr(self, "_current_layout_mode", "auto") == "auto":
-            self._sidebar_frame.hide()
-            self._btn_toggle_topbar.show()
+        """Закрити виїзне меню."""
+        if hasattr(self, "_side_menu"):
+            self._side_menu.close_menu()
 
     def _toggle_sidebar(self) -> None:
-        """Перемкнути стан сайдбару за кнопкою гамбургера ☰."""
-        if getattr(self, "_current_layout_mode", "auto") == "auto":
-            if self._sidebar_frame.isVisible():
-                self._close_sidebar()
-            else:
-                self._open_sidebar()
-        elif getattr(self, "_current_layout_mode", "auto") == "compact":
-            self._set_layout_mode("auto")
-            self._open_sidebar()
+        """Перемкнути стан виїзного меню за кнопкою гамбургера."""
+        if hasattr(self, "_side_menu"):
+            self._side_menu.toggle()
 
-    def _toggle_layout_mode(self) -> None:
-        """Перемкнути з компактного на автоматичний режим."""
-        self._set_layout_mode("auto")
-        self._open_sidebar()
+    def _on_side_menu_item_clicked(self, idx: int) -> None:
+        """Обробка натискання пункту анімованого меню."""
+        self._tabs.setCurrentIndex(idx)
 
     def _on_sidebar_btn_clicked(self, idx: int) -> None:
         """Обробка вибору вкладки у сайдбарі."""
         self._tabs.setCurrentIndex(idx)
 
     def eventFilter(self, watched, event) -> bool:
-        """Закриття сайдбару при кліку за його межами (в режимі auto).
-        Виключає весь топбар (де знаходиться кнопка ☰) щоб уникнути
-        race-condition між відкриттям та негайним закриттям сайдбару.
-        """
+        """Закриття меню при кліку за його межами (в режимі auto)."""
         if event.type() == QEvent.Type.MouseButtonPress:
             if (
                 getattr(self, "_current_layout_mode", "auto") == "auto"
-                and hasattr(self, "_sidebar_frame")
-                and self._sidebar_frame.isVisible()
+                and hasattr(self, "_side_menu")
+                and self._side_menu.is_open
             ):
                 click_pos = event.globalPosition().toPoint()
-                sidebar_top_left = self._sidebar_frame.mapToGlobal(QPoint(0, 0))
-                sidebar_rect = QRect(sidebar_top_left, self._sidebar_frame.size())
-                # Виключити топбар (кнопка ☰ там)
-                topbar_rect = QRect()
-                if hasattr(self, "_content_topbar") and self._content_topbar.isVisible():
-                    tl = self._content_topbar.mapToGlobal(QPoint(0, 0))
-                    topbar_rect = QRect(tl, self._content_topbar.size())
-                if not sidebar_rect.contains(click_pos) and not topbar_rect.contains(click_pos):
+                # Перевірити чи клік всередині панелі меню (ширина PANEL_W)
+                menu_tl = self._side_menu.mapToGlobal(QPoint(0, 0))
+                menu_rect = QRect(menu_tl, QSize(self._side_menu.PANEL_W, self._side_menu.height()))
+
+                # Виключити кнопку гамбургера
+                btn_rect = QRect()
+                if hasattr(self, "_btn_toggle_topbar") and self._btn_toggle_topbar.isVisible():
+                    tl = self._btn_toggle_topbar.mapToGlobal(QPoint(0, 0))
+                    btn_rect = QRect(tl, self._btn_toggle_topbar.size())
+
+                if not menu_rect.contains(click_pos) and not btn_rect.contains(click_pos):
                     self._close_sidebar()
         return super().eventFilter(watched, event)
 
@@ -575,19 +513,21 @@ class MainWindow(QMainWindow):
         if 0 <= idx < len(titles):
             self._lbl_active_title.setText(titles[idx])
         self._update_sidebar_nav_style(idx)
+        if hasattr(self, "_side_menu"):
+            self._side_menu.set_active_index(idx)
 
     def _update_sidebar_nav_style(self, active_idx: int) -> None:
         """Підсвітити активну кнопку сайдбару (зміщені ліворуч)."""
         if not hasattr(self, "_sidebar_buttons"):
             return
         active_style = (
-            "background-color: rgba(0, 191, 255, 0.12); color: #00bfff; "
+            "background-color: rgba(138, 15, 15, 51); color: #CAC9C9; "
             "font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 13px; "
-            "border: none; border-left: 3px solid #00bfff; border-radius: 4px; "
+            "border: none; border-left: 3px solid #8A0F0F; border-radius: 4px; "
             "padding: 10px 8px; text-align: left;"
         )
         inactive_style = (
-            "background-color: transparent; color: #7aa3c8; "
+            "background-color: transparent; color: #969696; "
             "font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 13px; "
             "border: none; border-left: 3px solid transparent; border-radius: 4px; "
             "padding: 10px 8px; text-align: left;"
@@ -598,8 +538,7 @@ class MainWindow(QMainWindow):
     def _open_settings(self) -> None:
         """Відкрити модальне вікно налаштувань."""
         dlg = SettingsDialog(self._current_lang, self._gateway_ip, self)
-        dlg.language_changed.connect(self.set_language)
-        dlg.layout_mode_changed.connect(self._set_layout_mode)
+        dlg.language_changed.connect(lambda lang: self.set_language(lang))
         dlg.probe_requested.connect(self._on_probe_router)
         dlg.exec()
 
@@ -618,6 +557,8 @@ class MainWindow(QMainWindow):
         # Оновити статусний рядок
         if hasattr(self, "_lbl_status"):
             self._lbl_status.setText(tr("status_init", lang))
+        if hasattr(self, "_btn_probe"):
+            self._btn_probe.setText(tr("btn_probe", lang))
 
         # Оновити дочірні вкладки
         if hasattr(self, "_tab_dashboard") and hasattr(self._tab_dashboard, "retranslate_ui"):
@@ -634,7 +575,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def _apply_dark_theme(self) -> None:
-        """Темна тема Carbon Black (#252627) з акцентним неоновим стилем."""
+        """Темна тема Carbon Black (#252627) з акцентним стилем (#8A0F0F / #969696)."""
         self.setStyleSheet("""
             /* ── Основний фон ─────────────────────────────── */
             QMainWindow, QWidget {
@@ -645,13 +586,17 @@ class MainWindow(QMainWindow):
                 font-weight: 600;
             }
 
+            QLabel {
+                background-color: transparent;
+            }
+
             /* ── Сайдбар (Варіант 2) ──────────────────────── */
             QFrame#sidebarFrame {
-                background-color: #1a1e24;
-                border-right: 1px solid #30363d;
+                background-color: #252627;
+                border-right: 1px solid #969696;
             }
             QLabel#sidebarTitle {
-                color: #00bfff;
+                color: #8A0F0F;
                 font-family: "MuseoModerno", "Montserrat", sans-serif;
                 font-size: 24px;
                 font-weight: 800;
@@ -662,11 +607,11 @@ class MainWindow(QMainWindow):
 
             /* ── Шапка (Варіант 1) ────────────────────────── */
             QFrame#headerCompact {
-                background-color: #1a1e24;
-                border-bottom: 1px solid #30363d;
+                background-color: #252627;
+                border-bottom: 1px solid #969696;
             }
             QLabel#headerTitle {
-                color: #00bfff;
+                color: #8A0F0F;
                 font-family: "MuseoModerno", "Montserrat", sans-serif;
                 font-size: 28px;
                 font-weight: 800;
@@ -678,11 +623,11 @@ class MainWindow(QMainWindow):
 
             /* ── Top Bar контенту (Варіант 2) ─────────────── */
             QFrame#contentTopBar {
-                background-color: #1e2229;
-                border-bottom: 1px solid #30363d;
+                background-color: #252627;
+                border-bottom: 1px solid #969696;
             }
             QLabel#activeTabTitle {
-                color: #00bfff;
+                color: #8A0F0F;
                 font-family: "MuseoModerno", "Montserrat", sans-serif;
                 font-size: 16px;
                 font-weight: 800;
@@ -694,26 +639,26 @@ class MainWindow(QMainWindow):
             /* ── Кнопка гамбургер (☰) ─────────────────────── */
             QPushButton#burgerBtn {
                 background-color: transparent;
-                color: #00bfff;
+                color: #969696;
                 border: none;
                 font-size: 20px;
                 font-weight: bold;
                 padding: 0;
             }
             QPushButton#burgerBtn:hover {
-                color: #ffffff;
-                background-color: rgba(0, 191, 255, 0.15);
+                color: #CAC9C9;
+                background-color: rgba(138, 15, 15, 51);
                 border-radius: 4px;
             }
 
             /* ── Бейдж статусу API (.HTTP_API) ─────────────── */
             QLabel#badgeApi {
-                color: #00bfff;
+                color: #CAC9C9;
                 font-family: "Montserrat", sans-serif;
                 font-size: 11px;
                 font-weight: 800;
-                background-color: rgba(0, 191, 255, 0.1);
-                border: 1px solid #00bfff;
+                background-color: rgba(138, 15, 15, 31);
+                border: 1px solid #8A0F0F;
                 border-radius: 12px;
                 padding: 4px 12px;
             }
@@ -721,23 +666,23 @@ class MainWindow(QMainWindow):
             /* ── Кнопка налаштувань (⚙) ───────────────────── */
             QPushButton#btnSettings {
                 background-color: transparent;
-                color: #7aa3c8;
-                border: 1px solid #30363d;
+                color: #969696;
+                border: 1px solid #969696;
                 border-radius: 8px;
                 font-size: 16px;
                 padding: 0;
             }
             QPushButton#btnSettings:hover {
-                background-color: rgba(0, 191, 255, 0.15);
-                border-color: #00bfff;
-                color: #00bfff;
+                background-color: #a62121;
+                border-color: #a62121;
+                color: #CAC9C9;
             }
 
             /* ── Загальні кнопки ──────────────────────────── */
             QPushButton {
-                background-color: #1a1e24;
+                background-color: #252627;
                 color: #CAC9C9;
-                border: 1px solid #30363d;
+                border: 1px solid #969696;
                 border-radius: 6px;
                 padding: 5px 14px;
                 font-family: "Montserrat", sans-serif;
@@ -745,47 +690,48 @@ class MainWindow(QMainWindow):
                 font-weight: 600;
             }
             QPushButton:hover {
-                background-color: #2a3340;
-                border-color: #00bfff;
-                color: #ffffff;
+                background-color: #a62121;
+                border-color: #a62121;
+                color: #CAC9C9;
             }
             QPushButton:pressed {
-                background-color: #00bfff;
-                color: #0a0d14;
+                background-color: #5c0a0a;
+                color: #CAC9C9;
             }
 
-            /* ── Вкладки QTabBar ──────────────────────────── */
+            /* ── Вкладки QTabBar (Горизонтальний макет) ── */
             QTabWidget::pane {
                 border: none;
                 background-color: #252627;
             }
             QTabBar::tab {
-                background-color: #1a1e24;
-                color: #7aa3c8;
-                padding: 8px 20px;
+                background-color: transparent;
+                color: #737373;
+                padding: 10px 24px;
                 border: none;
-                border-bottom: 2px solid transparent;
+                border-bottom: 3px solid transparent;
                 font-family: "Montserrat", sans-serif;
-                font-size: 12px;
+                font-size: 13px;
                 font-weight: 700;
-                margin-right: 2px;
+                margin-right: 4px;
             }
             QTabBar::tab:selected {
-                color: #00bfff;
-                border-bottom: 2px solid #00bfff;
-                background-color: #252627;
+                color: #CAC9C9;
+                border-bottom: 3px solid #8A0F0F;
+                background-color: rgba(138, 15, 15, 30);
                 font-weight: 800;
             }
             QTabBar::tab:hover {
-                color: #ffffff;
-                background-color: #2a3340;
+                color: #CAC9C9;
+                background-color: rgba(138, 15, 15, 51);
+                border-bottom: 3px solid rgba(138, 15, 15, 120);
             }
 
             /* ── Статусний рядок ──────────────────────────── */
             QStatusBar {
-                background-color: #1a1e24;
-                border-top: 1px solid #30363d;
-                color: #7aa3c8;
+                background-color: #252627;
+                border-top: 1px solid #969696;
+                color: #737373;
                 font-family: "Montserrat", sans-serif;
                 font-weight: 600;
             }
@@ -796,19 +742,60 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def _connect_signals(self) -> None:
+        self._tab_dashboard.startup_graphs_ready.connect(self._on_startup_graphs_ready)
         self._iface_collector.data_ready.connect(self._tab_dashboard.on_iface_metrics)
         self._iface_collector.data_ready.connect(self._on_iface_metrics_sidebar)
         self._iface_collector.error_occurred.connect(self._on_collector_error)
+        self._iface_collector.initial_cycle_finished.connect(self._on_iface_cycle_finished)
         self._ping_collector.data_ready.connect(self._tab_dashboard.on_ping_metric)
         self._ping_collector.error_occurred.connect(self._on_collector_error)
+        self._ping_collector.initial_cycle_finished.connect(self._on_ping_cycle_finished)
 
         # LAN scan → TopologyTab + NetworkGraph + Dashboard device count
         self._lan_scan_collector.devices_found.connect(self._on_devices_found)
         self._lan_scan_collector.error_occurred.connect(self._on_collector_error)
+        self._lan_scan_collector.initial_cycle_finished.connect(self._on_lan_cycle_finished)
 
         # Traceroute → TopologyTab + NetworkGraph
         self._traceroute_collector.hops_ready.connect(self._on_hops_found)
         self._traceroute_collector.error_occurred.connect(self._on_collector_error)
+        self._traceroute_collector.initial_cycle_finished.connect(self._on_traceroute_cycle_finished)
+
+    @Slot()
+    def _on_iface_cycle_finished(self) -> None:
+        self._mark_startup_stage("traffic")
+
+    @Slot()
+    def _on_ping_cycle_finished(self) -> None:
+        self._mark_startup_stage("ping")
+
+    @Slot()
+    def _on_lan_cycle_finished(self) -> None:
+        self._mark_startup_stage("lan")
+
+    @Slot()
+    def _on_traceroute_cycle_finished(self) -> None:
+        self._mark_startup_stage("traceroute")
+
+    @Slot()
+    def _on_startup_graphs_ready(self) -> None:
+        self._mark_startup_stage("graphs")
+
+    def _mark_startup_stage(self, stage: str) -> None:
+        self._startup_stages[stage] = True
+        if not self._startup_ready_emitted and all(self._startup_stages.values()):
+            self._startup_ready_emitted = True
+            self.startup_progress.emit("Завантаження завершено")
+            self.startup_ready.emit()
+            return
+        self.startup_progress.emit(self.startup_status_text())
+
+    def startup_status_text(self) -> str:
+        """Describe the next outstanding startup task for the loading overlay."""
+        for stage in self._STARTUP_ORDER:
+            if not self._startup_stages[stage]:
+                return self._STARTUP_LABELS[stage]
+        return "Завантаження завершено"
 
     def _update_conn_labels(self, text: str) -> None:
         """Оновити статус підключення роутера в обох шапках."""
@@ -826,7 +813,7 @@ class MainWindow(QMainWindow):
             if gw:
                 self._gateway_ip = gw
             else:
-                self._update_conn_labels(f"{Glyphs.WARNING} {tr('gateway_not_found', self._current_lang)}")
+                self._update_conn_labels(tr("gateway_not_found", self._current_lang))
                 return
 
         self._update_conn_labels(tr("status_probing", self._current_lang))
@@ -845,6 +832,7 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_probe_finished(self, result) -> None:
         """Обробка результату зондування роутера."""
+        self._mark_startup_stage("probe")
         if result is None or result.method == "none":
             self._update_conn_labels(tr("status_no_method", self._current_lang))
             logger.warning("Router probe: no method found")
@@ -880,7 +868,7 @@ class MainWindow(QMainWindow):
     @Slot(str)
     def _on_collector_error(self, msg: str) -> None:
         logger.warning("Collector error: %s", msg)
-        self._lbl_status.setText(f"{Glyphs.WARNING} {msg}")
+        self._lbl_status.setText(msg)
 
     @Slot(object)
     def _on_iface_metrics_sidebar(self, metrics) -> None:
@@ -902,7 +890,7 @@ class MainWindow(QMainWindow):
         self._db.insert_event(event)
         self._tab_events.add_event(event)
         if event.level in (EventLevel.WARNING, EventLevel.CRITICAL):
-            self._lbl_status.setText(f"{Glyphs.EVENTS} {event.description}")
+            self._lbl_status.setText(event.description)
 
     @Slot(object)
     def _on_devices_found(self, nodes: list) -> None:
@@ -974,7 +962,7 @@ class MainWindow(QMainWindow):
                            and n.node_type.value not in ("hop", "internet", "router"))
         self._tab_dashboard.set_device_count(online_count)
         self._lbl_status.setText(
-            f"{Glyphs.SEARCH} Знайдено {len(nodes)} пристроїв у LAN"
+            f"Знайдено {len(nodes)} пристроїв у LAN"
             + (f" (+{len(new_ids)} нових)" if new_ids else "")
             + (f" ({len(offline_ids)} офлайн)" if offline_ids else "")
         )
@@ -992,7 +980,7 @@ class MainWindow(QMainWindow):
         # Оновити топологію (відображаємо всі вузли, включаючи хопи)
         all_nodes = self._graph.get_all_nodes()
         self._tab_topology.on_hops_found(hops)
-        self._lbl_status.setText(f"{Glyphs.TRACEROUTE} Traceroute: {len(hops)} хопів до інтернету")
+        self._lbl_status.setText(f"Traceroute: {len(hops)} хопів до інтернету")
 
     # ------------------------------------------------------------------
     # Status update

@@ -5,10 +5,11 @@ Dead Zone — точка входу.
 
 import sys
 from pathlib import Path
+from PySide6.QtCore import QElapsedTimer, QTimer
 from PySide6.QtGui import QFont, QFontDatabase, QIcon
 from PySide6.QtWidgets import QApplication
 import netops
-from netops.gui.main_window import MainWindow
+from netops.gui.loading_screen import LoadingScreen
 
 
 def main() -> None:
@@ -42,8 +43,39 @@ def main() -> None:
 
     app.setFont(QFont("Montserrat", 10))
 
-    window = MainWindow()
-    window.show()
+    loading = LoadingScreen()
+    loading_started = QElapsedTimer()
+    loading_started.start()
+    loading.show()
+    app.processEvents()
+
+    def show_main_window() -> None:
+        from netops.gui.main_window import MainWindow
+
+        window = MainWindow()
+        loading.attach_to(window)
+        loading.set_status(window.startup_status_text())
+        window.startup_progress.connect(loading.set_status)
+
+        def finish_splash() -> None:
+            def start_welcome() -> None:
+                def close_loading_overlay() -> None:
+                    loading.close()
+                    window.raise_()
+
+                loading.show_welcome(close_loading_overlay)
+
+            # Respect readiness and let the loading state be visible first.
+            QTimer.singleShot(max(0, 1200 - loading_started.elapsed()), start_welcome)
+
+        window.startup_ready.connect(finish_splash)
+        window.show()
+        loading.show()
+        loading.raise_()
+        app._main_window = window
+        app._loading_overlay = loading
+
+    QTimer.singleShot(0, show_main_window)
 
     sys.exit(app.exec())
 

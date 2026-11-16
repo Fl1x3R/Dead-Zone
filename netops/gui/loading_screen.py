@@ -1,0 +1,239 @@
+"""Full-window modal startup overlay using the shared application palette."""
+
+import time
+from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, Qt, QTimer, QVariantAnimation
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QRegion
+from PySide6.QtWidgets import QApplication, QDialog
+
+from netops.gui.theme import Colors, Fonts
+
+
+class LoadingScreen(QDialog):
+    """Modal, animated overlay that blocks the main window until startup ends."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._start_time = time.perf_counter()
+        self._status = "Підготовка графіків і мережевих служб…"
+        self._mode = "loading"
+        self._transition_progress = 0.0
+        self._on_welcome_finished = None
+        self._allow_close = False
+        self.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
+        self.setWindowModality(
+            Qt.WindowModality.WindowModal if parent is not None else Qt.WindowModality.NonModal
+        )
+        self.setModal(parent is not None)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._advance)
+        self._timer.start(16)
+        self._welcome_animation = QVariantAnimation(self)
+        self._welcome_animation.setDuration(950)
+        self._welcome_animation.setStartValue(0.0)
+        self._welcome_animation.setEndValue(1.0)
+        self._welcome_animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self._welcome_animation.valueChanged.connect(self._set_transition_progress)
+        self._welcome_animation.finished.connect(self._hold_welcome)
+        self._reveal_animation = QVariantAnimation(self)
+        self._reveal_animation.setDuration(900)
+        self._reveal_animation.setStartValue(0.0)
+        self._reveal_animation.setEndValue(1.0)
+        self._reveal_animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self._reveal_animation.valueChanged.connect(self._set_transition_progress)
+        self._reveal_animation.finished.connect(self._finish_reveal)
+        if parent is None:
+            self.resize(1400, 850)
+            screen = QApplication.primaryScreen()
+            if screen is not None:
+                available = screen.availableGeometry()
+                self.move(available.center() - self.rect().center())
+
+    def attach_to(self, parent) -> None:
+        """Reparent the initial full-size loader as a modal overlay on the app."""
+        self.hide()
+        self.setParent(
+            parent,
+            Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint,
+        )
+        self.setWindowModality(Qt.WindowModality.WindowModal)
+        self.setModal(True)
+        top_left = parent.mapToGlobal(QPoint(0, 0))
+        self.setGeometry(QRect(top_left, parent.size()))
+
+    def showEvent(self, event) -> None:
+        parent = self.parentWidget()
+        if parent is not None:
+            top_left = parent.mapToGlobal(QPoint(0, 0))
+            self.setGeometry(QRect(top_left, parent.size()))
+        self._update_mask()
+        super().showEvent(event)
+
+    def resizeEvent(self, event) -> None:
+        self._update_mask()
+        super().resizeEvent(event)
+
+    def _update_mask(self) -> None:
+        rounded = QPainterPath()
+        rounded.addRoundedRect(QRectF(self.rect()), 14, 14)
+        self.setMask(QRegion(rounded.toFillPolygon().toPolygon()))
+
+    def set_status(self, status: str) -> None:
+        if status != self._status:
+            self._status = status
+            self.update()
+
+    def show_welcome(self, on_finished=None) -> None:
+        """Morph from the loading card into a welcome screen, then reveal the app."""
+        if self._mode != "loading":
+            return
+        self._mode = "welcome"
+        self._transition_progress = 0.0
+        self._on_welcome_finished = on_finished
+        self._timer.stop()
+        self._welcome_animation.start()
+        self.update()
+
+    def _set_transition_progress(self, value) -> None:
+        self._transition_progress = float(value)
+        self.update()
+
+    def _hold_welcome(self) -> None:
+        QTimer.singleShot(850, self._start_reveal)
+
+    def _start_reveal(self) -> None:
+        self._mode = "reveal"
+        self._transition_progress = 0.0
+        self._reveal_animation.start()
+        self.update()
+
+    def _finish_reveal(self) -> None:
+        self._allow_close = True
+        callback = self._on_welcome_finished
+        if callback is not None:
+            callback()
+
+    def _advance(self) -> None:
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.fillRect(self.rect(), QColor(Colors.APP_BG))
+
+        if self._mode == "reveal":
+            self._paint_reveal(painter)
+            return
+
+        card_width = min(560, self.width() - 64)
+        card_height = 280
+        if self._mode == "welcome":
+            p = self._transition_progress
+            card_width = int(card_width + (min(760, self.width() - 48) - card_width) * p)
+            card_height = int(card_height + (380 - card_height) * p)
+        card = QRectF(
+            (self.width() - card_width) / 2,
+            (self.height() - card_height) / 2,
+            card_width,
+            card_height,
+        )
+        painter.setPen(QPen(QColor(Colors.BORDER_SOFT), 1))
+        painter.setBrush(QColor(Colors.SURFACE_RAISED))
+        painter.drawRoundedRect(card, 16, 16)
+
+        if self._mode == "loading":
+            self._paint_loading_card(painter, card)
+        else:
+            self._paint_welcome_card(painter, card)
+
+    def _paint_loading_card(self, painter: QPainter, card: QRectF) -> None:
+        # Логотип та заголовок (без верхнього кружечка-спінера)
+        painter.setPen(QColor(Colors.ACCENT))
+        painter.setFont(QFont(Fonts.DISPLAY, 28, QFont.Weight.ExtraBold))
+        painter.drawText(QRectF(card.left() + 20, card.top() + 45, card.width() - 40, 42), Qt.AlignmentFlag.AlignCenter, "DEAD ZONE")
+
+        painter.setPen(QColor(Colors.TEXT_PRIMARY))
+        painter.setFont(QFont(Fonts.BODY, 12, QFont.Weight.DemiBold))
+        painter.drawText(QRectF(card.left() + 20, card.top() + 98, card.width() - 40, 26), Qt.AlignmentFlag.AlignCenter, "Підготовка мережевої панелі")
+
+        # ── CSS-стилізований Loader зі слайдером ──
+        # Width: 130px, Height: 4px, Border-radius: 30px (радіус = height / 2 = 2px)
+        loader_w = 130.0
+        loader_h = 4.0
+        r = loader_h / 2.0
+        center_x = card.center().x()
+        bar_left = center_x - (loader_w / 2.0)
+        bar_top = card.top() + 160.0
+
+        # Обчислення прогресу анімації: цикл 1.0 секунда
+        duration = 1.0
+        t = ((time.perf_counter() - self._start_time) % duration) / duration
+
+        def ease_in_out(val: float) -> float:
+            return val * val * (3.0 - 2.0 * val)
+
+        if t < 0.5:
+            # 0% -> 50%: ріст зліва, ширина 0 -> 100%
+            p = ease_in_out(t / 0.5)
+            x1 = 0.0
+            x2 = loader_w * p
+        else:
+            # 50% -> 100%: зменшення до правого краю, ширина 100% -> 0
+            p = ease_in_out((t - 0.5) / 0.5)
+            x1 = loader_w * p
+            x2 = loader_w
+
+        # Фон лоадера (track)
+        track_rect = QRectF(bar_left, bar_top, loader_w, loader_h)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(Colors.BORDER_SOFT))
+        painter.drawRoundedRect(track_rect, r, r)
+
+        # Активна смужка (slider)
+        seg_w = x2 - x1
+        if seg_w >= 1.0:
+            thumb_rect = QRectF(bar_left + x1, bar_top, seg_w, loader_h)
+            painter.setBrush(QColor(Colors.ACCENT))
+            painter.drawRoundedRect(thumb_rect, r, r)
+
+        # Підпис поточного статусу
+        painter.setPen(QColor(Colors.TEXT_MUTED))
+        painter.setFont(QFont(Fonts.BODY, 9, QFont.Weight.Medium))
+        painter.drawText(QRectF(card.left() + 24, card.top() + 195, card.width() - 48, 48), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, self._status)
+
+    def _paint_welcome_card(self, painter: QPainter, card: QRectF) -> None:
+        p = self._transition_progress
+        painter.setPen(QColor(Colors.ACCENT))
+        painter.setFont(QFont(Fonts.DISPLAY, int(30 + 34 * p), QFont.Weight.ExtraBold))
+        painter.drawText(QRectF(card.left() + 20, card.center().y() - 62, card.width() - 40, 88), Qt.AlignmentFlag.AlignCenter, "WELCOME")
+        painter.setPen(QColor(Colors.TEXT_PRIMARY))
+        painter.setFont(QFont(Fonts.BODY, 12, QFont.Weight.DemiBold))
+        painter.drawText(QRectF(card.left() + 24, card.center().y() + 36, card.width() - 48, 34), Qt.AlignmentFlag.AlignCenter, "DEAD ZONE · NETWORK MONITOR")
+
+    def _paint_reveal(self, painter: QPainter) -> None:
+        p = self._transition_progress
+        width = 18 + (self.width() * 1.7 - 18) * p
+        height = 18 + (self.height() * 1.7 - 18) * p
+        opening = QRectF(
+            self.width() / 2 - width / 2,
+            self.height() / 2 - height / 2,
+            width,
+            height,
+        )
+        path = QPainterPath()
+        path.addRoundedRect(opening, 9 + 24 * p, 9 + 24 * p)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Clear)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(Colors.TEXT_PRIMARY))
+        painter.drawPath(path)
+
+    def keyPressEvent(self, event) -> None:
+        # Keep startup modal; the user can interact after initialization.
+        event.ignore()
+
+    def closeEvent(self, event) -> None:
+        if self._allow_close:
+            event.accept()
+        else:
+            event.ignore()

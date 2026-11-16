@@ -1,6 +1,6 @@
 {
   "router_ip": "192.168.0.1",
-  "router_method": "http_api",
+  "router_method": "none",
   "snmp_port": 161,
   "interval_traffic_s": 1.0,
   "interval_ping_s": 1.0,
@@ -11,7 +11,7 @@
   "crit_pct": 90.0,
   "debounce_n": 3,
   "db_path": "data/netops.db",
-  "language": "en",
+  "language": "uk",
   "theme": "dark",
   "layout_mode": "auto",
   "dashboard_chart_layout": "auto",

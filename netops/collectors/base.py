@@ -34,6 +34,7 @@ class BaseCollector(QThread):
     """
 
     error_occurred: Signal = Signal(str)
+    initial_cycle_finished: Signal = Signal()
 
     def __init__(
         self,
@@ -51,6 +52,7 @@ class BaseCollector(QThread):
     def start_collecting(self) -> None:
         """Запустити колектор у фоновому потоці."""
         self._running = True
+        self._initial_cycle_emitted = False
         self.start()
 
     def stop_collecting(self) -> None:
@@ -70,6 +72,10 @@ class BaseCollector(QThread):
             except Exception as exc:  # noqa: BLE001
                 logger.error("%s error: %s", self.__class__.__name__, exc)
                 self.error_occurred.emit(str(exc))
+            finally:
+                if not self._initial_cycle_emitted:
+                    self._initial_cycle_emitted = True
+                    self.initial_cycle_finished.emit()
             # Використовуємо msleep замість time.sleep — дозволяє Qt
             # обробляти події і коректно завершувати потік
             self.msleep(int(self.interval_s * 1000))

@@ -24,8 +24,8 @@ from netops.analysis.recommendations import RecommendationEngine
 # ---------------------------------------------------------------------------
 _RECOMMENDATIONS = [
     {
-        "icon": "⚡",
-        "color": "#00bfff",
+        "icon": "RTT",
+        "color": "#8A0F0F",
         "title": "Мінімізуйте RTT між клієнтом і сервером",
         "body": (
             "Розташовуйте серверні ресурси якомога ближче до користувачів. "
@@ -35,8 +35,8 @@ _RECOMMENDATIONS = [
         "source": "Google Web Fundamentals — Network performance",
     },
     {
-        "icon": "🛡️",
-        "color": "#3fb950",
+        "icon": "QoS",
+        "color": "#00cd0e",
         "title": "Увімкніть QoS / Traffic Shaping",
         "body": (
             "Пріоритезуйте критичний трафік (VoIP, відеоконференції) над масовими "
@@ -47,8 +47,8 @@ _RECOMMENDATIONS = [
         "source": "Cisco QoS Best Practices Guide",
     },
     {
-        "icon": "📡",
-        "color": "#e3b341",
+        "icon": "Wi-Fi",
+        "color": "#e0c00e",
         "title": "Оптимізуйте налаштування Wi-Fi",
         "body": (
             "Переключіться на діапазон 5 ГГц або 6 ГГц (Wi-Fi 6E) для меншого "
@@ -59,8 +59,8 @@ _RECOMMENDATIONS = [
         "source": "Wi-Fi Alliance Best Practices 2024",
     },
     {
-        "icon": "🔄",
-        "color": "#f78166",
+        "icon": "QUIC",
+        "color": "#cd4800",
         "title": "Використовуйте сучасні протоколи транспортного рівня",
         "body": (
             "Увімкніть HTTP/3 (QUIC) на серверах — він краще переносить втрати пакетів "
@@ -71,8 +71,8 @@ _RECOMMENDATIONS = [
         "source": "IETF RFC 9000 (QUIC), Google BBR research",
     },
     {
-        "icon": "🧩",
-        "color": "#bc8cff",
+        "icon": "DNS",
+        "color": "#6d0bb7",
         "title": "Розгляньте SD-WAN або VPN зі split tunneling",
         "body": (
             "SD-WAN дозволяє динамічно маршрутизувати трафік по найкращому каналу. "
@@ -83,8 +83,8 @@ _RECOMMENDATIONS = [
         "source": "Gartner SD-WAN Magic Quadrant, Mozilla DNS Security Guide",
     },
     {
-        "icon": "📊",
-        "color": "#00e5a0",
+        "icon": "SNMP",
+        "color": "#969696",
         "title": "Регулярно моніторте та аналізуйте метрики",
         "body": (
             "Відстежуйте: RTT < 50 мс (локал), < 150 мс (міжнародний), "
@@ -95,8 +95,8 @@ _RECOMMENDATIONS = [
         "source": "ITU-T G.1010, Cisco Network Management Best Practices",
     },
     {
-        "icon": "🔐",
-        "color": "#f85149",
+        "icon": "SEC",
+        "color": "#c01414",
         "title": "Захистіть периметр мережі",
         "body": (
             "Увімкніть SPI Firewall на роутері. Деактивуйте UPnP, якщо він не потрібен. "
@@ -117,8 +117,8 @@ class _RecommendationCard(QFrame):
         self.setObjectName("recCard")
         self.setStyleSheet(f"""
             QFrame#recCard {{
-                background-color: #0f1520;
-                border: 1px solid #2a3340;
+                background-color: #252627;
+                border: 1px solid #969696;
                 border-left: 4px solid {color};
                 border-radius: 8px;
             }}
@@ -144,7 +144,7 @@ class _RecommendationCard(QFrame):
         title_row.addWidget(icon_lbl)
         title_lbl = QLabel(title)
         title_lbl.setStyleSheet(
-            f"color: {color}; font-size: 13px; font-weight: 800; "
+            "color: #CAC9C9; font-size: 13px; font-weight: 800; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         title_lbl.setWordWrap(True)
@@ -154,7 +154,7 @@ class _RecommendationCard(QFrame):
         # Тіло
         body_lbl = QLabel(body)
         body_lbl.setStyleSheet(
-            "color: #c9d1d9; font-size: 12px; font-weight: 500; "
+            "color: #CAC9C9; font-size: 12px; font-weight: 500; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         body_lbl.setWordWrap(True)
@@ -162,9 +162,9 @@ class _RecommendationCard(QFrame):
         lyt.addWidget(body_lbl)
 
         # Джерело
-        src_lbl = QLabel(f"📌 {source}")
+        src_lbl = QLabel(f"Джерело: {source}")
         src_lbl.setStyleSheet(
-            "color: #484f58; font-size: 10px; font-weight: 600; "
+            "color: #737373; font-size: 10px; font-weight: 600; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         src_lbl.setWordWrap(True)
@@ -179,12 +179,8 @@ class _OptimizerPromoCard(QFrame):
         self.setObjectName("promoCard")
         self.setStyleSheet("""
             QFrame#promoCard {
-                background: qlineargradient(
-                    x1:0, y1:0, x2:1, y2:0,
-                    stop:0 #0a1628,
-                    stop:1 #0d1f38
-                );
-                border: 1px solid #00bfff;
+                background-color: #252627;
+                border: 1px solid #8A0F0F;
                 border-radius: 12px;
             }
         """)
@@ -192,7 +188,7 @@ class _OptimizerPromoCard(QFrame):
         shadow = QGraphicsDropShadowEffect(self)
         shadow.setBlurRadius(24)
         shadow.setOffset(0, 4)
-        shadow.setColor(QColor(0, 191, 255, 60))
+        shadow.setColor(QColor(138, 15, 15, 60))
         self.setGraphicsEffect(shadow)
 
         lyt = QHBoxLayout(self)
@@ -203,9 +199,9 @@ class _OptimizerPromoCard(QFrame):
         text_lyt = QVBoxLayout()
         text_lyt.setSpacing(6)
 
-        badge = QLabel("🚀  DEAD ZONE OPTIMIZER")
+        badge = QLabel("DEAD ZONE OPTIMIZER")
         badge.setStyleSheet(
-            "color: #00bfff; font-size: 11px; font-weight: 800; "
+            "color: #8A0F0F; font-size: 11px; font-weight: 800; "
             "letter-spacing: 2px; font-family: 'Montserrat', sans-serif; "
             "background: transparent; border: none;"
         )
@@ -213,7 +209,7 @@ class _OptimizerPromoCard(QFrame):
 
         title = QLabel("Автоматичний аналізатор та оптимізатор мережі")
         title.setStyleSheet(
-            "color: #ffffff; font-size: 15px; font-weight: 800; "
+            "color: #CAC9C9; font-size: 15px; font-weight: 800; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         title.setWordWrap(True)
@@ -225,7 +221,7 @@ class _OptimizerPromoCard(QFrame):
             "реальних даних вашої мережі."
         )
         desc.setStyleSheet(
-            "color: #8b949e; font-size: 12px; font-weight: 500; "
+            "color: #737373; font-size: 12px; font-weight: 500; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         desc.setWordWrap(True)
@@ -233,10 +229,10 @@ class _OptimizerPromoCard(QFrame):
 
         features_row = QHBoxLayout()
         features_row.setSpacing(16)
-        for feat in ("✓ Аналіз трафіку", "✓ QoS Wizard", "✓ AI-рекомендації", "✓ Безкоштовно"):
-            f_lbl = QLabel(feat)
+        for feat in ("Аналіз трафіку", "QoS Wizard", "AI-рекомендації", "Безкоштовно"):
+            f_lbl = QLabel(f"• {feat}")
             f_lbl.setStyleSheet(
-                "color: #3fb950; font-size: 11px; font-weight: 700; "
+                "color: #00cd0e; font-size: 11px; font-weight: 700; "
                 "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
             )
             features_row.addWidget(f_lbl)
@@ -249,53 +245,59 @@ class _OptimizerPromoCard(QFrame):
         btn_lyt = QVBoxLayout()
         btn_lyt.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self._btn_download = QPushButton("⬇  Завантажити\nOptimizer")
+        self._btn_download = QPushButton("Завантажити\nOptimizer")
         self._btn_download.setObjectName("btnDownloadOptimizer")
         self._btn_download.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_download.setFixedSize(160, 60)
         self._btn_download.setStyleSheet("""
             QPushButton#btnDownloadOptimizer {
-                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #00bfff, stop:1 #0088cc);
-                color: #0a0d14;
-                border: none;
+                background: #8A0F0F;
+                color: #CAC9C9;
+                border: 1px solid #969696;
                 border-radius: 10px;
                 font-family: 'Montserrat', sans-serif;
                 font-size: 13px;
                 font-weight: 800;
             }
             QPushButton#btnDownloadOptimizer:hover {
-                background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                    stop:0 #33cfff, stop:1 #00aaee);
+                background: #a62121;
             }
             QPushButton#btnDownloadOptimizer:pressed {
-                background: #0066aa;
+                background: #5c0a0a;
             }
         """)
         self._btn_download.setToolTip("Незабаром — завантаження Dead Zone Optimizer")
-        # Поки заглушка — кнопка неактивна, але виглядає живою
         self._btn_download.clicked.connect(self._on_download)
         btn_lyt.addWidget(self._btn_download)
 
         version_lbl = QLabel("v1.0  •  Windows / macOS / Linux")
         version_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_lbl.setStyleSheet(
-            "color: #484f58; font-size: 10px; background: transparent; border: none;"
+            "color: #737373; font-size: 10px; background: transparent; border: none;"
         )
         btn_lyt.addWidget(version_lbl)
 
         lyt.addLayout(btn_lyt)
 
     def _on_download(self) -> None:
-        """Поки заглушка — показує tooltip/статус."""
-        self._btn_download.setText("⏳  Незабаром…")
-        self._btn_download.setEnabled(False)
-        from PySide6.QtCore import QTimer
-        QTimer.singleShot(2500, self._reset_btn)
-
-    def _reset_btn(self) -> None:
-        self._btn_download.setText("⬇  Завантажити\nOptimizer")
-        self._btn_download.setEnabled(True)
+        """Запуск встановлювача Dead Zone Optimizer."""
+        try:
+            from netops.gui.instal import Installer
+            # Зберігаємо посилання на інсталер, щоб його не видалив garbage collector
+            self._installer_window = Installer(self.window())
+            self._installer_window.show()
+            from PySide6.QtCore import QTimer
+            QTimer.singleShot(400, self._installer_window.start)
+        except Exception:
+            # Резервний запуск через окремий процес у разі потреби
+            import subprocess
+            import sys
+            from pathlib import Path
+            script = Path(__file__).resolve().parent / "instal.py"
+            if not script.exists():
+                script = Path(__file__).resolve().parents[2] / "instal.py"
+            if script.exists():
+                subprocess.Popen([sys.executable, str(script)])
 
 
 class RecommendationsTab(QWidget):
@@ -327,23 +329,23 @@ class RecommendationsTab(QWidget):
 
         # ── Заголовок ───────────────────────────────────────────────────
         header_row = QHBoxLayout()
-        self._header = QLabel("🌐  Рекомендації щодо оптимізації мережі")
+        self._header = QLabel("Рекомендації щодо оптимізації мережі")
         self._header.setStyleSheet(
-            "font-size: 16px; font-weight: 800; color: #c9d1d9; "
+            "font-size: 16px; font-weight: 800; color: #CAC9C9; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         header_row.addWidget(self._header)
         header_row.addStretch()
 
-        self._btn_analyze = QPushButton("⟳  Аналізувати мережу")
+        self._btn_analyze = QPushButton("Аналізувати мережу")
         self._btn_analyze.setObjectName("btnAnalyzeNetwork")
         self._btn_analyze.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_analyze.setFixedHeight(34)
         self._btn_analyze.setStyleSheet("""
             QPushButton#btnAnalyzeNetwork {
-                background: rgba(0, 191, 255, 0.12);
-                color: #00bfff;
-                border: 1px solid #00bfff;
+                background: rgba(138, 15, 15, 64);
+                color: #CAC9C9;
+                border: 1px solid #969696;
                 border-radius: 8px;
                 font-family: 'Montserrat', sans-serif;
                 font-weight: 700;
@@ -351,7 +353,7 @@ class RecommendationsTab(QWidget):
                 padding: 0 16px;
             }
             QPushButton#btnAnalyzeNetwork:hover {
-                background: rgba(0, 191, 255, 0.25);
+                background: #8A0F0F;
             }
         """)
         self._btn_analyze.clicked.connect(self._run_analysis)
@@ -363,16 +365,16 @@ class RecommendationsTab(QWidget):
         self._analysis_frame.setObjectName("analysisFrame")
         self._analysis_frame.setStyleSheet("""
             QFrame#analysisFrame {
-                background: #0f1520;
-                border: 1px solid #2a3340;
+                background: #252627;
+                border: 1px solid #969696;
                 border-radius: 8px;
             }
         """)
         analysis_lyt = QVBoxLayout(self._analysis_frame)
         analysis_lyt.setContentsMargins(14, 10, 14, 10)
-        self._lbl_analysis_title = QLabel("⚙  Аналіз вашої мережі")
+        self._lbl_analysis_title = QLabel("Аналіз вашої мережі")
         self._lbl_analysis_title.setStyleSheet(
-            "color: #00bfff; font-size: 12px; font-weight: 800; "
+            "color: #969696; font-size: 12px; font-weight: 800; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         analysis_lyt.addWidget(self._lbl_analysis_title)
@@ -381,7 +383,7 @@ class RecommendationsTab(QWidget):
             "Система виявить точки відмови, вузькі місця та нестабільні вузли."
         )
         self._lbl_analysis_body.setStyleSheet(
-            "color: #8b949e; font-size: 11px; font-weight: 500; "
+            "color: #737373; font-size: 11px; font-weight: 500; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         self._lbl_analysis_body.setWordWrap(True)
@@ -391,7 +393,7 @@ class RecommendationsTab(QWidget):
         # ── Розділювач ───────────────────────────────────────────────────
         sep_lbl = QLabel("ЗАГАЛЬНІ РЕКОМЕНДАЦІЇ (BEST PRACTICES)")
         sep_lbl.setStyleSheet(
-            "color: #484f58; font-size: 10px; font-weight: 800; "
+            "color: #737373; font-size: 10px; font-weight: 800; "
             "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
             "background: transparent; border: none;"
         )
@@ -411,7 +413,7 @@ class RecommendationsTab(QWidget):
         # ── Промо-картка Optimizer ──────────────────────────────────────
         sep_lbl2 = QLabel("ІНСТРУМЕНТИ DEAD ZONE")
         sep_lbl2.setStyleSheet(
-            "color: #484f58; font-size: 10px; font-weight: 800; "
+            "color: #737373; font-size: 10px; font-weight: 800; "
             "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
             "background: transparent; border: none;"
         )
@@ -425,11 +427,11 @@ class RecommendationsTab(QWidget):
     def retranslate_ui(self, lang: str = "uk") -> None:
         """Перекласти текстові елементи вкладки рекомендацій."""
         if lang == "uk":
-            self._header.setText("🌐  Рекомендації щодо оптимізації мережі")
-            self._btn_analyze.setText("⟳  Аналізувати мережу")
+            self._header.setText("Рекомендації щодо оптимізації мережі")
+            self._btn_analyze.setText("Аналізувати мережу")
         else:
-            self._header.setText("🌐  Network Optimization Recommendations")
-            self._btn_analyze.setText("⟳  Analyze Network")
+            self._header.setText("Network Optimization Recommendations")
+            self._btn_analyze.setText("Analyze Network")
 
     def _run_analysis(self) -> None:
         """Запустити власний аналізатор і показати результат."""
@@ -438,14 +440,14 @@ class RecommendationsTab(QWidget):
             text = "\n".join(f"• {r}" for r in recs)
             self._lbl_analysis_body.setText(text)
             self._lbl_analysis_body.setStyleSheet(
-                "color: #e3b341; font-size: 11px; font-weight: 600; "
+                "color: #e0c00e; font-size: 11px; font-weight: 600; "
                 "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
             )
         else:
             self._lbl_analysis_body.setText(
-                "✅  Проблем не виявлено. Мережа працює в нормальному режимі."
+                "Проблем не виявлено. Мережа працює в нормальному режимі."
             )
             self._lbl_analysis_body.setStyleSheet(
-                "color: #3fb950; font-size: 11px; font-weight: 600; "
+                "color: #00cd0e; font-size: 11px; font-weight: 600; "
                 "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
             )

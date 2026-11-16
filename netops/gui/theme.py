@@ -13,50 +13,74 @@ from netops.core.models import NodeType
 
 
 class Colors:
-    # Surfaces
-    APP_BG = "#252627"
-    SURFACE = "#1a1e24"
-    SURFACE_ALT = "#1e2229"
-    PANEL = "#161b22"
-    PANEL_DARK = "#0d1117"
-    PANEL_CARD = "#0f1520"
-    PANEL_ALT = "#141b26"
-    GRID = "#161b22"
-    HOVER = "#2a3340"
-    SELECT = "#21262d"
-    INPUT = "#1f2530"
+    # ── Палітра Dead Zone ──────────────────────────────────────────────
+    # Основний фон та поверхні
+    APP_BG = "#252627"           # carbon_black: Основний фон
+    SURFACE = "#252627"          # Панелі та контейнери
+    SURFACE_ALT = "#252627"      # Альтернативна поверхня
+    PANEL = "#252627"            # Темні панелі
+    PANEL_DARK = "#252627"       # Фон графіків
+    PANEL_CARD = "#252627"       # Фон KPI-карток
+    SURFACE_RAISED = "#1d1e1f"   # Затемнена поверхня під вікнами графіків
+    SURFACE_CARD = "#212223"     # Темна поверхня карток
+    PANEL_ALT = "#252627"        # Чергування таблиць
+    GRID = "#252627"             # Сітка
+    HOVER = "rgba(138, 15, 15, 46)"  # Ненав'язливе підсвічування акцентом
+    SELECT = "#252627"           # Вибір елемента
+    INPUT = "#252627"            # Поля вводу
 
-    # Text and accents
-    TEXT = "#CAC9C9"
-    TEXT_BRIGHT = "#ffffff"
-    TEXT_PRIMARY = "#c9d1d9"
-    TEXT_MUTED = "#8b949e"
-    TEXT_DIM = "#7aa3c8"
-    BORDER = "#30363d"
-    BORDER_SOFT = "#2a3340"
-    BORDER_INPUT = "#3d495c"
-    ACCENT = "#00bfff"
-    ACCENT_ALT = "#58a6ff"
-    ACCENT_PRESSED = "#0a0d14"
-    ACCENT_HOVER = "#33ccff"
+    # Рамки та межі
+    BORDER = "#969696"           # bg_card: Рамки (#969696)
+    BORDER_SOFT = "#737373"      # М'які розділювачі (#737373)
+    BORDER_INPUT = "#737373"     # Рамки інпутів (#737373)
 
-    # Semantic status colors
-    SUCCESS = "#3fb950"
-    WARNING = "#e3b341"
-    CRITICAL = "#f85149"
-    EVENT_CRITICAL = "#f78166"
-    OFFLINE = "#484f58"
-    INTERNET = "#bc8cff"
-    GOLD = "#ffd700"
-    SILVER = "#c0c0c0"
-    BRONZE = "#cd7f32"
+    # Текст
+    TEXT = "#CAC9C9"             # text_primary: Основний текст (#CAC9C9)
+    TEXT_PRIMARY = "#CAC9C9"     # Основний текст
+    TEXT_BRIGHT = "#CAC9C9"      # Найсвітліший колір тексту палітри
+    TEXT_MUTED = "#737373"       # text_muted: Приглушений текст (#737373)
+    TEXT_DIM = "#969696"         # Текст додаткових позначок
+
+    # Акцентні кольори
+    ACCENT = "#aa1212"           # Основний акцент
+    ACCENT_ALT = "#969696"       # Другорядний акцент
+    ACCENT_HOVER = "#a62121"     # Наведення на акцент
+    ACCENT_PRESSED = "#5c0a0a"   # Натискання на акцент
+
+    # Іконки
+    ICON = "#969696"             # Іконки інтерфейсу (#969696)
+
+    # Семантичні показники. Восьмизначні зразки з дизайну трактуємо як
+    # #RRGGBBAA: прозорість задаємо окремо для пензлів і заливок.
+    SUCCESS = "#00cd0e"          # green: Позитивні показники (#00cd0e)
+    SUCCESS_RGBA = "rgba(0, 205, 14, 143)"
+    SUCCESS_RGBA_TUPLE = (0, 205, 14, 143)
+    CRITICAL = "#c01414"         # red: Негативні показники / втрати (#c01414)
+    CRITICAL_RGBA = "rgba(192, 20, 20, 255)"  # #c01414ff
+    EVENT_CRITICAL = "#cd4800"   # accent_orange: Попередження / трафік (#cd4800)
+    WARNING = "#e0c00e"          # yellow: Попередження (#e0c00e)
+    JITTER = "#6d0bb7"           # purple: Затримка / jitter (#6d0bb7)
+    RTT = WARNING                 # Затримка RTT
+    JITTER_RGBA = "rgba(109, 11, 183, 181)"
+    JITTER_RGBA_TUPLE = (109, 11, 183, 181)
+    INTERNET = "#6d0bb7"         # purple: Зовнішній інтернет (#6d0bb7)
+    TOPOLOGY_ONLINE = "#17851e"  # Онлайн-вузли в топології
+    TOPOLOGY_HOP = "#CAC9C9"     # Вузли-хопи; іконки зберігають Colors.ICON
+    TOPOLOGY_LINK = BORDER       # Невідомий або WAN-зв'язок
+    TOPOLOGY_EDGE_LABEL = TEXT_MUTED
+    RX = SUCCESS                 # Прийом у дашборді й графіку
+    TX = CRITICAL                # Передача у дашборді й графіку
+    DEVICES = ACCENT_ALT          # Кількість пристроїв у дашборді
+    OFFLINE = "#737373"          # text_muted: Офлайн (#737373)
+    GOLD = "#e0c00e"             # 1-е місце
+    SILVER = "#969696"           # 2-е місце
+    BRONZE = "#cd4800"           # 3-є місце
 
 
 class Fonts:
     BODY = "Montserrat"
     DISPLAY = "MuseoModerno"
     MONOSPACE = "Consolas"
-    EMOJI = "Segoe UI Emoji"
 
 
 ICONS_DIR = Path(__file__).resolve().parents[1] / "assets" / "ico"
@@ -100,42 +124,42 @@ class Icons:
 
 
 class Glyphs:
-    """Text symbols used where a widget only accepts text (for example, plot legends)."""
-    MENU = "☰"
-    SETTINGS = "⚙"
-    CHART_WINDOWS = "🗔"
-    LAYOUT = "▦"
-    FIT = "⊡"
-    ARRANGE = "≡"
-    ONLINE = "🟢"
-    OFFLINE = "🔴"
-    STATUS_UNKNOWN = "⚪"
-    PROGRESS = "⟳"
-    UK_FLAG = "🇺🇦"
-    GB_FLAG = "🇬🇧"
-    TRACEROUTE = "🛤"
-    INFO = "ℹ"
-    REFRESH = "↺"
-    SEARCH = "🔍"
-    DOWNLOAD = "⬇"
-    UPLOAD = "⬆"
-    DASHBOARD = "📊"
-    TOPOLOGY = "🗺"
-    EVENTS = "🔔"
-    RECOMMENDATIONS = "💡"
-    TRAFFIC = "📈"
-    UTILIZATION = "📊"
-    LATENCY = "⏱"
-    LOSS = "📉"
-    JITTER = "〰"
-    DEVICE = "💻"
-    COMPUTER = "🖥"
-    TOP_DEVICES = "🏆"
-    GATEWAY = "🏠"
-    DNS = "🛡"
-    INTERNET = "🌐"
-    WARNING = "⚠"
-    UNKNOWN = "❓"
+    """Текстові заглушки без емодзі для сумісності."""
+    MENU = ""
+    SETTINGS = ""
+    CHART_WINDOWS = ""
+    LAYOUT = ""
+    FIT = ""
+    ARRANGE = ""
+    ONLINE = ""
+    OFFLINE = ""
+    STATUS_UNKNOWN = ""
+    PROGRESS = ""
+    UK_FLAG = ""
+    GB_FLAG = ""
+    TRACEROUTE = ""
+    INFO = ""
+    REFRESH = ""
+    SEARCH = ""
+    DOWNLOAD = ""
+    UPLOAD = ""
+    DASHBOARD = ""
+    TOPOLOGY = ""
+    EVENTS = ""
+    RECOMMENDATIONS = ""
+    TRAFFIC = ""
+    UTILIZATION = ""
+    LATENCY = ""
+    LOSS = ""
+    JITTER = ""
+    DEVICE = ""
+    COMPUTER = ""
+    TOP_DEVICES = ""
+    GATEWAY = ""
+    DNS = ""
+    INTERNET = ""
+    WARNING = ""
+    UNKNOWN = ""
 
 
 NODE_ICONS = {
@@ -151,15 +175,15 @@ NODE_ICONS = {
 }
 
 NODE_GLYPHS = {
-    NodeType.PC: "🖥",
-    NodeType.ROUTER: "📡",
-    NodeType.SWITCH: "🔀",
-    NodeType.PHONE: "📱",
-    NodeType.TV: "📺",
-    NodeType.IOT: "🔌",
-    NodeType.HOP: "●",
-    NodeType.INTERNET: "🌐",
-    NodeType.UNKNOWN: "❓",
+    NodeType.PC: "",
+    NodeType.ROUTER: "",
+    NodeType.SWITCH: "",
+    NodeType.PHONE: "",
+    NodeType.TV: "",
+    NodeType.IOT: "",
+    NodeType.HOP: "",
+    NodeType.INTERNET: "",
+    NodeType.UNKNOWN: "",
 }
 
 
@@ -180,7 +204,7 @@ def qcolor(value: str) -> QColor:
     return QColor(value)
 
 
-def themed_pixmap(path: Path, color: str = Colors.TEXT_BRIGHT) -> QPixmap:
+def themed_pixmap(path: Path, color: str = Colors.ICON) -> QPixmap:
     """Load a monochrome PNG and tint it for the dark interface."""
     source = QPixmap(str(path))
     if source.isNull():
@@ -196,7 +220,7 @@ def themed_pixmap(path: Path, color: str = Colors.TEXT_BRIGHT) -> QPixmap:
     return tinted
 
 
-def themed_icon(path: Path, color: str = Colors.ACCENT) -> QIcon:
+def themed_icon(path: Path, color: str = Colors.ICON) -> QIcon:
     """Create a tinted QIcon from a shared PNG asset."""
     pixmap = themed_pixmap(path, color)
     return QIcon(pixmap) if not pixmap.isNull() else QIcon()

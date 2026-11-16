@@ -61,6 +61,7 @@ _PERIODS = {
 def _icon_label(path, size: int = 16) -> QLabel:
     """Create a compact QLabel containing one shared PNG icon."""
     label = QLabel()
+    label.setStyleSheet("background: transparent; border: none; padding: 0px;")
     pixmap = themed_pixmap(path).scaled(
         size, size,
         Qt.AspectRatioMode.KeepAspectRatio,
@@ -71,24 +72,23 @@ def _icon_label(path, size: int = 16) -> QLabel:
     return label
 
 
-def _chart_panel(icon_path, title: str):
-    """Build a chart group with a PNG icon and a separate text heading."""
-    group = QGroupBox()
+def _chart_panel():
+    """Build a chart container frame for subwindows without duplicate headers."""
+    group = QFrame()
+    group.setStyleSheet("background: transparent; border: none;")
     layout = QVBoxLayout(group)
     layout.setContentsMargins(4, 4, 4, 4)
-    layout.setSpacing(3)
-    header = QHBoxLayout()
-    header.setContentsMargins(4, 2, 4, 0)
-    header.setSpacing(5)
-    header.addWidget(_icon_label(icon_path, 16))
-    title_label = QLabel(title)
-    title_label.setStyleSheet(
-        "color: #c9d1d9; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif;"
-    )
-    header.addWidget(title_label)
-    header.addStretch()
-    layout.addLayout(header)
-    return group, title_label, layout
+    layout.setSpacing(0)
+    return group, layout
+
+
+def _style_metric_plot(plot: pg.PlotWidget) -> None:
+    """Keep the metric axes visible even when the first values are all zero."""
+    plot.setBackground(Colors.PANEL_DARK)
+    for axis_name in ("left", "bottom"):
+        axis = plot.getAxis(axis_name)
+        axis.setPen(QColor(Colors.BORDER_SOFT))
+        axis.setTextPen(QColor(Colors.TEXT_MUTED))
 
 
 class _ChartSubWindow(QMdiSubWindow):
@@ -117,7 +117,7 @@ class _ChartSubWindow(QMdiSubWindow):
 
     def closeEvent(self, event) -> None:
         self.closed.emit(self.chart_key)
-        event.accept()
+        event.ignore()
 
 
 def _bps_str(bps: float, lang: str = "uk") -> str:
@@ -172,7 +172,7 @@ class _KpiCard(QFrame):
     """Сучасна KPI-картка з двосторонніми акцентними смужками (зліва та справа)."""
 
     def __init__(
-        self, title: str, color: str, icon, parent=None
+        self, title: str, color: str, icon=None, parent=None
     ) -> None:
         super().__init__(parent)
         self._color = color
@@ -181,8 +181,8 @@ class _KpiCard(QFrame):
         self.setObjectName("kpiCard")
         self.setStyleSheet(f"""
             QFrame#kpiCard {{
-                background-color: #0f1520;
-                border: 1px solid #2a3340;
+                background-color: {Colors.SURFACE_RAISED};
+                border: 1px solid {Colors.BORDER_SOFT};
                 border-radius: 8px;
                 border-left: 4px solid {color};
                 border-right: 4px solid {color};
@@ -197,10 +197,11 @@ class _KpiCard(QFrame):
         title_row = QHBoxLayout()
         title_row.setContentsMargins(0, 0, 0, 0)
         title_row.setSpacing(5)
-        title_row.addWidget(_icon_label(icon, 14))
+        if icon:
+            title_row.addWidget(_icon_label(icon, 14))
         self._title_lbl = QLabel(title)
         self._title_lbl.setStyleSheet(
-            "color: #7aa3c8; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
+            "color: #737373; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         title_row.addWidget(self._title_lbl)
         title_row.addStretch()
@@ -249,7 +250,7 @@ class _UtilizationBar(QFrame):
         title_row.addWidget(_icon_label(Icons.UTILIZATION, 14))
         self._title_lbl = QLabel("Утилізація")
         self._title_lbl.setStyleSheet(
-            "color: #7aa3c8; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
+            "color: #737373; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         title_row.addWidget(self._title_lbl)
         title_row.addStretch()
@@ -257,7 +258,7 @@ class _UtilizationBar(QFrame):
 
         self._val_lbl = QLabel("— %")
         self._val_lbl.setStyleSheet(
-            "color: #3fb950; font-size: 18px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
+            "color: #00cd0e; font-size: 18px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         lyt.addWidget(self._val_lbl)
 
@@ -267,7 +268,7 @@ class _UtilizationBar(QFrame):
         self._bar.setValue(0)
         self._bar.setTextVisible(False)
         self._bar.setFixedHeight(8)
-        self._bar.setStyleSheet(self._bar_style("#3fb950"))
+        self._bar.setStyleSheet(self._bar_style(Colors.SUCCESS))
         lyt.addWidget(self._bar)
 
     def set_title(self, title: str) -> None:
@@ -289,8 +290,9 @@ class _UtilizationBar(QFrame):
         color = self._level_color(pct)
         self.setStyleSheet(f"""
             QFrame#utilCard {{
-                background-color: #0f1520;
-                border: 1px solid #2a3340;
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                    stop:0 {Colors.SURFACE_RAISED}, stop:1 {Colors.SURFACE_CARD});
+                border: 1px solid {Colors.BORDER_SOFT};
                 border-radius: 8px;
                 border-left: 4px solid {color};
                 border-right: 4px solid {color};
@@ -300,16 +302,16 @@ class _UtilizationBar(QFrame):
     @staticmethod
     def _level_color(pct: float) -> str:
         if pct >= 90:
-            return "#f85149"  # червоний
+            return Colors.CRITICAL
         if pct >= 70:
-            return "#e3b341"  # жовтий
-        return "#3fb950"      # зелений
+            return Colors.WARNING
+        return Colors.SUCCESS
 
     @staticmethod
     def _bar_style(color: str) -> str:
         return f"""
             QProgressBar {{
-                background-color: #1a2233;
+                background-color: {Colors.PANEL_DARK};
                 border: none;
                 border-radius: 4px;
             }}
@@ -339,22 +341,22 @@ class _TrafficChart(QWidget):
         self._plot.setMouseEnabled(x=True, y=True)
         self._plot.addLegend(offset=(10, 10))
 
-        # Напівпрозорі смуги показують часові інтервали з втратою пакетів.
+        # Сірі смуги позначають часові інтервали з втратою пакетів.
         self._loss_bars = pg.BarGraphItem(
             x=[], width=0.8, y0=0, height=[],
-            brush=pg.mkBrush(248, 81, 73, 65),
-            pen=pg.mkPen(color=(248, 81, 73, 150), width=1),
+            brush=pg.mkBrush(Colors.BORDER_SOFT),
+            pen=pg.mkPen(color=Colors.BORDER_SOFT, width=1),
         )
         self._loss_bars.setZValue(-1)
         self._plot.addItem(self._loss_bars)
 
         # Криві
         self._rx_curve = self._plot.plot(
-            pen=pg.mkPen(color=Colors.SUCCESS, width=2),
+            pen=pg.mkPen(color=Colors.SUCCESS_RGBA_TUPLE, width=2),
             name="Прийом (Rx)",
         )
         self._tx_curve = self._plot.plot(
-            pen=pg.mkPen(color=Colors.EVENT_CRITICAL, width=2),
+            pen=pg.mkPen(color=Colors.TX, width=2),
             name="Передача (Tx)",
         )
 
@@ -438,7 +440,7 @@ class _UtilizationChart(QWidget):
         self._util_curve = self._plot.plot(
             pen=pg.mkPen(color=Colors.ACCENT_ALT, width=2),
             fillLevel=0,
-            brush=pg.mkBrush(color=(88, 166, 255, 40)),
+            brush=pg.mkBrush(color=(150, 150, 150, 40)),
         )
 
         layout.addWidget(self._plot)
@@ -463,9 +465,9 @@ class _LatencyChart(QWidget):
 
     # Кольори для різних цілей
     TARGET_COLORS = {
-        "gateway":  Colors.WARNING,
+        "gateway":  Colors.JITTER_RGBA_TUPLE,
         "dns":      Colors.ACCENT_ALT,
-        "external": Colors.INTERNET,
+        "external": Colors.WARNING,
     }
     TARGET_NAMES = {
         "gateway": "Шлюз",
@@ -483,6 +485,7 @@ class _LatencyChart(QWidget):
         pg.setConfigOption("foreground", Colors.TEXT_MUTED)
 
         self._plot = pg.PlotWidget()
+        _style_metric_plot(self._plot)
         self._plot.setLabel("left", "Затримка", units="мс")
         self._plot.setLabel("bottom", "Час", units="с")
         self._plot.showGrid(x=True, y=True, alpha=0.15)
@@ -497,32 +500,34 @@ class _LatencyChart(QWidget):
             name = self.TARGET_NAMES.get(target, target)
             self._curves[target] = self._plot.plot(
                 pen=pg.mkPen(color=color, width=2),
+                symbol="o",
+                symbolSize=4,
+                symbolBrush=color,
                 name=name,
             )
-            self._data[target] = deque([0.0] * _HISTORY, maxlen=_HISTORY)
-            self._time_data[target] = deque(
-                [float(-i) for i in range(_HISTORY - 1, -1, -1)],
-                maxlen=_HISTORY,
-            )
+            self._data[target] = deque(maxlen=_HISTORY)
+            self._time_data[target] = deque(maxlen=_HISTORY)
 
         layout.addWidget(self._plot)
 
         self._t0 = time.time()
 
-    def update_target(self, label: str, rtt_ms: float) -> None:
-        if label not in self._data:
+    def update_target(self, label: str, rtt_ms: Optional[float]) -> None:
+        if label not in self._data or rtt_ms is None:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
         self._data[label].append(rtt_ms)
 
-        t = list(self._time_data[label])
-        for target, curve in self._curves.items():
-            d = list(self._data[target])
-            td = list(self._time_data[target])
-            # Обрізати до однакової довжини
-            min_len = min(len(td), len(d))
-            curve.setData(td[-min_len:], d[-min_len:])
+        self._curves[label].setData(
+            list(self._time_data[label]),
+            list(self._data[label]),
+        )
+        x_max = max(60.0, elapsed)
+        self._plot.setXRange(max(0.0, x_max - 300.0), x_max, padding=0)
+        y_max = max((max(values, default=0.0) for values in self._data.values()), default=0.0)
+        self._plot.setYRange(-2.0, max(20.0, y_max * 1.2), padding=0)
+        self._plot.update()
 
 
 class _JitterChart(QWidget):
@@ -571,8 +576,8 @@ class _JitterChart(QWidget):
 
         self._t0 = time.time()
 
-    def update_target(self, label: str, jitter_ms: float) -> None:
-        if label not in self._data:
+    def update_target(self, label: str, jitter_ms: Optional[float]) -> None:
+        if label not in self._data or jitter_ms is None:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
@@ -588,7 +593,11 @@ class _JitterChart(QWidget):
 class _LossChart(QWidget):
     """Графік втрат пакетів (%) для кількох цілей."""
 
-    TARGET_COLORS = _LatencyChart.TARGET_COLORS
+    TARGET_COLORS = {
+        "gateway": Colors.CRITICAL,
+        "dns": Colors.EVENT_CRITICAL,
+        "external": Colors.ACCENT,
+    }
     TARGET_NAMES = _LatencyChart.TARGET_NAMES
 
     def __init__(self, parent=None) -> None:
@@ -601,10 +610,12 @@ class _LossChart(QWidget):
         pg.setConfigOption("foreground", Colors.TEXT_MUTED)
 
         self._plot = pg.PlotWidget()
+        _style_metric_plot(self._plot)
         self._plot.setLabel("left", "Втрати", units="%")
         self._plot.setLabel("bottom", "Час", units="с")
         self._plot.showGrid(x=True, y=True, alpha=0.15)
-        self._plot.setYRange(0, 100)
+        # Keep zero-loss measurements visible just above the plot baseline.
+        self._plot.setYRange(-5, 100, padding=0)
         self._plot.setMouseEnabled(x=True, y=True)
         self._plot.addLegend(offset=(10, 10))
 
@@ -616,30 +627,33 @@ class _LossChart(QWidget):
             name = self.TARGET_NAMES.get(target, target)
             self._curves[target] = self._plot.plot(
                 pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashLine),
+                symbol="o",
+                symbolSize=4,
+                symbolBrush=color,
                 name=name,
             )
-            self._data[target] = deque([0.0] * _HISTORY, maxlen=_HISTORY)
-            self._time_data[target] = deque(
-                [float(-i) for i in range(_HISTORY - 1, -1, -1)],
-                maxlen=_HISTORY,
-            )
+            self._data[target] = deque(maxlen=_HISTORY)
+            self._time_data[target] = deque(maxlen=_HISTORY)
 
         layout.addWidget(self._plot)
 
         self._t0 = time.time()
 
-    def update_target(self, label: str, loss_pct: float) -> None:
-        if label not in self._data:
+    def update_target(self, label: str, loss_pct: Optional[float]) -> None:
+        if label not in self._data or loss_pct is None:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
         self._data[label].append(loss_pct)
 
-        for target, curve in self._curves.items():
-            d = list(self._data[target])
-            td = list(self._time_data[target])
-            min_len = min(len(td), len(d))
-            curve.setData(td[-min_len:], d[-min_len:])
+        self._curves[label].setData(
+            list(self._time_data[label]),
+            list(self._data[label]),
+        )
+
+        x_max = max(60.0, elapsed)
+        self._plot.setXRange(max(0.0, x_max - 300.0), x_max, padding=0)
+        self._plot.update()
 
 
 class _TopDevicesPanel(QFrame):
@@ -648,12 +662,13 @@ class _TopDevicesPanel(QFrame):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("topDevPanel")
-        self.setStyleSheet("""
-            QFrame#topDevPanel {
-                background-color: #0f1520;
-                border: 1px solid #2a3340;
+        self.setStyleSheet(f"""
+            QFrame#topDevPanel {{
+                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+                    stop:0 {Colors.SURFACE_CARD}, stop:1 {Colors.SURFACE_RAISED});
+                border: 1px solid {Colors.BORDER_SOFT};
                 border-radius: 8px;
-            }
+            }}
         """)
 
         lyt = QVBoxLayout(self)
@@ -666,7 +681,7 @@ class _TopDevicesPanel(QFrame):
         title_row.addWidget(_icon_label(Icons.TOP_DEVICES, 16))
         self._title_lbl = QLabel("Топ пристроїв за трафіком")
         self._title_lbl.setStyleSheet(
-            "color: #58a6ff; font-size: 12px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
+            f"color: {Colors.ACCENT}; font-size: 12px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         title_row.addWidget(self._title_lbl)
         title_row.addStretch()
@@ -683,21 +698,21 @@ class _TopDevicesPanel(QFrame):
         self._table.setShowGrid(False)
         self._table.setStyleSheet("""
             QTableWidget {
-                background-color: #0f1520;
-                alternate-background-color: #141b26;
-                color: #c9d1d9;
+                background-color: #252627;
+                alternate-background-color: #252627;
+                color: #CAC9C9;
                 border: none;
                 font-family: 'Montserrat', sans-serif;
                 font-size: 11px;
                 font-weight: 600;
             }
             QHeaderView::section {
-                background-color: #0f1520;
-                color: #7aa3c8;
+                background-color: #252627;
+                color: #737373;
                 font-weight: 800;
                 font-size: 10px;
                 border: none;
-                border-bottom: 1px solid #2a3340;
+                border-bottom: 1px solid #969696;
                 padding: 4px 2px;
             }
         """)
@@ -808,11 +823,14 @@ class DashboardTab(QWidget):
     - Панель топ-пристроїв за трафіком
     """
 
+    startup_graphs_ready = Signal()
+
     def __init__(self, db: Database, graph: NetworkGraph, parent=None) -> None:
         super().__init__(parent)
         self._db    = db
         self._graph = graph
         self._lang  = "uk"
+        self._startup_graphs_ready = False
 
         # Збереження середніх/максимальних
         self._rx_history: deque = deque(maxlen=_HISTORY)
@@ -855,12 +873,12 @@ class DashboardTab(QWidget):
         kpi_row = QHBoxLayout()
         kpi_row.setSpacing(8)
 
-        self._kpi_rx     = _KpiCard("Прийом",     "#038649", Icons.DOWNLOAD)
-        self._kpi_tx     = _KpiCard("Передача",   "#ff6b1a", Icons.UPLOAD)
-        self._kpi_rtt    = _KpiCard("RTT",        "#e0c10e", Icons.LATENCY)
-        self._kpi_jitter = _KpiCard("Jitter",     "#6d0bb7", Icons.JITTER)
-        self._kpi_loss   = _KpiCard("Втрати",     "#c01414", Icons.LOSS)
-        self._kpi_dev    = _KpiCard("Пристроїв",  "#00bfff", Icons.DEVICE)
+        self._kpi_rx     = _KpiCard("Прийом",     Colors.RX, Icons.DOWNLOAD)
+        self._kpi_tx     = _KpiCard("Передача",   Colors.TX, Icons.UPLOAD)
+        self._kpi_rtt    = _KpiCard("RTT",        Colors.RTT, Icons.LATENCY)
+        self._kpi_jitter = _KpiCard("Jitter",     Colors.JITTER, Icons.JITTER)
+        self._kpi_loss   = _KpiCard("Втрати",     Colors.CRITICAL, Icons.LOSS)
+        self._kpi_dev    = _KpiCard("Пристроїв",  Colors.DEVICES, Icons.DEVICE)
         self._kpi_util   = _UtilizationBar()
 
         for w in (self._kpi_rx, self._kpi_tx, self._kpi_rtt,
@@ -876,7 +894,7 @@ class DashboardTab(QWidget):
         # Джерело трафіку
         controls_row.addWidget(_icon_label(Icons.DASHBOARD, 16))
         self._lbl_source = QLabel("Джерело трафіку:")
-        self._lbl_source.setStyleSheet("color: #8b949e; font-size: 12px; font-family: 'Montserrat', sans-serif; font-weight: 600;")
+        self._lbl_source.setStyleSheet("color: #737373; font-size: 12px; font-family: 'Montserrat', sans-serif; font-weight: 600;")
         controls_row.addWidget(self._lbl_source)
 
         self._source_combo = QComboBox()
@@ -893,7 +911,7 @@ class DashboardTab(QWidget):
         # Часовий період (F-3.4)
         controls_row.addWidget(_icon_label(Icons.LATENCY, 16))
         self._lbl_period = QLabel("Період:")
-        self._lbl_period.setStyleSheet("color: #8b949e; font-size: 12px; font-family: 'Montserrat', sans-serif; font-weight: 600;")
+        self._lbl_period.setStyleSheet("color: #737373; font-size: 12px; font-family: 'Montserrat', sans-serif; font-weight: 600;")
         controls_row.addWidget(self._lbl_period)
 
         self._period_combo = QComboBox()
@@ -916,18 +934,18 @@ class DashboardTab(QWidget):
         self._btn_chart_picker.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self._btn_chart_picker.setStyleSheet("""
             QToolButton {
-                background: #21262d;
-                color: #c9d1d9;
-                border: 1px solid #30363d;
+                background: #252627;
+                color: #CAC9C9;
+                border: 1px solid #969696;
                 border-radius: 6px;
                 padding: 5px 10px;
                 font-family: 'Montserrat', sans-serif;
                 font-weight: 600;
             }
-            QToolButton:hover { background: #2a3340; border-color: #00bfff; }
-            QMenu { background: #161b22; color: #c9d1d9; border: 1px solid #30363d; }
+            QToolButton:hover { background: rgba(138, 15, 15, 51); border-color: #8A0F0F; }
+            QMenu { background: #252627; color: #CAC9C9; border: 1px solid #969696; }
             QMenu::item { padding: 6px 28px 6px 10px; }
-            QMenu::item:selected { background: #1f6feb; }
+            QMenu::item:selected { background: #8A0F0F; }
         """)
         self._chart_menu = QMenu(self._btn_chart_picker)
         self._btn_chart_picker.setMenu(self._chart_menu)
@@ -954,7 +972,7 @@ class DashboardTab(QWidget):
         main_splitter.setHandleWidth(4)
         main_splitter.setStyleSheet("""
             QSplitter::handle {
-                background: #30363d;
+                background: #969696;
                 width: 2px;
             }
         """)
@@ -969,15 +987,15 @@ class DashboardTab(QWidget):
         self._chart_area.setViewMode(QMdiArea.ViewMode.SubWindowView)
         self._chart_area.setBackground(QBrush(QColor(Colors.PANEL_DARK)))
         self._chart_area.setOption(QMdiArea.AreaOption.DontMaximizeSubWindowOnActivation, True)
-        self._chart_area.setStyleSheet("""
-            QMdiArea { background: #0d1117; border: 1px solid #30363d; }
-            QMdiSubWindow { background: #161b22; border: 1px solid #30363d; }
+        self._chart_area.setStyleSheet(f"""
+            QMdiArea {{ background: {Colors.PANEL_DARK}; border: 1px solid {Colors.BORDER}; }}
+            QMdiSubWindow {{ background: {Colors.SURFACE_RAISED}; border: 1px solid {Colors.BORDER}; }}
         """)
         # Напівпрозора зона показує майбутній розмір вікна під час прив'язки.
         self._snap_preview = QWidget(self._chart_area.viewport())
         self._snap_preview.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self._snap_preview.setStyleSheet(
-            "background: rgba(0, 191, 255, 55); border: 2px solid #00bfff;"
+            "background: rgba(138, 15, 15, 55); border: 2px solid #8A0F0F;"
         )
         self._snap_preview.hide()
         self._snap_drag_window = None
@@ -988,37 +1006,27 @@ class DashboardTab(QWidget):
         charts_lyt.addWidget(self._chart_area, stretch=1)
 
         # Графік 1: Трафік
-        self._traffic_group, self._traffic_title, traffic_lyt = _chart_panel(
-            Icons.TRAFFIC, tr("chart_traffic_title", self._lang)
-        )
+        self._traffic_group, traffic_lyt = _chart_panel()
         self._chart_traffic = _TrafficChart()
         traffic_lyt.addWidget(self._chart_traffic)
 
         # Графік 2: Утилізація каналу (F-3.2)
-        self._util_group, self._util_title, util_lyt = _chart_panel(
-            Icons.UTILIZATION, tr("chart_utilization_title", self._lang)
-        )
+        self._util_group, util_lyt = _chart_panel()
         self._chart_utilization = _UtilizationChart()
         util_lyt.addWidget(self._chart_utilization)
 
         # Графік 3: RTT
-        self._latency_group, self._latency_title, latency_lyt = _chart_panel(
-            Icons.LATENCY, tr("chart_latency_title", self._lang)
-        )
+        self._latency_group, latency_lyt = _chart_panel()
         self._chart_latency = _LatencyChart()
         latency_lyt.addWidget(self._chart_latency)
 
         # Графік 4: Jitter (F-3.5)
-        self._jitter_group, self._jitter_title, jitter_lyt = _chart_panel(
-            Icons.JITTER, tr("chart_jitter_title", self._lang)
-        )
+        self._jitter_group, jitter_lyt = _chart_panel()
         self._chart_jitter = _JitterChart()
         jitter_lyt.addWidget(self._chart_jitter)
 
         # Графік 5: Втрати
-        self._loss_group, self._loss_title, loss_lyt = _chart_panel(
-            Icons.LOSS, tr("chart_loss_title", self._lang)
-        )
+        self._loss_group, loss_lyt = _chart_panel()
         self._chart_loss = _LossChart()
         loss_lyt.addWidget(self._chart_loss)
 
@@ -1060,7 +1068,6 @@ class DashboardTab(QWidget):
 
         self._chart_windows = {}
         for key, group in self._chart_groups.items():
-            group.setTitle("")
             window = _ChartSubWindow(key, self._chart_area)
             window._dashboard = self
             window.setWidget(group)
@@ -1093,9 +1100,9 @@ class DashboardTab(QWidget):
     def _combo_style() -> str:
         return """
             QComboBox {
-                background: #21262d;
-                color: #c9d1d9;
-                border: 1px solid #30363d;
+                background: #252627;
+                color: #CAC9C9;
+                border: 1px solid #969696;
                 border-radius: 6px;
                 padding: 4px 10px;
                 font-family: 'Montserrat', sans-serif;
@@ -1103,10 +1110,10 @@ class DashboardTab(QWidget):
             }
             QComboBox::drop-down { border: none; }
             QComboBox QAbstractItemView {
-                background: #161b22;
-                color: #c9d1d9;
-                selection-background-color: #1f6feb;
-                border: 1px solid #30363d;
+                background: #252627;
+                color: #CAC9C9;
+                selection-background-color: #8A0F0F;
+                border: 1px solid #969696;
                 font-family: 'Montserrat', sans-serif;
             }
         """
@@ -1134,11 +1141,6 @@ class DashboardTab(QWidget):
         for action in self._layout_actions.values():
             action.setText(tr(f"layout_{action.data()}", lang))
         self._top_devices.retranslate_ui(lang)
-        self._traffic_title.setText(tr("chart_traffic_title", lang))
-        self._util_title.setText(tr("chart_utilization_title", lang))
-        self._latency_title.setText(tr("chart_latency_title", lang))
-        self._jitter_title.setText(tr("chart_jitter_title", lang))
-        self._loss_title.setText(tr("chart_loss_title", lang))
 
         # Перемикач джерела
         curr_src_idx = self._source_combo.currentIndex()
@@ -1324,16 +1326,24 @@ class DashboardTab(QWidget):
         selected = {key for key, action in self._chart_actions.items() if action.isChecked()}
         self._visible_chart_keys = selected
         window = self._chart_windows[chart_key]
+        # The chart frame can have been hidden when this window was initialized.
+        # Showing only the QMdiSubWindow leaves a blank window unless its content is shown too.
         if visible:
+            self._chart_groups[chart_key].setVisible(True)
             window.showNormal()
             self._chart_area.setActiveSubWindow(window)
         else:
-            window.hide()
-            self._snapped_windows.pop(window, None)
+            self._finish_chart_hide(chart_key)
         self._settings.set(
             "dashboard_visible_charts",
             [key for key in self._chart_keys if key in selected],
         )
+
+    def _finish_chart_hide(self, chart_key: str) -> None:
+        window = self._chart_windows[chart_key]
+        self._chart_groups[chart_key].setVisible(False)
+        window.hide()
+        self._snapped_windows.pop(window, None)
 
     def _chart_window_title(self, chart_key: str) -> str:
         title_key = {
@@ -1424,7 +1434,13 @@ class DashboardTab(QWidget):
             layout_key = self._settings.get("dashboard_chart_layout", "auto")
             if layout_key not in {"auto", "two_columns", "three_columns", "grid", "three_focus", "focus", "cascade"}:
                 layout_key = "auto"
-            QTimer.singleShot(0, lambda key=layout_key: self._apply_chart_layout(key))
+            QTimer.singleShot(0, lambda key=layout_key: self._finish_initial_chart_setup(key))
+
+    def _finish_initial_chart_setup(self, layout_key: str) -> None:
+        self._apply_chart_layout(layout_key)
+        if not self._startup_graphs_ready:
+            self._startup_graphs_ready = True
+            self.startup_graphs_ready.emit()
 
     def close_chart_windows(self) -> None:
         """Hide chart subwindows before the main app exits."""
@@ -1490,9 +1506,9 @@ class DashboardTab(QWidget):
             self._chart_traffic.mark_packet_loss(metric.ts)
 
         # Оновити графіки (передаємо 0 якщо значення відсутнє)
-        self._chart_latency.update_target(label, rtt if rtt is not None else 0.0)
-        self._chart_jitter.update_target(label, jitter if jitter is not None else 0.0)
-        self._chart_loss.update_target(label, loss if loss is not None else 0.0)
+        self._chart_latency.update_target(label, rtt)
+        self._chart_jitter.update_target(label, jitter)
+        self._chart_loss.update_target(label, loss)
 
         # Зберегти історію
         if label not in self._rtt_history:
