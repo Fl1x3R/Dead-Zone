@@ -30,10 +30,11 @@ from netops.core.models import (
 
 if getattr(sys, "frozen", False):
     exe_dir = Path(sys.executable).parent
-    if (exe_dir / "config" / "settings.json").exists():
-        _PROJECT_ROOT = exe_dir
-    elif (exe_dir.parent / "config" / "settings.json").exists():
+    # Спершу батьківська папка: exe збирається в <проєкт>\dist, а config лежить у проєкті
+    if (exe_dir.parent / "config" / "settings.json").exists():
         _PROJECT_ROOT = exe_dir.parent
+    elif (exe_dir / "config" / "settings.json").exists():
+        _PROJECT_ROOT = exe_dir
     elif (Path.cwd() / "config" / "settings.json").exists():
         _PROJECT_ROOT = Path.cwd()
     else:
@@ -51,6 +52,7 @@ _DEFAULT_DB_PATH = _PROJECT_ROOT / "data" / "netops.db"
 
 _DDL = """
 PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS nodes (
@@ -141,6 +143,11 @@ class Database:
     # Lifecycle
     # ------------------------------------------------------------------
 
+    @property
+    def path(self) -> Path:
+        """Абсолютний шлях до файлу БД (спільний для інших модулів, напр. кешу traceroute)."""
+        return self._path
+
     def open(self) -> None:
         """Відкрити з'єднання та ініціалізувати схему."""
         self._path.parent.mkdir(parents=True, exist_ok=True)
@@ -152,6 +159,7 @@ class Database:
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(_DDL)
         self._conn.commit()
+        self.cleanup_old_data()   # політика зберігання: метрики 7 діб, події 30 діб (NF-3)
 
     def close(self) -> None:
         """Закрити з'єднання."""
@@ -281,9 +289,6 @@ class Database:
         rows = self._conn.execute("SELECT * FROM links").fetchall()
         return [_row_to_link(r) for r in rows]
 
-    def delete_link(self, link_id: str) -> None:
-        with self._cursor() as cur:
-            cur.execute("DELETE FROM links WHERE id = ?", (link_id,))
 
     # ------------------------------------------------------------------
     # Metrics

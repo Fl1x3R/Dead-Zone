@@ -20,7 +20,7 @@ from netops.gui.topology import TopologyTab
 from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
 from netops.gui.main_window import MainWindow
-from netops.gui.i18n import tr
+from netops.i18n import current_language, set_language
 
 
 @pytest.fixture(scope="session")
@@ -79,10 +79,12 @@ class TestGuiTabs:
         assert tab._source_combo is not None
 
         # Перевірка ретрансляції дашборду
-        tab.retranslate_ui("en")
+        set_language("en")
+        tab.retranslate_ui()
         assert "Download" in tab._kpi_rx._title_lbl.text()
         assert "Upload" in tab._kpi_tx._title_lbl.text()
-        tab.retranslate_ui("uk")
+        set_language("uk")
+        tab.retranslate_ui()
         assert "Прийом" in tab._kpi_rx._title_lbl.text()
 
     def test_topology_tab_init_and_toolbar(self, qapp, graph):
@@ -121,26 +123,32 @@ class TestGuiTabs:
         ]
         graph.build_topology_from_hops(hops, gateway_ip="192.168.1.1")
         tab.on_hops_found(hops)
-        assert "10.0.0.1" in tab._scene._node_items
-        assert "8.8.8.8" in tab._scene._node_items
+        # Хопи беремо з графа (id "hop:<ip>"), без дубліката з сирим IP
+        assert "hop:10.0.0.1" in tab._scene._node_items
+        assert "10.0.0.1" not in tab._scene._node_items
+        assert "hop:8.8.8.8" in tab._scene._node_items or "internet" in tab._scene._node_items
         assert len(tab._scene._edge_items) >= 2, "Хопи повинні бути з'єднані ланцюжком"
 
     def test_events_tab_init_and_i18n(self, qapp, db):
         tab = EventsTab(db)
         assert tab is not None
         assert tab._table is not None
-        tab.retranslate_ui("en")
+        set_language("en")
+        tab.retranslate_ui()
         assert tab._btn_clear.text().strip() == "Clear Log"
-        tab.retranslate_ui("uk")
+        set_language("uk")
+        tab.retranslate_ui()
         assert tab._btn_clear.text().strip() == "Очистити журнал"
 
     def test_recommendations_tab_init_and_i18n(self, qapp, graph):
         tab = RecommendationsTab(graph)
         assert tab is not None
         assert tab._engine is not None
-        tab.retranslate_ui("en")
+        set_language("en")
+        tab.retranslate_ui()
         assert tab._btn_analyze.text().strip() == "Analyze Network"
-        tab.retranslate_ui("uk")
+        set_language("uk")
+        tab.retranslate_ui()
         assert tab._btn_analyze.text().strip() == "Аналізувати мережу"
 
     def test_main_window_header_and_language_toggle(self, qapp):
@@ -158,7 +166,7 @@ class TestGuiTabs:
 
         # Тест перемикання на англійську
         win.set_language("en")
-        assert win._current_lang == "en"
+        assert current_language() == "en"
         assert win._tabs.tabText(0).strip() == "Dashboard"
         assert win._tabs.tabText(1).strip() == "Topology"
         assert win._tabs.tabText(2).strip() == "Events"
@@ -167,7 +175,7 @@ class TestGuiTabs:
 
         # Тест перемикання назад на українську
         win.set_language("uk")
-        assert win._current_lang == "uk"
+        assert current_language() == "uk"
         assert win._tabs.tabText(0).strip() == "Дашборд"
         assert win._tabs.tabText(1).strip() == "Топологія"
         assert win._tabs.tabText(2).strip() == "Події"

@@ -1,0 +1,1051 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Dead Zone\n"
+"Language: uk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid " (+{n} new)"
+msgstr " (+{n} нових)"
+
+msgid " ({n} offline)"
+msgstr " ({n} офлайн)"
+
+msgid " Clear Log"
+msgstr " Очистити журнал"
+
+msgid " Dashboard"
+msgstr " Дашборд"
+
+msgid " Event Log"
+msgstr " Журнал подій"
+
+msgid " Events"
+msgstr " Події"
+
+msgid " Initializing"
+msgstr " Ініціалізація"
+
+msgid " Probe Router"
+msgstr " Зондувати роутер"
+
+msgid " Recommendations"
+msgstr " Рекомендації"
+
+msgid " Settings"
+msgstr " Налаштування"
+
+msgid " Topology"
+msgstr " Топологія"
+
+msgid "1 day"
+msgstr "1 доба"
+
+msgid "1 hour"
+msgstr "1 година"
+
+msgid "1 minute"
+msgstr "1 хвилина"
+
+msgid "15 minutes"
+msgstr "15 хвилин"
+
+msgid "2 top + 1 bottom centered"
+msgstr "2 зверху + 1 знизу по центру"
+
+msgid "2×2 — four windows"
+msgstr "2×2 — чотири вікна"
+
+msgid "3 columns"
+msgstr "3 колонки"
+
+msgid "A second link {src} → {dst} of the same capacity would raise internet bandwidth from {before} to {after}."
+msgstr "Другий канал {src} → {dst} такої ж ємності підніме пропускну здатність до інтернету з {before} до {after}."
+
+msgid "AI recommendations"
+msgstr "AI-рекомендації"
+
+msgid "After N samples:"
+msgstr "Після N вимірів:"
+
+msgid "Alerts and links"
+msgstr "Сповіщення та канали"
+
+msgid "All time"
+msgstr "Увесь час"
+
+msgid "Analyze Network"
+msgstr "Аналізувати мережу"
+
+msgid "Arrange open chart windows"
+msgstr "Розкласти відкриті вікна графіків"
+
+msgid "Auto"
+msgstr "Авто"
+
+msgid "Auto (recommended)"
+msgstr "Авто (рекомендовано)"
+
+msgid "Auto arrange"
+msgstr "Автоматично"
+
+msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
+msgstr "«Авто» саме підбирає частку пакетів, щоб схема лишалась плавною. Вимкніть, щоб задати частку вручну."
+
+msgid "Automatic network analyzer and optimizer"
+msgstr "Автоматичний аналізатор та оптимізатор мережі"
+
+msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
+msgstr "Автоматично підбирати частку пакетів, щоб схема йшла з частотою 45 кадрів/с"
+
+msgid "Background dots"
+msgstr "Фонові точки"
+
+msgid "Bottom half"
+msgstr "Нижня половина"
+
+msgid "Bottom-left quarter"
+msgstr "Нижній лівий кут"
+
+msgid "Bottom-right quarter"
+msgstr "Нижній правий кут"
+
+msgid "Building the route to the internet…"
+msgstr "Побудова маршруту до інтернету…"
+
+msgid "CLOSE"
+msgstr "ЗАКРИТИ"
+
+msgid "CRITICAL"
+msgstr "КРИТИЧНО"
+
+msgid "CSV files"
+msgstr "CSV-файли"
+
+msgid "CSV folder"
+msgstr "Папка для CSV"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Cancelled"
+msgstr "Скасовано"
+
+msgid "Capacity of the additional link {src} → {dst}, Mbps:"
+msgstr "Ємність додаткового каналу {src} → {dst}, Мбіт/с:"
+
+msgid "Capacity, Mbps"
+msgstr "Ємність, Мбіт/с"
+
+msgid "Cascade"
+msgstr "Каскадом"
+
+msgid "Channel Utilization"
+msgstr "Утилізація каналу"
+
+msgid "Chart Windows"
+msgstr "Вікна графіків"
+
+msgid "Choose a chart to fill the remaining area"
+msgstr "Виберіть графік для заповнення вільної області"
+
+msgid "Choose the interface language"
+msgstr "Оберіть мову інтерфейсу"
+
+msgid "Choose the report format."
+msgstr "Оберіть формат звіту."
+
+msgid "Circular"
+msgstr "Кругове"
+
+msgid "Click on any node\nto view details."
+msgstr "Натисніть на вузол\nдля перегляду деталей."
+
+msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
+msgstr "Натисніть «Аналізувати мережу» для запуску автоматичної перевірки топології. Система виявить точки відмови, вузькі місця та нестабільні вузли."
+
+msgid "Collecting network traffic data…"
+msgstr "Збір даних про мережевий трафік…"
+
+msgid "Collectors running"
+msgstr "Колектори запущені"
+
+msgid "Coming soon — Dead Zone Optimizer download"
+msgstr "Незабаром — завантаження Dead Zone Optimizer"
+
+msgid "Components installed, you can start the dashboard"
+msgstr "Компоненти встановлено, можна запускати панель"
+
+msgid "Concentric (shells)"
+msgstr "Концентричне (шари)"
+
+msgid "Connecting to the server…"
+msgstr "Підключення до сервера…"
+
+msgid "Consider SD-WAN or a VPN with split tunneling"
+msgstr "Розгляньте SD-WAN або VPN зі split tunneling"
+
+msgid "Continue"
+msgstr "Продовжити"
+
+msgid "Could not write the file: {exc}"
+msgstr "Не вдалося записати файл: {exc}"
+
+msgid "Critical"
+msgstr "Критично"
+
+msgid "Critical, %:"
+msgstr "Критично, %:"
+
+msgid "Current load: {load}; utilization {util_before} → {util_after}."
+msgstr "Поточне навантаження: {load}; завантаження {util_before} → {util_after}."
+
+msgid "Custom..."
+msgstr "Довільний..."
+
+msgid "DEAD ZONE TOOLS"
+msgstr "ІНСТРУМЕНТИ DEAD ZONE"
+
+msgid "Database is unavailable."
+msgstr "База даних недоступна."
+
+msgid "Dead Zone — network report"
+msgstr "Dead Zone — звіт про мережу"
+
+msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
+msgstr "Глибокий аналіз топології, виявлення вузьких місць, точок відмови, автоматичне налаштування QoS та персональні рекомендації на основі реальних даних вашої мережі."
+
+msgid "Description"
+msgstr "Опис події"
+
+msgid "Device is back online: {name}"
+msgstr "Пристрій знову в мережі: {name}"
+
+msgid "Device not responding: {name}"
+msgstr "Пристрій не відповідає: {name}"
+
+msgid "Devices"
+msgstr "Пристроїв"
+
+msgid "Devices offline"
+msgstr "Пристроїв офлайн"
+
+msgid "Devices online"
+msgstr "Пристроїв онлайн"
+
+msgid "Devices:"
+msgstr "Пристроїв:"
+
+msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
+msgstr "Пристроїв: {dev}  |  Хопів: {hops}  |  Всього: {total}"
+
+msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
+msgstr "Точки, що течуть по каналах від джерела до цілі (стиль amCharts).\nНе відображають реальні пакети: це оформлення потоку."
+
+msgid "Double NAT / CGNAT on the path to the internet"
+msgstr "Подвійний NAT / CGNAT за шляхом до інтернету"
+
+msgid "Down"
+msgstr "Недоступний"
+
+msgid "Download"
+msgstr "Прийом"
+
+msgid "Download\nOptimizer"
+msgstr "Завантажити\nOptimizer"
+
+msgid "Download (Rx)"
+msgstr "Прийом (Rx)"
+
+msgid "Downloading components… {done:.1f} MB"
+msgstr "Завантаження компонентів… {done:.1f} МБ"
+
+msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
+msgstr "Завантаження компонентів… {percent}% · {done:.1f} / {total:.1f} МБ"
+
+msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
+msgstr "Увімкніть HTTP/3 (QUIC) на серверах — він краще переносить втрати пакетів порівняно з TCP. Активуйте BBR (Bottleneck Bandwidth and RTT) як алгоритм контролю перевантажень замість CUBIC для підвищення пропускної здатності на довгих або втратних каналах."
+
+msgid "Enable QoS / Traffic Shaping"
+msgstr "Увімкніть QoS / Traffic Shaping"
+
+msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
+msgstr "Увімкніть SPI Firewall на роутері. Деактивуйте UPnP, якщо він не потрібен. Змініть стандартні облікові дані адміністратора. Регулярно оновлюйте прошивку. Увімкніть Network Address Translation (NAT) і при можливості — IDS/IPS (Intrusion Detection/Prevention System)."
+
+msgid "End:"
+msgstr "Кінець:"
+
+msgid "Error: {message}"
+msgstr "Помилка: {message}"
+
+msgid "Ethernet"
+msgstr "Ethernet"
+
+msgid "Events (last {n})"
+msgstr "Події (останні {n})"
+
+msgid "Export"
+msgstr "Експорт"
+
+msgid "Export report"
+msgstr "Експорт звіту"
+
+msgid "File is corrupted: hash mismatch"
+msgstr "Файл пошкоджено: хеш не збігається"
+
+msgid "Finishing installation…"
+msgstr "Завершення встановлення…"
+
+msgid "Fit View"
+msgstr "Вписати"
+
+msgid "Focus + side windows"
+msgstr "Основне вікно + бічні"
+
+msgid "Force-directed (Kamada-Kawai)"
+msgstr "Силове (Kamada-Kawai)"
+
+msgid "Found {n} devices on the LAN"
+msgstr "Знайдено {n} пристроїв у LAN"
+
+msgid "Free"
+msgstr "Безкоштовно"
+
+msgid "From"
+msgstr "Звідки"
+
+msgid "Full area"
+msgstr "Увесь простір"
+
+msgid "Full chart workspace"
+msgstr "Увесь простір графіків"
+
+msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
+msgstr "ЗАГАЛЬНІ РЕКОМЕНДАЦІЇ (BEST PRACTICES)"
+
+msgid "Gateway"
+msgstr "Шлюз"
+
+msgid "Gateway / Router"
+msgstr "Шлюз / Роутер"
+
+msgid "Gateway not found"
+msgstr "Шлюз не знайдено"
+
+msgid "Gateway:"
+msgstr "Шлюз:"
+
+msgid "Gbps"
+msgstr "Гбіт/с"
+
+msgid "Generated: {ts}"
+msgstr "Сформовано: {ts}"
+
+msgid "HTML report"
+msgstr "HTML-звіт"
+
+msgid "Hop"
+msgstr "Хоп"
+
+msgid "Hop #"
+msgstr "Хоп №"
+
+msgid "Hop {n}: no response"
+msgstr "Хоп {n}: немає відповіді"
+
+msgid "Hostname"
+msgstr "Hostname"
+
+msgid "INFO"
+msgstr "ІНФО"
+
+msgid "IP"
+msgstr "IP"
+
+msgid "ISP router (double NAT)"
+msgstr "Роутер провайдера (подвійний NAT)"
+
+msgid "ISP router / CGNAT"
+msgstr "Роутер провайдера / CGNAT"
+
+msgid "Installation complete"
+msgstr "Встановлення завершено"
+
+msgid "Interface language"
+msgstr "Мова інтерфейсу"
+
+msgid "Interface:"
+msgstr "Інтерфейс:"
+
+msgid "Internet"
+msgstr "Інтернет"
+
+msgid "Internet bandwidth is limited to {value} (bottleneck: {edges}). The total outgoing traffic of the network cannot exceed this value."
+msgstr "Пропускна здатність до інтернету обмежена на рівні {value} (вузьке місце: {edges}). Увесь вихідний трафік мережі не може перевищити це значення."
+
+msgid "Internet bandwidth is unknown: set the WAN capacity in settings."
+msgstr "Пропускна здатність до інтернету не визначена: вкажіть ємність WAN у налаштуваннях."
+
+msgid "Internet bandwidth: {before} → {after}."
+msgstr "Пропускна здатність до інтернету: {before} → {after}."
+
+msgid "IoT"
+msgstr "IoT"
+
+msgid "Jitter"
+msgstr "Jitter"
+
+msgid "Kbps"
+msgstr "Кбіт/с"
+
+msgid "LAUNCH"
+msgstr "ЗАПУСТИТИ"
+
+msgid "Last Active"
+msgstr "Остання акт"
+
+msgid "Last active"
+msgstr "Остання активність"
+
+msgid "Latency"
+msgstr "Затримка"
+
+msgid "Latency (RTT)"
+msgstr "Затримка (RTT)"
+
+msgid "Layout"
+msgstr "Макет"
+
+msgid "Layout name:"
+msgstr "Назва розміщення:"
+
+msgid "Left half"
+msgstr "Ліва половина"
+
+msgid "Level"
+msgstr "Рівень"
+
+msgid "Link critical"
+msgstr "Канал: критично"
+
+msgid "Link down"
+msgstr "Канал недоступний"
+
+msgid "Link normal"
+msgstr "Канал: норма"
+
+msgid "Link up"
+msgstr "Канал працює"
+
+msgid "Link warning"
+msgstr "Канал: попередження"
+
+msgid "Link {id}: CRITICAL utilization {util}% > {thr}%"
+msgstr "Канал {id}: КРИТИЧНО завантаження {util}% > {thr}%"
+
+msgid "Link {id}: load back to normal ({util}%)"
+msgstr "Канал {id}: навантаження нормалізувалось ({util}%)"
+
+msgid "Link {id}: no connectivity"
+msgstr "Канал {id}: відсутній зв'язок"
+
+msgid "Link {id}: utilization {util}% > {thr}%"
+msgstr "Канал {id}: завантаження {util}% > {thr}%"
+
+msgid "Link {src} → {dst}: capacity {before} → {after}."
+msgstr "Канал {src} → {dst}: ємність {before} → {after}."
+
+msgid "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same capacity would lower utilization to about {after}. Option: move some devices to a wired connection or another Wi-Fi band."
+msgstr "Канал {src} → {dst}: завантаження {util}% з {cap}. Якщо додати другий канал такої ж ємності, завантаження знизиться приблизно до {after}. Варіант: перенести частину пристроїв на дротове підключення або інший діапазон Wi-Fi."
+
+msgid "Links"
+msgstr "Канали"
+
+msgid "Linux / Android / Apple (TTL≤64)"
+msgstr "Linux / Android / Apple (TTL≤64)"
+
+msgid "Loading complete"
+msgstr "Завантаження завершено"
+
+msgid "Local PC"
+msgstr "Локальний ПК"
+
+msgid "Loss"
+msgstr "Втрати"
+
+msgid "MAC"
+msgstr "MAC"
+
+msgid "Mbps"
+msgstr "Мбіт/с"
+
+msgid "Measure link capacity (test download once an hour)"
+msgstr "Вимірювати ємність каналу (тестове завантаження раз на годину)"
+
+msgid "Measured link capacity: {mbps} Mbps"
+msgstr "Виміряна ємність каналу: {mbps} Мбіт/с"
+
+msgid "Measuring RTT, jitter and packet loss…"
+msgstr "Вимірювання RTT, jitter і втрат пакетів…"
+
+msgid "Method not found"
+msgstr "Метод не знайдено"
+
+msgid "Method:"
+msgstr "Метод:"
+
+msgid "Method: {method}"
+msgstr "Метод: {method}"
+
+msgid "Minimize RTT between client and server"
+msgstr "Мінімізуйте RTT між клієнтом і сервером"
+
+msgid "Monitor and analyze metrics regularly"
+msgstr "Регулярно моніторте та аналізуйте метрики"
+
+msgid "Name"
+msgstr "Ім'я"
+
+msgid "Network Optimization Recommendations"
+msgstr "Рекомендації щодо оптимізації мережі"
+
+msgid "Network Topology"
+msgstr "Топологія мережі"
+
+msgid "Network equipment (TTL>128)"
+msgstr "Мережеве обладнання (TTL>128)"
+
+msgid "New device detected: {name} ({vendor})"
+msgstr "Виявлено новий пристрій: {name} ({vendor})"
+
+msgid "New node"
+msgstr "Новий вузол"
+
+msgid "No known path from the gateway to the internet: check the connection to the router and the provider."
+msgstr "Немає відомого шляху від шлюзу до інтернету: перевірте з'єднання з роутером і провайдером."
+
+msgid "No links with known capacity."
+msgstr "Немає каналів з відомою ємністю."
+
+msgid "No problems found."
+msgstr "Проблем не виявлено."
+
+msgid "No problems found. The network is operating normally."
+msgstr "Проблем не виявлено. Мережа працює в нормальному режимі."
+
+msgid "Node Details"
+msgstr "Деталі вузла"
+
+msgid "Node layout"
+msgstr "Варіант розміщення вузлів"
+
+msgid "Node offline"
+msgstr "Вузол офлайн"
+
+msgid "Node online"
+msgstr "Вузол онлайн"
+
+msgid "Node {name} appeared on the network"
+msgstr "Вузол {name} з'явився в мережі"
+
+msgid "Node {name} carries the largest share of transit traffic between network devices. It is overloaded first, so it is better to offload it."
+msgstr "Вузол {name} несе найбільшу частку транзитного трафіку між пристроями мережі. Він перевантажується першим, тому краще розвантажити його."
+
+msgid "Node {name} is unreachable"
+msgstr "Вузол {name} недоступний"
+
+msgid "Node {name}: state unknown"
+msgstr "Вузол {name}: стан невідомий"
+
+msgid "Nodes"
+msgstr "Вузли"
+
+msgid "OK"
+msgstr "Норма"
+
+msgid "OS (guess)"
+msgstr "ОС (оцінка)"
+
+msgid "Object"
+msgstr "Об'єкт"
+
+msgid "Offline"
+msgstr "Офлайн"
+
+msgid "Online"
+msgstr "Онлайн"
+
+msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
+msgstr "Читаються лише заголовки пакетів цього ПК (адреси, протокол, розмір), вміст не читається.\nПотрібні scapy і драйвер Npcap; може знадобитися запуск від імені адміністратора."
+
+msgid "Open navigation menu"
+msgstr "Відкрити меню навігації"
+
+msgid "Open or close chart windows"
+msgstr "Відкрийте або закрийте вікна графіків"
+
+msgid "Optimize Wi-Fi settings"
+msgstr "Оптимізуйте налаштування Wi-Fi"
+
+msgid "Other languages…"
+msgstr "Інші мови…"
+
+msgid "Overloaded links (> {thr} %)"
+msgstr "Перевантажених каналів (> {thr} %)"
+
+msgid "PC"
+msgstr "ПК"
+
+msgid "Packet Loss"
+msgstr "Втрати"
+
+msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
+msgstr "Анімація пакетів по схемі.\nЗаповнена крапка - справжній пакет, порожнє коло - оцінка потоку за лічильниками.\nКольори: ARP жовтий, ICMP синій, DNS фіолетовий, TCP/HTTPS зелений, UDP помаранчевий."
+
+msgid "Packet capture active"
+msgstr "Захоплення пакетів активне"
+
+msgid "Packet capture available"
+msgstr "Захоплення пакетів доступне"
+
+msgid "Packet capture disabled"
+msgstr "Захоплення пакетів вимкнено"
+
+msgid "Packet capture stopped: administrator rights or Npcap without restriction are required ({error})"
+msgstr "Захоплення пакетів зупинено: потрібні права адміністратора або Npcap без обмеження ({error})"
+
+msgid "Packet capture unavailable: Npcap is not installed (https://npcap.com)"
+msgstr "Захоплення пакетів недоступне: не встановлено Npcap (https://npcap.com)"
+
+msgid "Packet capture unavailable: scapy is not installed (pip install scapy)"
+msgstr "Захоплення пакетів недоступне: не встановлено scapy (pip install scapy)"
+
+msgid "Packet traffic on the topology"
+msgstr "Трафік пакетів на топології"
+
+msgid "Packets"
+msgstr "Пакети"
+
+msgid "Packets shown on the topology:"
+msgstr "Пакетів на топології:"
+
+msgid "Period:"
+msgstr "Період:"
+
+msgid "Phone"
+msgstr "Телефон"
+
+msgid "Ping:"
+msgstr "Пінг:"
+
+msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
+msgstr "Розташовуйте серверні ресурси якомога ближче до користувачів. Використовуйте CDN (Content Delivery Network) для статичних активів. Кожні 10 мс RTT знижують TCP-throughput на ~1–2% через обмеження вікна закладення."
+
+msgid "Polling intervals (seconds)"
+msgstr "Інтервали опитування (секунди)"
+
+msgid "Preparing charts and network services…"
+msgstr "Підготовка графіків і мережевих служб…"
+
+msgid "Preparing the network dashboard"
+msgstr "Підготовка мережевої панелі"
+
+msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
+msgstr "Пріоритезуйте критичний трафік (VoIP, відеоконференції) над масовими завантаженнями. Використовуйте DSCP-маркування та WMM на точках доступу Wi-Fi. Cisco рекомендує 5 черг: EF (голос), AF41 (відео), AF21 (бізнес-дані), BE (звичайний), CS1 (фоновий)."
+
+msgid "Private address"
+msgstr "Приватна адреса"
+
+msgid "Probe now"
+msgstr "Зондувати зараз"
+
+msgid "Probing the router…"
+msgstr "Зондування роутера…"
+
+msgid "Probing…"
+msgstr "Зондування…"
+
+msgid "QoS Wizard"
+msgstr "QoS Wizard"
+
+msgid "RETRY"
+msgstr "ПОВТОРИТИ"
+
+msgid "RTT"
+msgstr "RTT"
+
+msgid "Real packet capture on this PC for the animation (requires Npcap)"
+msgstr "Справжнє захоплення пакетів цього ПК для анімації (потрібен Npcap)"
+
+msgid "Real-time"
+msgstr "Реальний час"
+
+msgid "Receive, bps"
+msgstr "Прийом, біт/с"
+
+msgid "Recommendations"
+msgstr "Рекомендації"
+
+msgid "Refresh"
+msgstr "Оновити"
+
+msgid "Report saved:\n{path}"
+msgstr "Звіт збережено:\n{path}"
+
+msgid "Reset"
+msgstr "Скинути"
+
+msgid "Reset settings"
+msgstr "Скидання налаштувань"
+
+msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
+msgstr "Повернути всі налаштування до початкових? Меню вибору мови знову з’явиться при наступному запуску."
+
+msgid "Restore the default settings. The language menu appears again at the next start."
+msgstr "Повернути початкові налаштування. Меню вибору мови знову з’явиться при наступному запуску."
+
+msgid "Right half"
+msgstr "Права половина"
+
+msgid "Router"
+msgstr "Роутер"
+
+msgid "Router (SNMP): {n} clients with ports"
+msgstr "Роутер (SNMP): {n} клієнтів із портами"
+
+msgid "Router IP:"
+msgstr "IP роутера:"
+
+msgid "Router SNMP community:"
+msgstr "SNMP community роутера:"
+
+msgid "Router WAN"
+msgstr "WAN роутера"
+
+msgid "Router collector active"
+msgstr "Колектор роутера запущений"
+
+msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
+msgstr "SD-WAN дозволяє динамічно маршрутизувати трафік по найкращому каналу. Split tunneling у VPN зменшує латентність для локального трафіку. Для гомереж: налаштуйте DNS-over-HTTPS (DoH) або DNS-over-TLS (DoT) замість незашифрованого DNS для конфіденційності та захисту від спуфінгу."
+
+msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
+msgstr "SNMP: роутер не відповів (перевірте community і чи увімкнено SNMP)"
+
+msgid "SYSTEM SETTINGS"
+msgstr "НАЛАШТУВАННЯ СИСТЕМИ"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Save layout"
+msgstr "Зберегти розміщення"
+
+msgid "Save report"
+msgstr "Зберегти звіт"
+
+msgid "Saved:\n{files}"
+msgstr "Збережено:\n{files}"
+
+msgid "Saved: {name}"
+msgstr "Збережене: {name}"
+
+msgid "Scanning network…"
+msgstr "Сканування мережі…"
+
+msgid "Scanning the local network and building the topology…"
+msgstr "Сканування локальної мережі та побудова топології…"
+
+msgid "Scanning topology…"
+msgstr "Сканування топології…"
+
+msgid "Secure the network perimeter"
+msgstr "Захистіть периметр мережі"
+
+msgid "Select Time Period"
+msgstr "Вибір періоду"
+
+msgid "Settings"
+msgstr "Налаштування"
+
+msgid "Settings saved"
+msgstr "Налаштування збережено"
+
+msgid "Settings were reset. The language menu will appear at the next start."
+msgstr "Налаштування скинуто. Меню вибору мови з’явиться при наступному запуску."
+
+msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
+msgstr "Частка пакетів в анімації топології. Зменшіть значення, коли мережа завантажена і схема гальмує."
+
+msgid "Share of packets shown on the diagram (100% - all packets)"
+msgstr "Частка пакетів, що показуються на схемі (100 % - усі пакети)"
+
+msgid "Show"
+msgstr "Показ"
+
+msgid "Side by side, 2 columns"
+msgstr "Поруч, 2 колонки"
+
+msgid "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. A backup link or a separate router would help this segment."
+msgid_plural "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. A backup link or a separate router would help this segment."
+msgstr[0] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузол. Для цієї ділянки корисний резервний канал або окремий роутер."
+msgstr[1] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузли. Для цієї ділянки корисний резервний канал або окремий роутер."
+msgstr[2] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузлів. Для цієї ділянки корисний резервний канал або окремий роутер."
+
+msgid "Source: {source}"
+msgstr "Джерело: {source}"
+
+msgid "Speed"
+msgstr "Швидкість"
+
+msgid "Speed test"
+msgstr "Вимір швидкості"
+
+msgid "Speed test unavailable: {error}"
+msgstr "Speedtest недоступний: {error}"
+
+msgid "Speed test: empty response"
+msgstr "Speedtest: порожня відповідь"
+
+msgid "Spring"
+msgstr "Пружинне (Spring)"
+
+msgid "Start:"
+msgstr "Початок:"
+
+msgid "Starting and arranging charts…"
+msgstr "Запуск і компонування графіків…"
+
+msgid "State"
+msgstr "Стан"
+
+msgid "Summary"
+msgstr "Зведення"
+
+msgid "Switch"
+msgstr "Комутатор"
+
+msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
+msgstr "Переключіться на діапазон 5 ГГц або 6 ГГц (Wi-Fi 6E) для меншого перевантаження каналів. Встановіть ширину каналу 80 МГц (або 160 МГц для Wi-Fi 6). Увімкніть MU-MIMO та BSS Coloring. Розмістіть точку доступу у центрі приміщення на висоті 2–3 м без перешкод."
+
+msgid "System"
+msgstr "Система"
+
+msgid "TV"
+msgstr "Телевізор"
+
+msgid "Target"
+msgstr "Ціль"
+
+msgid "The critical threshold must be higher than the warning one."
+msgstr "Критичний поріг має бути більшим за попередній."
+
+msgid "Thresholds"
+msgstr "Пороги"
+
+msgid "Tiered"
+msgstr "Ярусне"
+
+msgid "Time"
+msgstr "Час"
+
+msgid "To"
+msgstr "Куди"
+
+msgid "Top half"
+msgstr "Верхня половина"
+
+msgid "Top-left quarter"
+msgstr "Верхній лівий кут"
+
+msgid "Top-right quarter"
+msgstr "Верхній правий кут"
+
+msgid "Traceroute: {paths} targets, {hops} nodes"
+msgstr "Traceroute: {paths} цілей, {hops} вузлів"
+
+msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
+msgstr "Відстежуйте: RTT < 50 мс (локал), < 150 мс (міжнародний), Jitter < 10 мс (VoIP), Packet Loss < 0.1% (критично). Використовуйте SNMP v3 або gNMI для збору метрик з мережевого обладнання. Налаштуйте алерти при перевищенні порогів — рання реакція зменшує downtime."
+
+msgid "Traffic Source:"
+msgstr "Джерело трафіку:"
+
+msgid "Traffic Speed"
+msgstr "Швидкість трафіку"
+
+msgid "Traffic analysis"
+msgstr "Аналіз трафіку"
+
+msgid "Traffic:"
+msgstr "Трафік:"
+
+msgid "Transmit, bps"
+msgstr "Передача, біт/с"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Unknown"
+msgstr "Невідомо"
+
+msgid "Unknown vendor"
+msgstr "Невідомий виробник"
+
+msgid "Updating topology…"
+msgstr "Оновлення топології…"
+
+msgid "Upload"
+msgstr "Передача"
+
+msgid "Upload (Tx)"
+msgstr "Передача (Tx)"
+
+msgid "Uptime:"
+msgstr "Аптайм:"
+
+msgid "Use modern transport protocols"
+msgstr "Використовуйте сучасні протоколи транспортного рівня"
+
+msgid "Utilization"
+msgstr "Утилізація"
+
+msgid "Utilization, %"
+msgstr "Завантаження, %"
+
+msgid "Vendor"
+msgstr "Виробник"
+
+msgid "Virtual"
+msgstr "Віртуальний"
+
+msgid "WAN"
+msgstr "WAN"
+
+msgid "WAN capacity, Mbps (0 = measure):"
+msgstr "Ємність WAN, Мбіт/с (0 = виміряти):"
+
+msgid "WARNING"
+msgstr "ПОПЕРЕДЖЕННЯ"
+
+msgid "Warning"
+msgstr "Попередження"
+
+msgid "Warning, %:"
+msgstr "Попередження, %:"
+
+msgid "What if"
+msgstr "Що, якби"
+
+msgid "What if…"
+msgstr "Що, якби…"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Windows (TTL>64)"
+msgstr "Windows (TTL>64)"
+
+msgid "You can change it later in the settings"
+msgstr "Мову можна змінити пізніше в налаштуваннях"
+
+msgid "Your network analysis"
+msgstr "Аналіз вашої мережі"
+
+msgid "avg {avg}"
+msgstr "сер. {avg}"
+
+msgid "avg {avg} · max {max}"
+msgstr "сер. {avg} · макс. {max}"
+
+msgid "bps"
+msgstr "біт/с"
+
+msgid "id"
+msgstr "id"
+
+msgid "inferred"
+msgstr "припущено"
+
+msgid "ms"
+msgstr "мс"
+
+msgid "no"
+msgstr "ні"
+
+msgid "not detected"
+msgstr "не визначено"
+
+msgid "packets/s: {n}"
+msgstr "пакетів/с: {n}"
+
+msgid "pysnmp is not installed"
+msgstr "pysnmp не встановлено"
+
+msgid "router"
+msgstr "роутер"
+
+msgid "router: {port}"
+msgstr "роутер: {port}"
+
+msgid "s"
+msgstr "с"
+
+msgid "unknown"
+msgstr "невідомо"
+
+msgid "yes"
+msgstr "так"
+
+msgid "{language} will be added in a future version"
+msgstr "{language} буде додано в наступній версії"
+
+msgid "×  Reset settings"
+msgstr "×  Скинути налаштування"
+
+msgid "⟳ Probing…"
+msgstr "⟳ Зондування…"
+
+msgctxt "button"
+msgid "Layout"
+msgstr "Розмістити"
+
+msgctxt "chart title"
+msgid "Jitter"
+msgstr "Джитер (Jitter)"
+
+msgctxt "chart title"
+msgid "Packet Loss"
+msgstr "Втрати пакетів"
+
+msgctxt "dialog title"
+msgid "Save layout"
+msgstr "Збереження розміщення"
+
+msgctxt "report column"
+msgid "Description"
+msgstr "Опис"
+
+msgctxt "report column"
+msgid "Utilization"
+msgstr "Завантаження"
+
+msgctxt "short unit"
+msgid "Gbit"
+msgstr "Гбіт"
+
+msgctxt "short unit"
+msgid "Kbit"
+msgstr "Кбіт"
+
+msgctxt "short unit"
+msgid "Mbit"
+msgstr "Мбіт"
+
+msgctxt "short unit"
+msgid "b"
+msgstr "б"
+
+msgctxt "summary count"
+msgid "Links"
+msgstr "Каналів"

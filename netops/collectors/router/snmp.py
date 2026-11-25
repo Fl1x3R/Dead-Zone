@@ -23,6 +23,7 @@ from PySide6.QtCore import Signal
 
 from netops.collectors.base import BaseCollector
 from netops.core.models import Metric
+from netops.i18n import _
 
 logger = logging.getLogger(__name__)
 
@@ -86,10 +87,10 @@ class SnmpCollector(BaseCollector):
         try:
             from pysnmp.hlapi.v3arch.asyncio import (
                 CommunityData, ContextData, ObjectIdentity, ObjectType,
-                SnmpEngine, UdpTransportTarget, getCmd, nextCmd,
+                SnmpEngine, UdpTransportTarget, get_cmd,
             )
         except ImportError:
-            self.error_occurred.emit("pysnmp не встановлено")
+            self.error_occurred.emit(_("pysnmp is not installed"))
             return
 
         engine = SnmpEngine()
@@ -114,12 +115,12 @@ class SnmpCollector(BaseCollector):
         oid_in  = f"{_OID_IF_HC_IN}.{idx}"  if self._use_hc else f"{_OID_IF_IN_OCTETS}.{idx}"
         oid_out = f"{_OID_IF_HC_OUT}.{idx}" if self._use_hc else f"{_OID_IF_OUT_OCTETS}.{idx}"
 
-        err_ind, err_stat, _, var_binds = await getCmd(
+        err_ind, err_stat, _err_index, var_binds = await get_cmd(
             engine, community_data, target, ctx,
             ObjectType(ObjectIdentity(oid_in)),
             ObjectType(ObjectIdentity(oid_out)),
         )
-        engine.closeDispatcher()
+        engine.close_dispatcher()
 
         if err_ind or err_stat:
             if self._use_hc:
@@ -170,13 +171,12 @@ class SnmpCollector(BaseCollector):
         """
         try:
             from pysnmp.hlapi.v3arch.asyncio import (
-                ObjectIdentity, ObjectType, nextCmd,
+                ObjectIdentity, ObjectType, walk_cmd,
             )
             WAN_KEYWORDS = ("wan", "ppp", "pppoe", "eth0", "internet")
-            async for err_ind, err_stat, _, var_binds in nextCmd(
+            async for err_ind, err_stat, _, var_binds in walk_cmd(
                 engine, community_data, target, ctx,
                 ObjectType(ObjectIdentity(_OID_IF_DESCR)),
-                lexicographicMode=False,
             ):
                 if err_ind or err_stat:
                     break

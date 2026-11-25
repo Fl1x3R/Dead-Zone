@@ -1,30 +1,134 @@
 """
 analysis/recommendations.py
-============================
-Генератор рекомендацій (F-5.6 — F-5.8). Заглушка. Тиждень 6.
+===========================
+Рекомендації на основі аналізу графа (F-5.2 - F-5.8): перевантажені канали, вузьке місце
+до інтернету (min-cut), точки відмови, транзитні вузли та оцінка ефекту від додаткового каналу.
+
+Тексти беруться з каталогу перекладів (netops/i18n.py): рекомендації формуються мовою інтерфейсу.
 """
 from __future__ import annotations
 
-from typing import List
-from netops.analysis.graph import NetworkGraph
+from typing import List, Optional
+
+import networkx as nx
+
+from netops.analysis.graph import NetworkGraph, _INTERNET_NODE_ID
+from netops.i18n import _, ngettext
+
+
+def _mbps(bps: Optional[float]) -> str:
+    if bps is None:
+        return _("unknown")
+    return "{:.0f} {}".format(bps / 1e6, _("Mbps"))
+
+
+def _pct(value: Optional[float]) -> str:
+    return "—" if value is None else f"{value:.0f}%"
 
 
 class RecommendationEngine:
-    """Формує рекомендації на основі аналізу графа мережі."""
+    """Формує рекомендації з поясненням причини та очікуваним ефектом."""
 
-    def __init__(self, graph: NetworkGraph) -> None:
+    def __init__(self, graph: NetworkGraph, warn_pct: float = 70.0, crit_pct: float = 90.0) -> None:
         self.graph = graph
+        self.warn_pct = warn_pct
+        self.crit_pct = crit_pct
+
+    def _label(self, node_id: str) -> str:
+        node = self.graph.get_node(node_id)
+        if node is None:
+            return node_id
+        return node.hostname or node.ip or node_id
 
     def get_recommendations(self) -> List[str]:
-        """
-        Повернути список рекомендацій (рядків) для поточного стану мережі.
-        TODO: тиждень 6.
-        """
-        # Placeholder: перевантажені канали
-        recs = []
-        for u, v, util in self.graph.overloaded_links(70.0):
-            recs.append(
-                f"Канал {u}→{v}: завантаження {util:.1f}%. "
-                f"Розгляньте додавання резервного каналу або балансування навантаження."
-            )
+        """Список рекомендацій (рядків) для поточного стану мережі активною мовою."""
+        recs: List[str] = []
+
+        # 1. Перевантажені канали + оцінка ефекту від паралельного каналу тієї ж ємності (F-5.7)
+        for u, v, util in self.graph.overloaded_links(self.warn_pct):
+            link = self.graph.find_link(u, v)
+            cap = link.capacity_bps if link else None
+            if not cap:
+                continue
+            eff = self.graph.what_if_add_parallel(u, v, cap)
+            recs.append(_(
+                "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same "
+                "capacity would lower utilization to about {after}. "
+                "Option: move some devices to a wired connection or another Wi-Fi band."
+            ).format(src=self._label(u), dst=self._label(v), util=f"{util:.0f}", cap=_mbps(cap),
+                     after=_pct(eff["util_after_pct"])))
+
+        # 2. Вузьке місце до інтернету (max-flow / min-cut, F-5.4)
+        value, cut = self.graph.min_cut_to_internet()
+        if value is not None:
+            if value == 0:
+                recs.append(_(
+                    "No known path from the gateway to the internet: check the connection to the router "
+                    "and the provider."
+                ))
+            else:
+                edges = ", ".join(f"{self._label(u)} → {self._label(v)}" for u, v in cut[:3])
+                recs.append(_(
+                    "Internet bandwidth is limited to {value} (bottleneck: {edges}). "
+                    "The total outgoing traffic of the network cannot exceed this value."
+                ).format(value=_mbps(value), edges=edges))
+                if cut:
+                    u, v = cut[0]
+                    link = self.graph.find_link(u, v)
+                    if link and link.capacity_bps:
+                        eff = self.graph.what_if_add_parallel(u, v, link.capacity_bps)
+                        if eff["flow_after_bps"] is not None:
+                            recs.append(_(
+                                "A second link {src} → {dst} of the same capacity would raise internet "
+                                "bandwidth from {before} to {after}."
+                            ).format(src=self._label(u), dst=self._label(v), before=_mbps(value),
+                                     after=_mbps(eff["flow_after_bps"])))
+
+        # 3. Точки відмови: вузол, відмова якого відриває від шлюзу інші пристрої (F-5.3)
+        G = self.graph.graph.to_undirected()
+        gw = self.graph.gateway_id
+        if gw is None or gw not in G:
+            gw = None
+        for node_id in (self.graph.articulation_points() if gw else []):
+            if node_id in (gw, _INTERNET_NODE_ID) or node_id.startswith(("hop:", "timeout:")):
+                continue
+            H = G.copy()
+            H.remove_node(node_id)
+            lost = G.number_of_nodes() - 1 - len(nx.node_connected_component(H, gw))
+            if lost > 0:
+                recs.append(ngettext(
+                    "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. "
+                    "A backup link or a separate router would help this segment.",
+                    "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. "
+                    "A backup link or a separate router would help this segment.",
+                    lost,
+                ).format(name=self._label(node_id), lost=lost))
+
+        # 4. Транзитні вузли, через які проходить найбільша частка трафіку (F-5.4)
+        for node_id in self.graph.bottlenecks(top_n=2):
+            if node_id in (gw, _INTERNET_NODE_ID):
+                continue
+            recs.append(_(
+                "Node {name} carries the largest share of transit traffic between network devices. "
+                "It is overloaded first, so it is better to offload it."
+            ).format(name=self._label(node_id)))
+
         return recs
+
+    def what_if_text(self, src_id: str, dst_id: str, extra_bps: float) -> str:
+        """Текст результату режиму «що, якби» для додаткового каналу (F-2.6, T-8)."""
+        eff = self.graph.what_if_add_parallel(src_id, dst_id, extra_bps)
+        lines = [
+            _("Link {src} → {dst}: capacity {before} → {after}.").format(
+                src=self._label(src_id), dst=self._label(dst_id),
+                before=_mbps(eff["cap_before_bps"] or None), after=_mbps(eff["cap_after_bps"])),
+            _("Current load: {load}; utilization {util_before} → {util_after}.").format(
+                load=_mbps(eff["load_bps"]), util_before=_pct(eff["util_before_pct"]),
+                util_after=_pct(eff["util_after_pct"])),
+        ]
+        if eff["flow_before_bps"] is None:
+            lines.append(_("Internet bandwidth is unknown: set the WAN capacity in settings."))
+        else:
+            lines.append(_("Internet bandwidth: {before} → {after}.").format(
+                before=_mbps(eff["flow_before_bps"]), after=_mbps(eff["flow_after_bps"])))
+        return "\n".join(lines)

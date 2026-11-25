@@ -1,68 +1,183 @@
 """
 analysis/graph.py
 =================
-Побудова та аналіз графа мережі на базі networkx (F-5.1 — F-5.8).
-Версія 0.3: повноцінна побудова топології з виявлених пристроїв LAN та хопів.
+Побудова та аналіз графа мережі на базі networkx (F-5.1 - F-5.8).
+Версія 0.4: вузли за MAC, гістерезис offline, дерево traceroute.
+Збереження - через core.database.Database (data/netops.db), окремого сховища немає.
+
+Ідентифікатори вузлів:
+    LAN-пристрій  - MAC ("AA:BB:CC:DD:EE:FF"); зміна IP не створює дубль
+    хоп WAN       - "hop:<ip>"; хоп без відповіді - "hop:?<prev_id>:<N>"
+    інтернет      - "internet"
+    заглушка      - "ip:<ip>" (шлюз, відомий лише за IP, поки не знайдено його MAC)
 """
 
 from __future__ import annotations
 
+import ipaddress
 import logging
+import re
 import time
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import networkx as nx
 
-from netops.core.models import Link, LinkState, LinkType, Node, NodeState, NodeType
+from netops.core.database import Database
+from netops.core.models import (
+    INTERNET_NAME, ISP_ROUTER_CGNAT, ISP_ROUTER_DOUBLE_NAT, VENDOR_UNKNOWN,
+    Link, LinkState, LinkType, Node, NodeState, NodeType,
+)
 
 logger = logging.getLogger(__name__)
 
 _INTERNET_NODE_ID = "internet"
+OFFLINE_AFTER_MISSES = 3                       # скільки невдалих сканів поспіль до Offline
+_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
 
+
+
+
+def _clone(node: Node, **changes: Any) -> Node:
+    """Копія Node зі зміненими полями."""
+    data = dict(
+        id=node.id, node_type=node.node_type, ip=node.ip, mac=node.mac,
+        vendor=node.vendor, hostname=node.hostname, state=node.state,
+        last_seen=node.last_seen, is_virtual=node.is_virtual, extra=node.extra,
+    )
+    data.update(changes)
+    return Node(**data)
+
+
+def _label(node: Node) -> str:
+    return node.hostname or node.ip or node.id
+
+
+class ClientSource:
+    """
+    Джерело зв'язків клієнтів LAN. Реалізації майбутнього: API роутера, SNMP, LLDP.
+    """
+
+    def get_links(self, devices: List[Node], gateway_id: Optional[str]) -> List[Link]:
+        """Повернути зв'язки (id має починатися з "lan:")."""
+        raise NotImplementedError
+
+
+class StarClientSource(ClientSource):
+    """Припущення: усі клієнти підключені до шлюзу (зірка). Ребра позначені inferred."""
+
+    def get_links(self, devices: List[Node], gateway_id: Optional[str]) -> List[Link]:
+        if not gateway_id:
+            return []
+        links: List[Link] = []
+        for dev in devices:
+            if dev.id == gateway_id:
+                continue
+            iface = ((dev.extra or {}).get("iface") or "").lower()
+            if any(k in iface for k in ("wi-fi", "wifi", "wlan", "wireless")):
+                medium = "wifi"
+            elif "ethernet" in iface:
+                medium = "eth"
+            else:
+                medium = "unknown"
+            links.append(Link(
+                id=f"lan:{gateway_id}->{dev.id}",
+                src_id=gateway_id,
+                dst_id=dev.id,
+                link_type=LinkType.UNKNOWN,
+                state=LinkState.UNKNOWN,
+                extra={"inferred": True, "reason": "star_assumption", "medium": medium,
+                       "rtt_ms": None, "loss_pct": None},
+            ))
+        return links
+
+
+# ---------------------------------------------------------------------------
+# NetworkGraph
+# ---------------------------------------------------------------------------
 
 class NetworkGraph:
     """
     Граф мережі на базі networkx.DiGraph.
 
-    Вузли: Node.id → attrs (node_type, ip, mac, state …)
-    Ребра: Link.id → attrs (capacity_bps, current_rx_bps, current_tx_bps, state …)
+    Вузли: Node.id -> attrs (node_type, ip, mac, state, asn, country ...)
+    Ребра: Link.id -> attrs (link_type, medium, rtt_ms, loss_pct, capacity_bps, state ...)
     """
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        db: Optional[Database] = None,
+        client_source: Optional[ClientSource] = None,
+    ) -> None:
         self._g: nx.DiGraph = nx.DiGraph()
-        self._links: Dict[str, Link] = {}       # link_id → Link
-        self._nodes: Dict[str, Node] = {}       # node_id → Node
-        self._gateway_id: Optional[str] = None  # IP шлюзу
-        # Час першого виявлення кожного вузла (для детекції нових)
-        self._first_seen: Dict[str, float] = {}
+        self._links: Dict[str, Link] = {}
+        self._nodes: Dict[str, Node] = {}
+        self._gateway_id: Optional[str] = None   # id вузла шлюзу (MAC або "ip:<ip>")
+        self._gateway_ip: Optional[str] = None
+        self._ip_index: Dict[str, str] = {}      # ip -> id LAN-вузла
+        self._misses: Dict[str, int] = {}        # id -> кількість невдалих сканів поспіль
+        self._hop_ids: Set[str] = set()          # вузли, створені traceroute
+        self._double_nat = False
+        self._db: Optional[Database] = db        # лише читання при відновленні
+        self._client_source: ClientSource = client_source or StarClientSource()
+        self._fdb_confirmed: Set[str] = set()    # MAC клієнтів з підтвердженим зв'язком від роутера
+
+    # ------------------------------------------------------------------
+    # Відновлення
+    # ------------------------------------------------------------------
+
+    def restore_from_db(self) -> int:
+        """Завантажити відомі пристрої з БД як Offline (зберігає first_seen і типи)."""
+        if self._db is None:
+            return 0
+        count = 0
+        for row in self._db.get_all_nodes():
+            # Старі записи з IP-ідентифікаторами не відновлюються: вузли тепер за MAC
+            if not (_MAC_RE.match(row.id) or row.id.startswith("ip:")):
+                continue
+            if row.node_type in (NodeType.HOP, NodeType.INTERNET) or row.id in self._nodes:
+                continue
+            node = _clone(row, state=NodeState.OFFLINE, extra={**(row.extra or {}), "restored": True},
+                          mac=None if row.id.startswith("ip:") else row.id)
+            self.update_node(node)
+            if node.ip:
+                self._ip_index.setdefault(node.ip, node.id)
+            self._misses[node.id] = OFFLINE_AFTER_MISSES
+            count += 1
+        if count:
+            logger.info("NetworkGraph: відновлено %d пристроїв з БД", count)
+        return count
 
     # ------------------------------------------------------------------
     # Побудова
     # ------------------------------------------------------------------
 
-    def set_gateway(self, gateway_ip: str) -> None:
-        """Оголосити шлюз і гарантувати його присутність у графі."""
-        self._gateway_id = gateway_ip
-        if gateway_ip and gateway_ip not in self._nodes:
-            gw_node = Node(
-                id=gateway_ip,
-                node_type=NodeType.ROUTER,
-                ip=gateway_ip,
-                state=NodeState.ONLINE,
-                last_seen=time.time(),
-            )
-            self.update_node(gw_node)
-        # Гарантуємо наявність інтернет-вузла
+    def _ensure_internet(self) -> None:
         if _INTERNET_NODE_ID not in self._nodes:
-            inet_node = Node(
+            self.update_node(Node(
                 id=_INTERNET_NODE_ID,
                 node_type=NodeType.INTERNET,
                 ip=None,
-                hostname="Інтернет",
+                hostname=INTERNET_NAME,
                 state=NodeState.ONLINE,
                 last_seen=time.time(),
-            )
-            self.update_node(inet_node)
+            ))
+
+    def set_gateway(self, gateway_ip: str) -> None:
+        """Оголосити шлюз за IP. Якщо вузла ще немає - створюється заглушка "ip:<ip>"."""
+        if not gateway_ip:
+            return
+        self._gateway_ip = gateway_ip
+        gw_id = self._ip_index.get(gateway_ip)
+        if gw_id is None:
+            gw_id = f"ip:{gateway_ip}"
+            self.update_node(Node(
+                id=gw_id, node_type=NodeType.ROUTER, ip=gateway_ip,
+                state=NodeState.ONLINE, last_seen=time.time(),
+            ))
+            self._ip_index[gateway_ip] = gw_id
+        self._gateway_id = gw_id
+        self._ensure_internet()
 
     def update_node(self, node: Node) -> bool:
         """
@@ -73,8 +188,7 @@ class NetworkGraph:
         """
         is_new = node.id not in self._nodes
         self._nodes[node.id] = node
-        if is_new:
-            self._first_seen[node.id] = time.time()
+        ex = node.extra or {}
         self._g.add_node(node.id, **{
             "node_type":  node.node_type.value,
             "ip":         node.ip,
@@ -84,38 +198,36 @@ class NetworkGraph:
             "state":      node.state.value,
             "is_virtual": node.is_virtual,
             "last_seen":  node.last_seen,
+            "asn":        ex.get("asn"),
+            "country":    ex.get("country"),
+            "is_self":    bool(ex.get("is_self")),
+            "isp_router": bool(ex.get("isp_router")),
+            "timed_out":  bool(ex.get("timed_out")),
         })
         return is_new
 
     def update_link(self, link: Link) -> None:
         """Додати або оновити канал (ребро)."""
+        ex = link.extra or {}
         self._links[link.id] = link
         self._g.add_edge(link.src_id, link.dst_id, **{
             "link_id":      link.id,
             "link_type":    link.link_type.value,
+            "medium":       ex.get("medium"),
+            "rtt_ms":       ex.get("rtt_ms"),
+            "loss_pct":     ex.get("loss_pct"),
             "capacity_bps": link.capacity_bps or 0,
             "rx_bps":       link.current_rx_bps,
             "tx_bps":       link.current_tx_bps,
             "state":        link.state.value,
             "is_virtual":   link.is_virtual,
+            "inferred":     bool(ex.get("inferred")),
         })
 
     def mark_node_offline(self, node_id: str) -> None:
         """Позначити вузол як офлайн."""
         if node_id in self._nodes:
-            node = self._nodes[node_id]
-            self._nodes[node_id] = Node(
-                id=node.id,
-                node_type=node.node_type,
-                ip=node.ip,
-                mac=node.mac,
-                vendor=node.vendor,
-                hostname=node.hostname,
-                state=NodeState.OFFLINE,
-                last_seen=node.last_seen,
-                is_virtual=node.is_virtual,
-                extra=node.extra,
-            )
+            self._nodes[node_id] = _clone(self._nodes[node_id], state=NodeState.OFFLINE)
             if node_id in self._g:
                 self._g.nodes[node_id]["state"] = NodeState.OFFLINE.value
 
@@ -123,6 +235,11 @@ class NetworkGraph:
         if node_id in self._g:
             self._g.remove_node(node_id)
         self._nodes.pop(node_id, None)
+        self._misses.pop(node_id, None)
+        self._hop_ids.discard(node_id)
+        self._ip_index = {ip: nid for ip, nid in self._ip_index.items() if nid != node_id}
+        if node_id == self._gateway_id:
+            self._gateway_id = None
         self._links = {k: v for k, v in self._links.items()
                        if v.src_id != node_id and v.dst_id != node_id}
 
@@ -133,118 +250,285 @@ class NetworkGraph:
                        if not (v.src_id == src_id and v.dst_id == dst_id)}
 
     # ------------------------------------------------------------------
-    # Побудова топології після сканування LAN (тиждень 3)
+    # Топологія LAN (вузли за MAC)
     # ------------------------------------------------------------------
+
+    @staticmethod
+    def _is_lan_node(node: Node) -> bool:
+        return (not node.id.startswith("hop:")
+                and node.node_type not in (NodeType.HOP, NodeType.INTERNET)
+                and not node.is_virtual)
+
+    def _merge_lan_node(self, old: Optional[Node], new: Node) -> Node:
+        """Нове сканування не стирає раніше відоме ім'я/виробника/тип."""
+        if old is None:
+            return new
+        return _clone(
+            new,
+            hostname=new.hostname or old.hostname,
+            vendor=new.vendor if new.vendor not in (None, "", VENDOR_UNKNOWN) else (old.vendor or new.vendor),
+            node_type=new.node_type if new.node_type != NodeType.UNKNOWN else old.node_type,
+        )
+
+    def _release_ip(self, dev: Node) -> None:
+        """Прибрати з індексу IP, який перейшов до іншого вузла (DHCP / заглушка шлюзу)."""
+        holder = self._ip_index.get(dev.ip) if dev.ip else None
+        if holder and holder != dev.id:
+            del self._ip_index[dev.ip]
+            if holder.startswith("ip:"):
+                self.remove_node(holder)
 
     def build_topology_from_lan(
         self,
         devices: List[Node],
         gateway_ip: Optional[str] = None,
+        count_misses: bool = True,
     ) -> Tuple[List[str], List[str]]:
         """
-        Побудувати / оновити топологію на основі виявлених LAN-пристроїв.
+        Побудувати / оновити топологію за виявленими LAN-пристроями.
 
-        Алгоритм:
-          1. Визначити шлюз (gateway_ip або перший пристрій типу ROUTER).
-          2. Додати всі виявлені пристрої у граф.
-          3. Побудувати ребра: шлюз → кожен пристрій.
-          4. Виявити нові вузли та вузли, що зникли.
+        Args:
+            devices:      вузли з id == MAC (LanScanCollector).
+            gateway_ip:   IP шлюзу; якщо None - береться вузол з extra["is_gateway"].
+            count_misses: False для проміжних (devices_partial) результатів: вони
+                          додають/оновлюють вузли, але не рахуються як скан.
+
+        Offline ставиться лише після OFFLINE_AFTER_MISSES невдалих сканів поспіль.
 
         Returns:
-            (new_ids, offline_ids) — id нових та зниклих пристроїв.
+            (new_ids, offline_ids) - id нових та щойно переведених в Offline пристроїв.
         """
-        gw_ip = gateway_ip or self._gateway_id
+        new_ids: List[str] = []
+        offline_ids: List[str] = []
+        seen: Set[str] = set()
+        flagged_gw: Optional[str] = None
+
+        for dev in devices:
+            seen.add(dev.id)
+            if (dev.extra or {}).get("is_gateway") and dev.ip:
+                flagged_gw = dev.ip
+            self._release_ip(dev)
+            old = self._nodes.get(dev.id)
+            merged = self._merge_lan_node(old, dev)
+
+            # Шлюз не є «новим пристроєм» (інакше на першому скані з'являється зайва подія)
+            is_gw = bool((dev.extra or {}).get("is_gateway")) or (
+                dev.ip is not None and dev.ip == (gateway_ip or self._gateway_ip))
+            if old is None:
+                if not is_gw:
+                    new_ids.append(dev.id)
+            elif old.ip and merged.ip and old.ip != merged.ip:
+                if self._ip_index.get(old.ip) == dev.id:
+                    del self._ip_index[old.ip]
+
+            self.update_node(merged)
+            if merged.ip:
+                self._ip_index[merged.ip] = merged.id
+            self._misses[dev.id] = 0
+
+        gw_ip = gateway_ip or flagged_gw or self._gateway_ip
+        if gw_ip:
+            gw_id = self._ip_index.get(gw_ip)
+            if gw_id is None:
+                self.set_gateway(gw_ip)
+            else:
+                self._gateway_ip, self._gateway_id = gw_ip, gw_id
+                self._ensure_internet()
+
+        if count_misses:
+            for node_id, node in list(self._nodes.items()):
+                if node_id in seen or not self._is_lan_node(node):
+                    continue
+                if node.state != NodeState.ONLINE:
+                    continue
+                self._misses[node_id] = self._misses.get(node_id, 0) + 1
+                if self._misses[node_id] >= OFFLINE_AFTER_MISSES:
+                    self.mark_node_offline(node_id)
+                    offline_ids.append(node_id)
+
+        self._rebuild_client_links()
+        return new_ids, offline_ids
+
+    def apply_router_clients(self, clients: List[Dict[str, Any]], source: str = "snmp") -> None:
+        """
+        Підтверджені зв'язки з роутера / свіча (SNMP FDB): клієнт -> порт роутера.
+
+        Пристрої, які роутер бачить, але ARP-скан не знайшов, додаються як вузли.
+        Для клієнтів з підтвердженим портом «зірка» (припущення) не малюється,
+        а з'являється канал inferred=False з позначкою порту та типу медіа.
+        """
+        gw = self._gateway_id
+        if not gw:
+            return
+        now = time.time()
+        confirmed: Dict[str, Dict[str, Any]] = {}
+        for c in clients:
+            mac = str(c.get("mac") or "").upper()
+            if not mac or mac == gw:
+                continue
+            confirmed[mac] = c
+            port_name = c.get("port_name", "") or ""
+            medium = c.get("medium", "unknown") or "unknown"
+            if mac in self._nodes:
+                old = self._nodes[mac]
+                ex = dict(old.extra or {})
+                ex.update({"router_port": port_name, "router_medium": medium})
+                self.update_node(_clone(old, ip=old.ip or (c.get("ip") or None), extra=ex))
+            else:
+                self.update_node(Node(
+                    id=mac, node_type=NodeType.UNKNOWN, ip=(c.get("ip") or None), mac=mac,
+                    state=NodeState.ONLINE, last_seen=now,
+                    extra={"router_port": port_name, "router_medium": medium, "source": "router"},
+                ))
+            wifi = medium == "wifi"
+            self.update_link(Link(
+                id=f"fdb:{gw}->{mac}", src_id=gw, dst_id=mac,
+                link_type=LinkType.WIFI if wifi else (LinkType.ETHERNET if medium == "wired" else LinkType.UNKNOWN),
+                state=LinkState.OK,
+                extra={"inferred": False, "reason": f"{source}_fdb",
+                       "medium": "wifi" if wifi else ("eth" if medium == "wired" else "unknown"),
+                       "port": port_name, "rtt_ms": None, "loss_pct": None},
+            ))
+
+        # Клієнт зник з таблиці роутера - прибираємо підтверджений канал
+        for link_id, link in list(self._links.items()):
+            if link_id.startswith("fdb:") and link.dst_id not in confirmed:
+                self.remove_link(link.src_id, link.dst_id)
+        self._fdb_confirmed = set(confirmed)
+        self._rebuild_client_links()
+
+    def _rebuild_client_links(self) -> None:
+        """Перебудувати ребра клієнтів ("lan:...") через ClientSource."""
+        if not self._gateway_id:
+            return
+        lan_nodes = [n for n in self._nodes.values() if self._is_lan_node(n)]
+        wanted = [lk for lk in self._client_source.get_links(lan_nodes, self._gateway_id)
+                  if lk.dst_id not in self._fdb_confirmed]
+        wanted_ids = {lk.id for lk in wanted}
+        for link_id, link in list(self._links.items()):
+            if link_id.startswith("lan:") and link_id not in wanted_ids:
+                self.remove_link(link.src_id, link.dst_id)
+        for link in wanted:
+            self.update_link(link)
+
+    # ------------------------------------------------------------------
+    # Топологія WAN (дерево traceroute)
+    # ------------------------------------------------------------------
+
+    def _add_hop_node(self, hop: Node, prev_id: Optional[str], new_hop_ids: Set[str]) -> str:
+        """Додати/злити вузол хопа в граф; повернути id вузла."""
+        ex = dict(hop.extra or {})
+
+        if ex.get("timed_out"):
+            node_id = f"hop:?{prev_id}:{ex.get('hop')}"
+            self.update_node(_clone(hop, id=node_id, ip=None))
+            new_hop_ids.add(node_id)
+            return node_id
+
+        lan_id = self._ip_index.get(hop.ip) if hop.ip else None
+        if lan_id is not None and lan_id in self._nodes:
+            # Хоп збігається з LAN-вузлом (зазвичай шлюз): не перезаписуємо MAC/vendor.
+            old = self._nodes[lan_id]
+            merged = dict(old.extra or {})
+            merged.update({k: ex.get(k) for k in ("hop", "rtt_ms", "loss_pct", "target") if k in ex})
+            self.update_node(_clone(old, extra=merged))
+            return lan_id
+
+        node_id = f"hop:{hop.ip}"
+        node = _clone(hop, id=node_id)
+        try:
+            ip_obj = ipaddress.ip_address(hop.ip)
+        except ValueError:
+            ip_obj = None
+        if ip_obj is not None and (ip_obj in _CGNAT_NET or ip_obj.is_private):
+            # Приватний/CGNAT хоп за межами LAN: роутер провайдера (подвійний NAT).
+            cgnat = ip_obj in _CGNAT_NET
+            ex.update({"isp_router": True, "cgnat": cgnat, "dns_name": hop.hostname})
+            node = _clone(
+                node, node_type=NodeType.ROUTER, extra=ex,
+                hostname=ISP_ROUTER_CGNAT if cgnat else ISP_ROUTER_DOUBLE_NAT,
+            )
+        self.update_node(node)
+        new_hop_ids.add(node_id)
+        return node_id
+
+    def build_topology_from_paths(
+        self,
+        paths: Dict[str, List[Node]],
+        gateway_ip: Optional[str] = None,
+    ) -> None:
+        """
+        Побудувати дерево WAN з кількох traceroute: шлюз -> хопи -> інтернет.
+
+        Спільні хопи різних цілей об'єднуються (однакові id), тому виходить дерево.
+        Хопи без відповіді мають id за (попередній вузол, номер хопа): однакові
+        префікси шляхів зливаються. Якщо жоден шлях не містить хопів, попередня
+        топологія WAN лишається без змін.
+
+        Атрибути ребер: rtt_ms (RTT до кінця ребра від цього ПК), loss_pct, medium="wan".
+        """
+        if not any(paths.values()):
+            return
+        gw_ip = gateway_ip or self._gateway_ip
         if gw_ip:
             self.set_gateway(gw_ip)
+        else:
+            self._ensure_internet()
 
-        current_scan_ids: Set[str] = set()
-        new_ids: List[str] = []
+        new_hop_ids: Set[str] = set()
+        new_links: Set[str] = set()
+        found_isp = False
 
-        for device in devices:
-            is_new = self.update_node(device)
-            current_scan_ids.add(device.id)
-            if is_new:
-                new_ids.append(device.id)
+        for hops in paths.values():
+            prev_id = self._gateway_id
+            last_real: Optional[str] = None
+            for hop in hops:
+                node_id = self._add_hop_node(hop, prev_id, new_hop_ids)
+                ex = hop.extra or {}
+                if (self._nodes[node_id].extra or {}).get("isp_router"):
+                    found_isp = True
+                if prev_id is not None and node_id != prev_id:
+                    link_id = f"hop:{prev_id}->{node_id}"
+                    timed_out = bool(ex.get("timed_out"))
+                    self.update_link(Link(
+                        id=link_id, src_id=prev_id, dst_id=node_id,
+                        link_type=LinkType.WAN,
+                        state=LinkState.UNKNOWN if timed_out else LinkState.OK,
+                        extra={"medium": "wan", "rtt_ms": ex.get("rtt_ms"),
+                               "loss_pct": ex.get("loss_pct"), "target": ex.get("target")},
+                    ))
+                    new_links.add(link_id)
+                prev_id = node_id
+                if not ex.get("timed_out"):
+                    last_real = node_id
+            if last_real is not None and last_real != _INTERNET_NODE_ID:
+                link_id = f"hop:{last_real}->{_INTERNET_NODE_ID}"
+                self.update_link(Link(
+                    id=link_id, src_id=last_real, dst_id=_INTERNET_NODE_ID,
+                    link_type=LinkType.WAN, state=LinkState.OK,
+                    extra={"medium": "wan", "rtt_ms": None, "loss_pct": None},
+                ))
+                new_links.add(link_id)
 
-            # Ребро: шлюз → пристрій
-            if gw_ip and device.ip != gw_ip:
-                link_id = f"{gw_ip}->{device.ip}"
-                link = Link(
-                    id=link_id,
-                    src_id=gw_ip,
-                    dst_id=device.ip or device.id,
-                    link_type=LinkType.UNKNOWN,
-                    state=LinkState.UNKNOWN,
-                    extra={"inferred": True, "reason": "lan_host_reachable_via_gateway"},
-                )
-                self.update_link(link)
-
-        # Виявити вузли, що зникли (не відповідали в поточному скані)
-        # Ігноруємо: шлюз, інтернет-вузол, хопи (вони мають окремий цикл)
-        offline_ids: List[str] = []
-        skip_types = {NodeType.HOP.value, NodeType.INTERNET.value}
-        for node_id, node in list(self._nodes.items()):
-            if node_id == gw_ip or self._g.nodes.get(node_id, {}).get("node_type") in skip_types:
-                continue
-            if node.is_virtual:
-                continue
-            if node_id not in current_scan_ids and node.state == NodeState.ONLINE:
-                self.mark_node_offline(node_id)
-                offline_ids.append(node_id)
-
-        return new_ids, offline_ids
+        # Маршрут міг змінитися: прибираємо ребра та вузли попереднього traceroute.
+        for link_id, link in list(self._links.items()):
+            if link_id.startswith("hop:") and link_id not in new_links:
+                self.remove_link(link.src_id, link.dst_id)
+        for node_id in self._hop_ids - new_hop_ids:
+            self.remove_node(node_id)
+        self._hop_ids = new_hop_ids
+        self._double_nat = found_isp
 
     def build_topology_from_hops(
         self,
         hops: List[Node],
         gateway_ip: Optional[str] = None,
     ) -> None:
-        """
-        Побудувати ланцюжок хопів traceroute у графі.
-
-        Топологія: шлюз → хоп1 → хоп2 → … → інтернет.
-        """
-        gw_ip = gateway_ip or self._gateway_id
-        if gw_ip:
-            self.set_gateway(gw_ip)
-
-        # A route can change after reconnects or network reconfiguration.
-        # Remove the previous traceroute chain before storing the new one.
-        for link_id, link in list(self._links.items()):
-            if link_id.startswith("hop:"):
-                self.remove_link(link.src_id, link.dst_id)
-
-        for hop in hops:
-            self.update_node(hop)
-
-        # Будуємо ланцюжок: перший від шлюзу, останній → інтернет
+        """Сумісність: один ланцюжок хопів. Усередині викликає build_topology_from_paths."""
         if not hops:
             return
-
-        prev_id = gw_ip or hops[0].id
-        for hop in hops:
-            if hop.ip == gw_ip:
-                prev_id = hop.ip
-                continue
-            link = Link(
-                id=f"hop:{prev_id}->{hop.ip}",
-                src_id=prev_id,
-                dst_id=hop.ip or hop.id,
-                link_type=LinkType.WAN,
-                state=LinkState.OK,
-            )
-            self.update_link(link)
-            prev_id = hop.ip or hop.id
-
-        # З'єднати останній хоп із вузлом "Інтернет"
-        if prev_id and prev_id != _INTERNET_NODE_ID:
-            self.update_link(Link(
-                id=f"hop:{prev_id}->{_INTERNET_NODE_ID}",
-                src_id=prev_id,
-                dst_id=_INTERNET_NODE_ID,
-                link_type=LinkType.WAN,
-                state=LinkState.OK,
-            ))
+        target = str((hops[0].extra or {}).get("target", "?"))
+        self.build_topology_from_paths({target: hops}, gateway_ip)
 
     # ------------------------------------------------------------------
     # Читання
@@ -264,9 +548,43 @@ class NetworkGraph:
     def get_link(self, link_id: str) -> Optional[Link]:
         return self._links.get(link_id)
 
+    def node_id_for_ip(self, ip: str) -> Optional[str]:
+        """id вузла за IP: LAN-вузол або хоп traceroute; None, якщо адреса невідома."""
+        nid = self._ip_index.get(ip)
+        if nid is not None and nid in self._nodes:
+            return nid
+        hop = f"hop:{ip}"
+        return hop if hop in self._nodes else None
+
+    def self_node_id(self) -> Optional[str]:
+        """id вузла цього ПК (позначений is_self сканером LAN)."""
+        for node in self._nodes.values():
+            if (node.extra or {}).get("is_self"):
+                return node.id
+        return None
+
+    def route(self, src_id: str, dst_id: str) -> List[str]:
+        """Найкоротший шлях між вузлами по каналах графа (напрямок ребер ігнорується)."""
+        if src_id == dst_id or src_id not in self._g or dst_id not in self._g:
+            return []
+        try:
+            return nx.shortest_path(self._g.to_undirected(as_view=True), src_id, dst_id)
+        except nx.NetworkXNoPath:
+            return []
+
     @property
     def gateway_id(self) -> Optional[str]:
+        """id вузла шлюзу (MAC або "ip:<ip>"). Для IP див. gateway_ip."""
         return self._gateway_id
+
+    @property
+    def gateway_ip(self) -> Optional[str]:
+        return self._gateway_ip
+
+    @property
+    def double_nat(self) -> bool:
+        """True, якщо traceroute показав приватний/CGNAT хоп за шлюзом."""
+        return self._double_nat
 
     @property
     def graph(self) -> nx.DiGraph:
@@ -302,10 +620,120 @@ class NetworkGraph:
         except Exception:
             return []
 
-    def bottlenecks(self) -> List[str]:
-        """Вузькі місця за betweenness centrality (F-5.4)."""
-        # TODO: тиждень 6
-        return []
+    def bottlenecks(self, top_n: int = 3) -> List[str]:
+        """Вузли з найбільшою часткою транзитного трафіку (betweenness centrality, F-5.4)."""
+        G = self._g.to_undirected()
+        if G.number_of_nodes() < 3:
+            return []
+        bc = nx.betweenness_centrality(G)
+        ranked = sorted(((v, k) for k, v in bc.items() if v > 0), reverse=True)
+        return [k for _, k in ranked[:top_n]]
+
+    # ------------------------------------------------------------------
+    # Навантаження каналів, вузьке місце (min-cut), режим «що, якби»
+    # ------------------------------------------------------------------
+
+    def set_link_capacity(self, link_id: str, capacity_bps: float) -> None:
+        link = self._links.get(link_id)
+        if link is not None and capacity_bps > 0:
+            link.capacity_bps = float(capacity_bps)
+            self.update_link(link)
+
+    def set_link_load(self, link_id: str, rx_bps: float, tx_bps: float,
+                      warn_pct: float = 70.0, crit_pct: float = 90.0) -> None:
+        """Записати поточне навантаження каналу і оновити його стан (норма/попередження/критично)."""
+        link = self._links.get(link_id)
+        if link is None:
+            return
+        link.current_rx_bps = float(rx_bps or 0)
+        link.current_tx_bps = float(tx_bps or 0)
+        util = link.utilization
+        if util is None:
+            link.state = LinkState.UNKNOWN
+        elif util >= crit_pct:
+            link.state = LinkState.CRITICAL
+        elif util >= warn_pct:
+            link.state = LinkState.WARNING
+        else:
+            link.state = LinkState.OK
+        self.update_link(link)
+
+    def wan_link_id(self) -> Optional[str]:
+        """id каналу, що веде до вузла «Інтернет» (останній хоп traceroute)."""
+        for link in self._links.values():
+            if link.dst_id == _INTERNET_NODE_ID:
+                return link.id
+        return None
+
+    def find_link(self, src_id: str, dst_id: str) -> Optional[Link]:
+        for link in self._links.values():
+            if link.src_id == src_id and link.dst_id == dst_id:
+                return link
+        return None
+
+    def _flow_graph(self, extra: Optional[Tuple[str, str, float]] = None) -> nx.DiGraph:
+        """Копія графа з ємностями для max-flow. Канали без відомої ємності вважаються необмеженими."""
+        INF = 1e15
+        H = nx.DiGraph()
+        for u, v, a in self._g.edges(data=True):
+            cap = float(a.get("capacity_bps") or 0)
+            H.add_edge(u, v, capacity=cap if cap > 0 else INF)
+        if extra is not None:
+            u, v, add = extra
+            if H.has_edge(u, v):
+                H[u][v]["capacity"] = min(H[u][v]["capacity"] + add, INF)
+            else:
+                H.add_edge(u, v, capacity=add)
+        return H
+
+    def min_cut_to_internet(self) -> Tuple[Optional[float], List[Tuple[str, str]]]:
+        """
+        Мінімальний розріз між шлюзом і інтернетом (F-5.4, max-flow/min-cut).
+        Повертає (пропускна здатність у біт/с, канали розрізу). (None, []) якщо обмеження невідоме.
+        """
+        src, sink = self._gateway_id, _INTERNET_NODE_ID
+        if not src or src not in self._g or sink not in self._g:
+            return None, []
+        H = self._flow_graph()
+        try:
+            value, (S, T) = nx.minimum_cut(H, src, sink, capacity="capacity")
+        except (nx.NetworkXError, nx.NetworkXUnbounded):
+            return None, []
+        if value >= 1e15:
+            return None, []
+        cut = [(u, v) for u in S for v in H.successors(u) if v in T]
+        return float(value), cut
+
+    def what_if_add_parallel(self, src_id: str, dst_id: str, extra_bps: float) -> Dict[str, Any]:
+        """
+        Режим «що, якби» (F-5.7, F-2.6): як зміниться навантаження каналу і пропускна здатність
+        до інтернету, якщо додати паралельний канал ємністю extra_bps. Граф не змінюється.
+        """
+        link = self.find_link(src_id, dst_id)
+        cap = float(link.capacity_bps or 0) if link else 0.0
+        load = max(link.current_rx_bps, link.current_tx_bps) if link else 0.0
+        flow_before, _ = self.min_cut_to_internet()
+        flow_after, _ = self.min_cut_to_internet_with(src_id, dst_id, extra_bps)
+        return {
+            "src": src_id, "dst": dst_id, "load_bps": load,
+            "cap_before_bps": cap, "cap_after_bps": cap + extra_bps,
+            "util_before_pct": (load / cap * 100) if cap else None,
+            "util_after_pct": (load / (cap + extra_bps) * 100) if (cap + extra_bps) else None,
+            "flow_before_bps": flow_before, "flow_after_bps": flow_after,
+        }
+
+    def min_cut_to_internet_with(self, src_id: str, dst_id: str, extra_bps: float) -> Tuple[Optional[float], List[Tuple[str, str]]]:
+        src, sink = self._gateway_id, _INTERNET_NODE_ID
+        if not src or src not in self._g or sink not in self._g:
+            return None, []
+        H = self._flow_graph(extra=(src_id, dst_id, extra_bps))
+        try:
+            value, (S, T) = nx.minimum_cut(H, src, sink, capacity="capacity")
+        except (nx.NetworkXError, nx.NetworkXUnbounded):
+            return None, []
+        if value >= 1e15:
+            return None, []
+        return float(value), [(u, v) for u in S for v in H.successors(u) if v in T]
 
     def alternative_paths(self, src: str, dst: str) -> List[List[str]]:
         """Альтернативні маршрути між вузлами (F-5.5)."""

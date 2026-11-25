@@ -1,21 +1,28 @@
 """Full-window modal startup overlay using the shared application palette."""
 
 import time
+from typing import Optional
+
 from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, Qt, QTimer, QVariantAnimation
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QRegion
 from PySide6.QtWidgets import QApplication, QDialog
 
 from netops.gui.theme import Colors, Fonts
+from netops.i18n import _
 
 
 class LoadingScreen(QDialog):
     """Modal, animated overlay that blocks the main window until startup ends."""
 
-    def __init__(self, parent=None) -> None:
+    def __init__(self, parent=None, minimal: bool = False, title: Optional[str] = None) -> None:
         super().__init__(parent)
+        if title is None:
+            title = _("Preparing the network dashboard")
         self._start_time = time.perf_counter()
-        self._status = "Підготовка графіків і мережевих служб…"
+        self._status = _("Preparing charts and network services…")
         self._mode = "loading"
+        self._minimal = minimal
+        self._header_title = title
         self._transition_progress = 0.0
         self._on_welcome_finished = None
         self._allow_close = False
@@ -127,7 +134,7 @@ class LoadingScreen(QDialog):
             return
 
         card_width = min(560, self.width() - 64)
-        card_height = 280
+        card_height = 180 if self._minimal else 280
         if self._mode == "welcome":
             p = self._transition_progress
             card_width = int(card_width + (min(760, self.width() - 48) - card_width) * p)
@@ -147,15 +154,37 @@ class LoadingScreen(QDialog):
         else:
             self._paint_welcome_card(painter, card)
 
-    def _paint_loading_card(self, painter: QPainter, card: QRectF) -> None:
-        # Логотип та заголовок (без верхнього кружечка-спінера)
-        painter.setPen(QColor(Colors.ACCENT))
-        painter.setFont(QFont(Fonts.DISPLAY, 28, QFont.Weight.ExtraBold))
-        painter.drawText(QRectF(card.left() + 20, card.top() + 45, card.width() - 40, 42), Qt.AlignmentFlag.AlignCenter, "DEAD ZONE")
+    def finish(self) -> None:
+        """Immediately stop and close the overlay (e.g. for on-demand reloads)."""
+        self._timer.stop()
+        self._allow_close = True
+        self.accept()
+        self.close()
 
-        painter.setPen(QColor(Colors.TEXT_PRIMARY))
-        painter.setFont(QFont(Fonts.BODY, 12, QFont.Weight.DemiBold))
-        painter.drawText(QRectF(card.left() + 20, card.top() + 98, card.width() - 40, 26), Qt.AlignmentFlag.AlignCenter, "Підготовка мережевої панелі")
+
+    def _paint_loading_card(self, painter: QPainter, card: QRectF) -> None:
+        if not self._minimal:
+            # Логотип та заголовок (без верхнього кружечка-спінера)
+            painter.setPen(QColor(Colors.ACCENT))
+            painter.setFont(QFont(Fonts.DISPLAY, 28, QFont.Weight.ExtraBold))
+            painter.drawText(QRectF(card.left() + 20, card.top() + 45, card.width() - 40, 42), Qt.AlignmentFlag.AlignCenter, "DEAD ZONE")
+
+            painter.setPen(QColor(Colors.TEXT_PRIMARY))
+            painter.setFont(QFont(Fonts.BODY, 12, QFont.Weight.DemiBold))
+            painter.drawText(QRectF(card.left() + 20, card.top() + 98, card.width() - 40, 26), Qt.AlignmentFlag.AlignCenter, self._header_title)
+            bar_top = card.top() + 160.0
+            status_top = card.top() + 195.0
+        else:
+            # Мінімальний режим: тільки слайдер і статус
+            if self._header_title:
+                painter.setPen(QColor(Colors.TEXT_PRIMARY))
+                painter.setFont(QFont(Fonts.BODY, 13, QFont.Weight.DemiBold))
+                painter.drawText(QRectF(card.left() + 20, card.top() + 40, card.width() - 40, 26), Qt.AlignmentFlag.AlignCenter, self._header_title)
+                bar_top = card.top() + 90.0
+                status_top = card.top() + 115.0
+            else:
+                bar_top = card.center().y() - 20.0
+                status_top = bar_top + 25.0
 
         # ── CSS-стилізований Loader зі слайдером ──
         # Width: 130px, Height: 4px, Border-radius: 30px (радіус = height / 2 = 2px)
@@ -164,7 +193,6 @@ class LoadingScreen(QDialog):
         r = loader_h / 2.0
         center_x = card.center().x()
         bar_left = center_x - (loader_w / 2.0)
-        bar_top = card.top() + 160.0
 
         # Обчислення прогресу анімації: цикл 1.0 секунда
         duration = 1.0
@@ -200,7 +228,7 @@ class LoadingScreen(QDialog):
         # Підпис поточного статусу
         painter.setPen(QColor(Colors.TEXT_MUTED))
         painter.setFont(QFont(Fonts.BODY, 9, QFont.Weight.Medium))
-        painter.drawText(QRectF(card.left() + 24, card.top() + 195, card.width() - 48, 48), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, self._status)
+        painter.drawText(QRectF(card.left() + 24, status_top, card.width() - 48, 48), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, self._status)
 
     def _paint_welcome_card(self, painter: QPainter, card: QRectF) -> None:
         p = self._transition_progress

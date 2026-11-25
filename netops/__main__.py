@@ -25,7 +25,7 @@ def main() -> None:
     app.setApplicationVersion(getattr(netops, "__version__", "0.3.3"))
 
     # Встановлення іконки додатку
-    icon_path = Path(__file__).resolve().parent / "gui" / "icon.ico"
+    icon_path = Path(__file__).resolve().parent / "assets" / "ico" / "icon.ico"
     if not icon_path.exists():
         icon_path = Path(__file__).resolve().parent / "gui" / "Logo.png"
     if icon_path.exists():
@@ -43,6 +43,14 @@ def main() -> None:
 
     app.setFont(QFont("Montserrat", 10))
 
+    # Мова екрана завантаження береться з налаштувань ще до створення головного вікна
+    try:
+        from netops.config.settings import Settings
+        from netops.i18n import set_language
+        set_language(Settings.instance().get("language", "uk"))
+    except Exception:
+        pass
+
     loading = LoadingScreen()
     loading_started = QElapsedTimer()
     loading_started.start()
@@ -53,6 +61,9 @@ def main() -> None:
         from netops.gui.main_window import MainWindow
 
         window = MainWindow()
+        # Екран вибору мови (лише перший раз або після скидання) готується під екраном завантаження,
+        # тож анімація відкриття показує одразу його, а не програму
+        setup_screen = window.maybe_show_setup_screen()
         loading.attach_to(window)
         loading.set_status(window.startup_status_text())
         window.startup_progress.connect(loading.set_status)
@@ -62,6 +73,8 @@ def main() -> None:
                 def close_loading_overlay() -> None:
                     loading.close()
                     window.raise_()
+                    if setup_screen is not None:
+                        setup_screen.setFocus()
 
                 loading.show_welcome(close_loading_overlay)
 

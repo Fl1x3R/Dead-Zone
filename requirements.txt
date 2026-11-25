@@ -13,13 +13,19 @@ psutil>=5.9.0
 
 # Мережа / HTTP
 requests>=2.31.0
-ping3>=4.0.0
+# mDNS-виявлення пристроїв (LanScanCollector)
+zeroconf>=0.130.0
+
+# Справжнє захоплення пакетів для анімації (необов'язково; потрібен драйвер Npcap)
+scapy>=2.5.0
 
 # Роутер — SNMP
 pysnmp>=6.0.0
 
 # Аналіз графа
 networkx>=3.2.0
+# Лейаут kamada_kawai (networkx його потребує)
+scipy>=1.11.0
 
 # UPnP — вбудовано (socket/requests), miniupnpc опційно
 # miniupnpc>=2.2.2  # потребує C-компілятора; встановлюйте окремо

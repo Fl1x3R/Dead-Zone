@@ -12,13 +12,15 @@ N послідовних вимірів (за замовчуванням N=3), �
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Callable, Dict, Optional
+
+from netops.core.messages import encode_msg
 
 from netops.core.models import (
     Event, EventLevel, EventType,
     Link, LinkState,
-    Node, NodeState,
+    Node,
 )
 
 # Порогові значення за замовчуванням (F-4.1, F-4.2)
@@ -166,25 +168,27 @@ class EventEngine:
             "down":     (EventLevel.CRITICAL, EventType.LINK_DOWN),
         }
         ev_level, ev_type = level_map.get(level, (EventLevel.INFO, EventType.SYSTEM))
+        util_s = f"{util:.1f}"
         desc_map = {
-            "ok":       f"Канал {link.id}: навантаження нормалізувалось ({util:.1f}%)",
-            "warning":  f"Канал {link.id}: завантаження {util:.1f}% > {self.warn_pct}%",
-            "critical": f"Канал {link.id}: КРИТИЧНО завантаження {util:.1f}% > {self.crit_pct}%",
-            "down":     f"Канал {link.id}: відсутній зв'язок",
+            "ok":       encode_msg("ev_link_ok", id=link.id, util=util_s),
+            "warning":  encode_msg("ev_link_warn", id=link.id, util=util_s, thr=str(self.warn_pct)),
+            "critical": encode_msg("ev_link_crit", id=link.id, util=util_s, thr=str(self.crit_pct)),
+            "down":     encode_msg("ev_link_down", id=link.id),
         }
         return Event(
             ts=time.time(),
             level=ev_level,
             event_type=ev_type,
             obj_id=link.id,
-            description=desc_map.get(level, f"Канал {link.id}: {level}"),
+            description=desc_map.get(level, f"{link.id}: {level}"),
         )
 
     def _node_event(self, node: Node, level: str) -> Event:
+        name = node.display_name()
         desc_map = {
-            "online":  f"Вузол {node.display_name()} з'явився в мережі",
-            "offline": f"Вузол {node.display_name()} недоступний",
-            "unknown": f"Вузол {node.display_name()}: стан невідомий",
+            "online":  encode_msg("ev_node_online", name=name),
+            "offline": encode_msg("ev_node_offline", name=name),
+            "unknown": encode_msg("ev_node_unknown", name=name),
         }
         level_map = {
             "online":  (EventLevel.INFO,     EventType.NODE_ONLINE),
@@ -197,5 +201,5 @@ class EventEngine:
             level=ev_level,
             event_type=ev_type,
             obj_id=node.id,
-            description=desc_map.get(level, f"Вузол {node.id}: {level}"),
+            description=desc_map.get(level, f"{node.id}: {level}"),
         )

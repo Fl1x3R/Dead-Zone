@@ -159,12 +159,7 @@ class MenuItem(QPushButton):
         self._dim_anim = self._make_anim("_dim", repaint=False)
         self._update_effect()
 
-    @property
-    def item_index(self) -> int:
-        return self._index
 
-    def set_active(self, on: bool) -> None:
-        pass
 
     def _make_anim(self, attr: str, repaint: bool) -> QVariantAnimation:
         a = QVariantAnimation(self)

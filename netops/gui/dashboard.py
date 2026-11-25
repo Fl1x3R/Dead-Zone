@@ -3,7 +3,7 @@ gui/dashboard.py
 ================
 Вкладка «Дашборд» (F-3.x).
 Дашборд з KPI, утилізацією,
-вибором часового періоду, графіком Jitter та панеллю топ-пристроїв.
+вибором часового періоду та графіком Jitter.
 
 Функціональні вимоги:
   F-3.1  Поточна швидкість передавання по вибраному каналу/пристрою
@@ -12,7 +12,6 @@ gui/dashboard.py
   F-3.4  Середнє та максимальне значення за вибраний період
          (1 хв, 15 хв, 1 год, доба, довільний)
   F-3.5  Графіки затримки, jitter, втрат
-  F-3.6  Топ пристроїв за споживанням трафіку
 
 Графіки:
   • Трафік (Rx/Tx) — з автоматичним масштабуванням одиниць
@@ -26,23 +25,23 @@ from __future__ import annotations
 
 import time
 from collections import deque
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional
 
 import pyqtgraph as pg
-from PySide6.QtCore import Qt, Slot, QTimer, QRect, Signal, QEvent, QSize
-from PySide6.QtGui import QAction, QBrush, QColor, QCursor, QIcon
+from PySide6.QtCore import Qt, Slot, QTimer, QRect, Signal, QEvent, QSize, QDateTime
+from PySide6.QtGui import QAction, QBrush, QColor, QCursor
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
-    QSplitter, QVBoxLayout, QWidget, QFrame, QSizePolicy,
-    QTableWidget, QTableWidgetItem, QHeaderView, QProgressBar,
+    QApplication, QComboBox, QHBoxLayout, QLabel,
+    QVBoxLayout, QWidget, QFrame, QProgressBar,
     QMenu, QToolButton, QMdiArea, QMdiSubWindow,
+    QDialog, QDateTimeEdit, QDialogButtonBox,
 )
 from netops.core.database import Database
-from netops.core.models import Metric, Node, NodeType
+from netops.core.models import Metric
 from netops.analysis.graph import NetworkGraph
-from netops.gui.i18n import tr
 from netops.config.settings import Settings
 from netops.gui.theme import Colors, Icons, themed_icon, themed_pixmap
+from netops.i18n import N_, _, pgettext
 
 # Кількість точок на графіку (N секунд history)
 _HISTORY = 300  # 5 хвилин при інтервалі 1с
@@ -56,6 +55,56 @@ _PERIODS = {
     "1day":     86400,
     "all":      0,       # увесь час (з БД)
 }
+
+# Назви періодів у списку (код -> msgid); "custom" - довільний діапазон
+_PERIOD_TITLES = {
+    "realtime": N_("Real-time"),
+    "1min": N_("1 minute"),
+    "15min": N_("15 minutes"),
+    "1hour": N_("1 hour"),
+    "1day": N_("1 day"),
+    "custom": N_("Custom..."),
+    "all": N_("All time"),
+}
+
+
+def _chart_title(key: str) -> str:
+    """Назва графіка (вікно, пункт меню) активною мовою."""
+    return {
+        "traffic": _("Traffic Speed"),
+        "utilization": _("Channel Utilization"),
+        "latency": _("Latency (RTT)"),
+        "jitter": pgettext("chart title", "Jitter"),
+        "loss": pgettext("chart title", "Packet Loss"),
+    }[key]
+
+
+def _layout_title(key: str) -> str:
+    """Назва розкладки вікон графіків активною мовою."""
+    return {
+        "auto": _("Auto arrange"),
+        "two_columns": _("Side by side, 2 columns"),
+        "three_columns": _("3 columns"),
+        "three_focus": _("2 top + 1 bottom centered"),
+        "grid": _("2×2 — four windows"),
+        "focus": _("Focus + side windows"),
+        "cascade": _("Cascade"),
+    }[key]
+
+
+def _snap_zone_title(zone: str) -> str:
+    """Назва зони прив'язки вікна графіка активною мовою."""
+    return {
+        "full": _("Full area"),
+        "top_half": _("Top half"),
+        "bottom_half": _("Bottom half"),
+        "left": _("Left half"),
+        "right": _("Right half"),
+        "top_left": _("Top-left quarter"),
+        "top_right": _("Top-right quarter"),
+        "bottom_left": _("Bottom-left quarter"),
+        "bottom_right": _("Bottom-right quarter"),
+    }[zone]
 
 
 def _icon_label(path, size: int = 16) -> QLabel:
@@ -80,6 +129,35 @@ def _chart_panel():
     layout.setContentsMargins(4, 4, 4, 4)
     layout.setSpacing(0)
     return group, layout
+
+
+def _set_axis_texts(plot: pg.PlotWidget, left_label: str, left_unit: str) -> None:
+    """Підписи осей графіка активною мовою (ліва - величина й одиниця, нижня - час у секундах)."""
+    plot.setLabel("left", left_label, units=left_unit)
+    plot.setLabel("bottom", _("Time"), units=_("s"))
+
+
+def _target_name(target: str) -> str:
+    """Назва цілі вимірювання для легенди графіків (шлюз, DNS, інтернет)."""
+    return {"gateway": _("Gateway"), "dns": "DNS", "external": _("Internet")}.get(target, target)
+
+
+def _rename_legend_item(plot: pg.PlotWidget, curve, name: str) -> None:
+    """Змінити назву кривої в легенді pyqtgraph."""
+    curve.opts["name"] = name
+    legend = getattr(plot.getPlotItem(), "legend", None)
+    if legend is None:
+        return
+    try:
+        legend.getLabel(curve).setText(name)
+    except Exception:
+        pass
+
+
+def _retranslate_targets(plot: pg.PlotWidget, curves: dict) -> None:
+    """Легенда цілей: шлюз, DNS, інтернет."""
+    for target, curve in curves.items():
+        _rename_legend_item(plot, curve, _target_name(target))
 
 
 def _style_metric_plot(plot: pg.PlotWidget) -> None:
@@ -120,30 +198,24 @@ class _ChartSubWindow(QMdiSubWindow):
         event.ignore()
 
 
-def _bps_str(bps: float, lang: str = "uk") -> str:
-    """Конвертувати біт/с у зручний рядок."""
-    unit_g = "Гбіт/с" if lang == "uk" else "Gbps"
-    unit_m = "Мбіт/с" if lang == "uk" else "Mbps"
-    unit_k = "Кбіт/с" if lang == "uk" else "Kbps"
-    unit_b = "біт/с" if lang == "uk" else "bps"
+def _bps_str(bps: float) -> str:
+    """Конвертувати біт/с у зручний рядок (одиниці активною мовою)."""
     if bps >= 1e9:
-        return f"{bps/1e9:.2f} {unit_g}"
+        return "{:.2f} {}".format(bps / 1e9, _("Gbps"))
     if bps >= 1e6:
-        return f"{bps/1e6:.2f} {unit_m}"
+        return "{:.2f} {}".format(bps / 1e6, _("Mbps"))
     if bps >= 1e3:
-        return f"{bps/1e3:.1f} {unit_k}"
-    return f"{bps:.0f} {unit_b}"
+        return "{:.1f} {}".format(bps / 1e3, _("Kbps"))
+    return "{:.0f} {}".format(bps, _("bps"))
 
 
-def _ms_str(ms: Optional[float], lang: str = "uk") -> str:
-    """Конвертувати мс у зручний рядок."""
+def _ms_str(ms: Optional[float]) -> str:
+    """Конвертувати мс у зручний рядок (одиниці активною мовою)."""
     if ms is None:
         return "—"
-    unit_s = "с" if lang == "uk" else "s"
-    unit_ms = "мс" if lang == "uk" else "ms"
     if ms >= 1000:
-        return f"{ms/1000:.2f} {unit_s}"
-    return f"{ms:.1f} {unit_ms}"
+        return "{:.2f} {}".format(ms / 1000, _("s"))
+    return "{:.1f} {}".format(ms, _("ms"))
 
 
 def _pct_str(pct: Optional[float]) -> str:
@@ -153,19 +225,6 @@ def _pct_str(pct: Optional[float]) -> str:
     return f"{pct:.1f}%"
 
 
-def _bytes_str(bytes_val: float, lang: str = "uk") -> str:
-    """Конвертувати байти у зручний рядок."""
-    unit_g = "ГБ" if lang == "uk" else "GB"
-    unit_m = "МБ" if lang == "uk" else "MB"
-    unit_k = "КБ" if lang == "uk" else "KB"
-    unit_b = "Б" if lang == "uk" else "B"
-    if bytes_val >= 1e9:
-        return f"{bytes_val/1e9:.2f} {unit_g}"
-    if bytes_val >= 1e6:
-        return f"{bytes_val/1e6:.1f} {unit_m}"
-    if bytes_val >= 1e3:
-        return f"{bytes_val/1e3:.0f} {unit_k}"
-    return f"{bytes_val:.0f} {unit_b}"
 
 
 class _KpiCard(QFrame):
@@ -248,7 +307,7 @@ class _UtilizationBar(QFrame):
         title_row.setContentsMargins(0, 0, 0, 0)
         title_row.setSpacing(5)
         title_row.addWidget(_icon_label(Icons.UTILIZATION, 14))
-        self._title_lbl = QLabel("Утилізація")
+        self._title_lbl = QLabel(_("Utilization"))
         self._title_lbl.setStyleSheet(
             "color: #737373; font-size: 11px; font-weight: 700; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
@@ -274,7 +333,7 @@ class _UtilizationBar(QFrame):
     def set_title(self, title: str) -> None:
         self._title_lbl.setText(title)
 
-    def set_utilization(self, pct: float, capacity_str: str = "") -> None:
+    def set_utilization(self, pct: float) -> None:
         """Встановити відсоток утилізації (0-100)."""
         self._pct = min(pct, 100.0)
         color = self._level_color(pct)
@@ -335,8 +394,7 @@ class _TrafficChart(QWidget):
         pg.setConfigOption("foreground", Colors.TEXT_MUTED)
 
         self._plot = pg.PlotWidget()
-        self._plot.setLabel("left", "Швидкість", units="біт/с")
-        self._plot.setLabel("bottom", "Час", units="с")
+        _set_axis_texts(self._plot, _("Speed"), _("bps"))
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setMouseEnabled(x=True, y=True)
         self._plot.addLegend(offset=(10, 10))
@@ -353,11 +411,11 @@ class _TrafficChart(QWidget):
         # Криві
         self._rx_curve = self._plot.plot(
             pen=pg.mkPen(color=Colors.SUCCESS_RGBA_TUPLE, width=2),
-            name="Прийом (Rx)",
+            name=_("Download (Rx)"),
         )
         self._tx_curve = self._plot.plot(
             pen=pg.mkPen(color=Colors.TX, width=2),
-            name="Передача (Tx)",
+            name=_("Upload (Tx)"),
         )
 
         layout.addWidget(self._plot)
@@ -371,6 +429,11 @@ class _TrafficChart(QWidget):
         self._loss_times: deque = deque(maxlen=_HISTORY)
         self._t0 = time.time()
 
+    def retranslate(self) -> None:
+        _set_axis_texts(self._plot, _("Speed"), _("bps"))
+        _rename_legend_item(self._plot, self._rx_curve, _("Download (Rx)"))
+        _rename_legend_item(self._plot, self._tx_curve, _("Upload (Tx)"))
+
     def update_data(self, rx_bps: float, tx_bps: float) -> None:
         elapsed = time.time() - self._t0
         self._time_data.append(elapsed)
@@ -381,6 +444,15 @@ class _TrafficChart(QWidget):
         self._rx_curve.setData(t, rx_data)
         self._tx_curve.setData(t, tx_data)
         self._refresh_loss_bars(rx_data, tx_data)
+
+    def set_historical_data(self, timestamps: list, rx_list: list, tx_list: list) -> None:
+        """Встановити історичні дані на графік."""
+        if not timestamps:
+            return
+        t0 = timestamps[0]
+        t = [ts - t0 for ts in timestamps]
+        self._rx_curve.setData(t, rx_list)
+        self._tx_curve.setData(t, tx_list)
 
     def _refresh_loss_bars(self, rx_data=None, tx_data=None) -> None:
         rx_data = list(self._rx_data) if rx_data is None else rx_data
@@ -416,8 +488,7 @@ class _UtilizationChart(QWidget):
         pg.setConfigOption("foreground", Colors.TEXT_MUTED)
 
         self._plot = pg.PlotWidget()
-        self._plot.setLabel("left", "Утилізація", units="%")
-        self._plot.setLabel("bottom", "Час", units="с")
+        _set_axis_texts(self._plot, _("Utilization"), "%")
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setYRange(0, 105)
         self._plot.setMouseEnabled(x=True, y=True)
@@ -452,12 +523,23 @@ class _UtilizationChart(QWidget):
         )
         self._t0 = time.time()
 
+    def retranslate(self) -> None:
+        _set_axis_texts(self._plot, _("Utilization"), "%")
+
     def update_util(self, pct: float) -> None:
         elapsed = time.time() - self._t0
         self._time_data.append(elapsed)
         self._data.append(pct)
         t = list(self._time_data)
         self._util_curve.setData(t, list(self._data))
+
+    def set_historical_data(self, timestamps: list, pct_list: list) -> None:
+        """Встановити історичні дані на графік."""
+        if not timestamps:
+            return
+        t0 = timestamps[0]
+        t = [ts - t0 for ts in timestamps]
+        self._util_curve.setData(t, pct_list)
 
 
 class _LatencyChart(QWidget):
@@ -468,11 +550,6 @@ class _LatencyChart(QWidget):
         "gateway":  Colors.JITTER_RGBA_TUPLE,
         "dns":      Colors.ACCENT_ALT,
         "external": Colors.WARNING,
-    }
-    TARGET_NAMES = {
-        "gateway": "Шлюз",
-        "dns": "DNS",
-        "external": "Інтернет",
     }
 
     def __init__(self, parent=None) -> None:
@@ -486,8 +563,7 @@ class _LatencyChart(QWidget):
 
         self._plot = pg.PlotWidget()
         _style_metric_plot(self._plot)
-        self._plot.setLabel("left", "Затримка", units="мс")
-        self._plot.setLabel("bottom", "Час", units="с")
+        _set_axis_texts(self._plot, _("Latency"), _("ms"))
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setMouseEnabled(x=True, y=True)
         self._plot.addLegend(offset=(10, 10))
@@ -497,7 +573,7 @@ class _LatencyChart(QWidget):
         self._time_data: Dict[str, deque] = {}
 
         for target, color in self.TARGET_COLORS.items():
-            name = self.TARGET_NAMES.get(target, target)
+            name = _target_name(target)
             self._curves[target] = self._plot.plot(
                 pen=pg.mkPen(color=color, width=2),
                 symbol="o",
@@ -511,6 +587,10 @@ class _LatencyChart(QWidget):
         layout.addWidget(self._plot)
 
         self._t0 = time.time()
+
+    def retranslate(self) -> None:
+        _set_axis_texts(self._plot, _("Latency"), _("ms"))
+        _retranslate_targets(self._plot, self._curves)
 
     def update_target(self, label: str, rtt_ms: Optional[float]) -> None:
         if label not in self._data or rtt_ms is None:
@@ -529,16 +609,19 @@ class _LatencyChart(QWidget):
         self._plot.setYRange(-2.0, max(20.0, y_max * 1.2), padding=0)
         self._plot.update()
 
+    def set_historical_data(self, target: str, timestamps: list, values: list) -> None:
+        """Встановити історичні дані для конкретної цілі."""
+        if target not in self._curves or not timestamps:
+            return
+        t0 = timestamps[0]
+        t = [ts - t0 for ts in timestamps]
+        self._curves[target].setData(t, values)
+
 
 class _JitterChart(QWidget):
     """Окремий графік Jitter для кількох цілей (F-3.5)."""
 
     TARGET_COLORS = _LatencyChart.TARGET_COLORS
-    TARGET_NAMES = {
-        "gateway": "Шлюз",
-        "dns": "DNS",
-        "external": "Інтернет",
-    }
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -550,8 +633,7 @@ class _JitterChart(QWidget):
         pg.setConfigOption("foreground", Colors.TEXT_MUTED)
 
         self._plot = pg.PlotWidget()
-        self._plot.setLabel("left", "Jitter", units="мс")
-        self._plot.setLabel("bottom", "Час", units="с")
+        _set_axis_texts(self._plot, _("Jitter"), _("ms"))
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setMouseEnabled(x=True, y=True)
         self._plot.addLegend(offset=(10, 10))
@@ -561,7 +643,7 @@ class _JitterChart(QWidget):
         self._time_data: Dict[str, deque] = {}
 
         for target, color in self.TARGET_COLORS.items():
-            name = self.TARGET_NAMES.get(target, target)
+            name = _target_name(target)
             self._curves[target] = self._plot.plot(
                 pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashDotLine),
                 name=name,
@@ -576,6 +658,10 @@ class _JitterChart(QWidget):
 
         self._t0 = time.time()
 
+    def retranslate(self) -> None:
+        _set_axis_texts(self._plot, _("Jitter"), _("ms"))
+        _retranslate_targets(self._plot, self._curves)
+
     def update_target(self, label: str, jitter_ms: Optional[float]) -> None:
         if label not in self._data or jitter_ms is None:
             return
@@ -589,6 +675,14 @@ class _JitterChart(QWidget):
             min_len = min(len(td), len(d))
             curve.setData(td[-min_len:], d[-min_len:])
 
+    def set_historical_data(self, target: str, timestamps: list, values: list) -> None:
+        """Встановити історичні дані для конкретної цілі."""
+        if target not in self._curves or not timestamps:
+            return
+        t0 = timestamps[0]
+        t = [ts - t0 for ts in timestamps]
+        self._curves[target].setData(t, values)
+
 
 class _LossChart(QWidget):
     """Графік втрат пакетів (%) для кількох цілей."""
@@ -598,7 +692,6 @@ class _LossChart(QWidget):
         "dns": Colors.EVENT_CRITICAL,
         "external": Colors.ACCENT,
     }
-    TARGET_NAMES = _LatencyChart.TARGET_NAMES
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -611,8 +704,7 @@ class _LossChart(QWidget):
 
         self._plot = pg.PlotWidget()
         _style_metric_plot(self._plot)
-        self._plot.setLabel("left", "Втрати", units="%")
-        self._plot.setLabel("bottom", "Час", units="с")
+        _set_axis_texts(self._plot, _("Loss"), "%")
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         # Keep zero-loss measurements visible just above the plot baseline.
         self._plot.setYRange(-5, 100, padding=0)
@@ -624,7 +716,7 @@ class _LossChart(QWidget):
         self._time_data: Dict[str, deque] = {}
 
         for target, color in self.TARGET_COLORS.items():
-            name = self.TARGET_NAMES.get(target, target)
+            name = _target_name(target)
             self._curves[target] = self._plot.plot(
                 pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashLine),
                 symbol="o",
@@ -638,6 +730,10 @@ class _LossChart(QWidget):
         layout.addWidget(self._plot)
 
         self._t0 = time.time()
+
+    def retranslate(self) -> None:
+        _set_axis_texts(self._plot, _("Loss"), "%")
+        _retranslate_targets(self._plot, self._curves)
 
     def update_target(self, label: str, loss_pct: Optional[float]) -> None:
         if label not in self._data or loss_pct is None:
@@ -655,157 +751,15 @@ class _LossChart(QWidget):
         self._plot.setXRange(max(0.0, x_max - 300.0), x_max, padding=0)
         self._plot.update()
 
+    def set_historical_data(self, target: str, timestamps: list, values: list) -> None:
+        """Встановити історичні дані для конкретної цілі."""
+        if target not in self._curves or not timestamps:
+            return
+        t0 = timestamps[0]
+        t = [ts - t0 for ts in timestamps]
+        self._curves[target].setData(t, values)
 
-class _TopDevicesPanel(QFrame):
-    """Панель топ-пристроїв за споживанням трафіку (F-3.6)."""
 
-    def __init__(self, parent=None) -> None:
-        super().__init__(parent)
-        self.setObjectName("topDevPanel")
-        self.setStyleSheet(f"""
-            QFrame#topDevPanel {{
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
-                    stop:0 {Colors.SURFACE_CARD}, stop:1 {Colors.SURFACE_RAISED});
-                border: 1px solid {Colors.BORDER_SOFT};
-                border-radius: 8px;
-            }}
-        """)
-
-        lyt = QVBoxLayout(self)
-        lyt.setContentsMargins(8, 8, 8, 8)
-        lyt.setSpacing(4)
-
-        title_row = QHBoxLayout()
-        title_row.setContentsMargins(0, 0, 0, 0)
-        title_row.setSpacing(5)
-        title_row.addWidget(_icon_label(Icons.TOP_DEVICES, 16))
-        self._title_lbl = QLabel("Топ пристроїв за трафіком")
-        self._title_lbl.setStyleSheet(
-            f"color: {Colors.ACCENT}; font-size: 12px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
-        )
-        title_row.addWidget(self._title_lbl)
-        title_row.addStretch()
-        lyt.addLayout(title_row)
-
-        self._table = QTableWidget(0, 5)
-        self._set_headers("Пристрій", "IP", "Rx", "Tx", "Всього")
-        self._table.horizontalHeader().setStretchLastSection(True)
-        self._table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
-        self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
-        self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
-        self._table.setAlternatingRowColors(True)
-        self._table.verticalHeader().setVisible(False)
-        self._table.setShowGrid(False)
-        self._table.setStyleSheet("""
-            QTableWidget {
-                background-color: #252627;
-                alternate-background-color: #252627;
-                color: #CAC9C9;
-                border: none;
-                font-family: 'Montserrat', sans-serif;
-                font-size: 11px;
-                font-weight: 600;
-            }
-            QHeaderView::section {
-                background-color: #252627;
-                color: #737373;
-                font-weight: 800;
-                font-size: 10px;
-                border: none;
-                border-bottom: 1px solid #969696;
-                padding: 4px 2px;
-            }
-        """)
-        lyt.addWidget(self._table, stretch=1)
-
-        # Внутрішній стан: device_id → (name, ip, rx_total, tx_total)
-        self._device_traffic: Dict[str, Dict] = {}
-
-    def set_title(self, title: str) -> None:
-        self._title_lbl.setText(title)
-
-    def _set_headers(self, name: str, ip: str, rx: str, tx: str, total: str) -> None:
-        headers = [
-            QTableWidgetItem(name), QTableWidgetItem(ip),
-            QTableWidgetItem(themed_icon(Icons.DOWNLOAD), rx),
-            QTableWidgetItem(themed_icon(Icons.UPLOAD), tx),
-            QTableWidgetItem(total),
-        ]
-        for column, item in enumerate(headers):
-            self._table.setHorizontalHeaderItem(column, item)
-
-    def retranslate_ui(self, lang: str = "uk") -> None:
-        self._title_lbl.setText(tr("top_devices_title", lang))
-        headers = [
-            tr("top_dev_col_name", lang),
-            tr("top_dev_col_ip", lang),
-            tr("top_dev_col_rx", lang),
-            tr("top_dev_col_tx", lang),
-            tr("top_dev_col_total", lang),
-        ]
-        self._set_headers(*headers)
-
-    def update_device_traffic(self, device_id: str, name: str, ip: str,
-                               rx_bps: float, tx_bps: float) -> None:
-        """Оновити кумулятивний трафік пристрою."""
-        if device_id not in self._device_traffic:
-            self._device_traffic[device_id] = {
-                "name": name, "ip": ip, "rx_total": 0.0, "tx_total": 0.0,
-                "rx_bps": 0.0, "tx_bps": 0.0,
-            }
-        entry = self._device_traffic[device_id]
-        entry["name"] = name or entry["name"]
-        entry["ip"] = ip or entry["ip"]
-        entry["rx_bps"] = rx_bps
-        entry["tx_bps"] = tx_bps
-        entry["rx_total"] += rx_bps
-        entry["tx_total"] += tx_bps
-
-    def set_devices_from_nodes(self, nodes: List[Node], lang: str = "uk") -> None:
-        """Встановити список пристроїв і відобразити їхній трафік."""
-        for node in nodes:
-            if node.node_type in (NodeType.HOP, NodeType.INTERNET):
-                continue
-            if node.id not in self._device_traffic:
-                self._device_traffic[node.id] = {
-                    "name": node.display_name(),
-                    "ip": node.ip or "—",
-                    "rx_total": 0.0,
-                    "tx_total": 0.0,
-                    "rx_bps": 0.0,
-                    "tx_bps": 0.0,
-                }
-            else:
-                self._device_traffic[node.id]["name"] = node.display_name()
-                self._device_traffic[node.id]["ip"] = node.ip or "—"
-        self._refresh_table(lang)
-
-    def _refresh_table(self, lang: str = "uk") -> None:
-        """Перерисувати таблицю з сортуванням за загальним трафіком."""
-        sorted_devs = sorted(
-            self._device_traffic.items(),
-            key=lambda x: x[1]["rx_total"] + x[1]["tx_total"],
-            reverse=True,
-        )[:20]  # максимум 20 записів
-
-        self._table.setRowCount(len(sorted_devs))
-        rank_colors = [Colors.GOLD, Colors.SILVER, Colors.BRONZE]
-
-        for row, (dev_id, info) in enumerate(sorted_devs):
-            items = [
-                info["name"],
-                info["ip"],
-                _bps_str(info["rx_bps"], lang),
-                _bps_str(info["tx_bps"], lang),
-                _bps_str(info["rx_bps"] + info["tx_bps"], lang),
-            ]
-            for col, text in enumerate(items):
-                item = QTableWidgetItem(text)
-                if row < 3:
-                    item.setForeground(QColor(rank_colors[row]))
-                else:
-                    item.setForeground(QColor(Colors.TEXT_PRIMARY))
-                self._table.setItem(row, col, item)
 
 
 class DashboardTab(QWidget):
@@ -820,7 +774,6 @@ class DashboardTab(QWidget):
     - Графік RTT по трьох цілях (шлюз, DNS, інтернет)
     - Окремий графік Jitter
     - Графік втрат пакетів
-    - Панель топ-пристроїв за трафіком
     """
 
     startup_graphs_ready = Signal()
@@ -829,7 +782,6 @@ class DashboardTab(QWidget):
         super().__init__(parent)
         self._db    = db
         self._graph = graph
-        self._lang  = "uk"
         self._startup_graphs_ready = False
 
         # Збереження середніх/максимальних
@@ -845,11 +797,14 @@ class DashboardTab(QWidget):
         self._router_rx = 0.0
         self._router_tx = 0.0
 
-        # Ємність каналу (від LinkSpeed або speedtest)
-        self._link_capacity_bps: float = 0.0
+        # Ємність каналу для кожного джерела: "local" - швидкість найзайнятішого адаптера (LinkSpeed),
+        # "router" - WAN (вручну або виміряна speedtest). 0 = невідомо, утилізація не рахується.
+        self._capacity_bps: Dict[str, float] = {"local": 0.0, "router": 0.0}
 
         # Активний часовий період
         self._active_period = "realtime"
+        self._custom_since_ts = 0.0
+        self._custom_until_ts = 0.0
         self._settings = Settings.instance()
         self._chart_keys = ("traffic", "utilization", "latency", "jitter", "loss")
         saved_charts = self._settings.get("dashboard_visible_charts", list(self._chart_keys))
@@ -873,12 +828,12 @@ class DashboardTab(QWidget):
         kpi_row = QHBoxLayout()
         kpi_row.setSpacing(8)
 
-        self._kpi_rx     = _KpiCard("Прийом",     Colors.RX, Icons.DOWNLOAD)
-        self._kpi_tx     = _KpiCard("Передача",   Colors.TX, Icons.UPLOAD)
-        self._kpi_rtt    = _KpiCard("RTT",        Colors.RTT, Icons.LATENCY)
-        self._kpi_jitter = _KpiCard("Jitter",     Colors.JITTER, Icons.JITTER)
-        self._kpi_loss   = _KpiCard("Втрати",     Colors.CRITICAL, Icons.LOSS)
-        self._kpi_dev    = _KpiCard("Пристроїв",  Colors.DEVICES, Icons.DEVICE)
+        self._kpi_rx     = _KpiCard(_("Download"),    Colors.RX, Icons.DOWNLOAD)
+        self._kpi_tx     = _KpiCard(_("Upload"),      Colors.TX, Icons.UPLOAD)
+        self._kpi_rtt    = _KpiCard("RTT",            Colors.RTT, Icons.LATENCY)
+        self._kpi_jitter = _KpiCard(_("Jitter"),      Colors.JITTER, Icons.JITTER)
+        self._kpi_loss   = _KpiCard(_("Packet Loss"), Colors.CRITICAL, Icons.LOSS)
+        self._kpi_dev    = _KpiCard(_("Devices"),     Colors.DEVICES, Icons.DEVICE)
         self._kpi_util   = _UtilizationBar()
 
         for w in (self._kpi_rx, self._kpi_tx, self._kpi_rtt,
@@ -893,13 +848,13 @@ class DashboardTab(QWidget):
 
         # Джерело трафіку
         controls_row.addWidget(_icon_label(Icons.DASHBOARD, 16))
-        self._lbl_source = QLabel("Джерело трафіку:")
+        self._lbl_source = QLabel(_("Traffic Source:"))
         self._lbl_source.setStyleSheet("color: #737373; font-size: 12px; font-family: 'Montserrat', sans-serif; font-weight: 600;")
         controls_row.addWidget(self._lbl_source)
 
         self._source_combo = QComboBox()
-        self._source_combo.addItem(themed_icon(Icons.COMPUTER), "Локальний ПК", "local")
-        self._source_combo.addItem(themed_icon(Icons.INTERNET), "WAN роутера", "router")
+        self._source_combo.addItem(themed_icon(Icons.COMPUTER), _("Local PC"), "local")
+        self._source_combo.addItem(themed_icon(Icons.INTERNET), _("Router WAN"), "router")
         self._source_combo.setFixedWidth(200)
         self._source_combo.setIconSize(QSize(16, 16))
         self._source_combo.setStyleSheet(self._combo_style())
@@ -910,27 +865,23 @@ class DashboardTab(QWidget):
 
         # Часовий період (F-3.4)
         controls_row.addWidget(_icon_label(Icons.LATENCY, 16))
-        self._lbl_period = QLabel("Період:")
+        self._lbl_period = QLabel(_("Period:"))
         self._lbl_period.setStyleSheet("color: #737373; font-size: 12px; font-family: 'Montserrat', sans-serif; font-weight: 600;")
         controls_row.addWidget(self._lbl_period)
 
         self._period_combo = QComboBox()
-        self._period_combo.addItem("Реальний час", "realtime")
-        self._period_combo.addItem("1 хвилина", "1min")
-        self._period_combo.addItem("15 хвилин", "15min")
-        self._period_combo.addItem("1 година", "1hour")
-        self._period_combo.addItem("1 доба", "1day")
-        self._period_combo.addItem("Увесь час", "all")
+        for code, text in _PERIOD_TITLES.items():
+            self._period_combo.addItem(_(text), code)
         self._period_combo.setFixedWidth(180)
         self._period_combo.setStyleSheet(self._combo_style())
         self._period_combo.currentIndexChanged.connect(self._on_period_changed)
         controls_row.addWidget(self._period_combo)
 
         self._btn_chart_picker = QToolButton()
-        self._btn_chart_picker.setText("Вікна графіків")
+        self._btn_chart_picker.setText(_("Chart Windows"))
         self._btn_chart_picker.setIcon(themed_icon(Icons.CHART_WINDOWS))
         self._btn_chart_picker.setIconSize(QSize(16, 16))
-        self._btn_chart_picker.setToolTip(tr("chart_picker_tooltip", self._lang))
+        self._btn_chart_picker.setToolTip(_("Open or close chart windows"))
         self._btn_chart_picker.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self._btn_chart_picker.setStyleSheet("""
             QToolButton {
@@ -952,10 +903,10 @@ class DashboardTab(QWidget):
         controls_row.addWidget(self._btn_chart_picker)
 
         self._btn_chart_layout = QToolButton()
-        self._btn_chart_layout.setText("Макет")
+        self._btn_chart_layout.setText(_("Layout"))
         self._btn_chart_layout.setIcon(themed_icon(Icons.LAYOUT))
         self._btn_chart_layout.setIconSize(QSize(16, 16))
-        self._btn_chart_layout.setToolTip(tr("chart_layout_tooltip", self._lang))
+        self._btn_chart_layout.setToolTip(_("Arrange open chart windows"))
         self._btn_chart_layout.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self._btn_chart_layout.setStyleSheet(self._btn_chart_picker.styleSheet())
         self._layout_menu = QMenu(self._btn_chart_layout)
@@ -966,18 +917,7 @@ class DashboardTab(QWidget):
 
         root.addLayout(controls_row)
 
-        # ── Основна зона: Графіки + Топ-пристрої ────────────────────────
-        main_splitter = QSplitter(Qt.Orientation.Horizontal)
-        main_splitter.setChildrenCollapsible(False)
-        main_splitter.setHandleWidth(4)
-        main_splitter.setStyleSheet("""
-            QSplitter::handle {
-                background: #969696;
-                width: 2px;
-            }
-        """)
-
-        # Ліва частина: графіки
+        # ── Основна зона: графіки ───────────────────────────────────────
         charts_widget = QWidget()
         charts_lyt = QVBoxLayout(charts_widget)
         charts_lyt.setContentsMargins(0, 0, 0, 0)
@@ -1037,13 +977,6 @@ class DashboardTab(QWidget):
             "jitter": self._jitter_group,
             "loss": self._loss_group,
         }
-        chart_title_keys = {
-            "traffic": "chart_traffic_title",
-            "utilization": "chart_utilization_title",
-            "latency": "chart_latency_title",
-            "jitter": "chart_jitter_title",
-            "loss": "chart_loss_title",
-        }
         chart_icons = {
             "traffic": Icons.TRAFFIC,
             "utilization": Icons.UTILIZATION,
@@ -1057,8 +990,8 @@ class DashboardTab(QWidget):
             action.setIcon(themed_icon(chart_icons[key]))
             action.setCheckable(True)
             action.setChecked(key in self._visible_chart_keys)
-            action.setData(chart_title_keys[key])
-            action.setText(tr(chart_title_keys[key], self._lang))
+            action.setData(key)
+            action.setText(_chart_title(key))
             action.toggled.connect(
                 lambda checked, chart_key=key: self._on_chart_visibility_changed(chart_key, checked)
             )
@@ -1081,20 +1014,12 @@ class DashboardTab(QWidget):
         for layout_key in ("auto", "two_columns", "three_columns", "grid", "three_focus", "focus", "cascade"):
             action = QAction(self._layout_menu)
             action.setData(layout_key)
-            action.setText(tr(f"layout_{layout_key}", self._lang))
+            action.setText(_layout_title(layout_key))
             action.triggered.connect(lambda checked=False, key=layout_key: self._apply_chart_layout(key))
             self._layout_menu.addAction(action)
             self._layout_actions[layout_key] = action
 
-        # Права частина: Топ-пристрої (F-3.6)
-        self._top_devices = _TopDevicesPanel()
-
-        main_splitter.addWidget(charts_widget)
-        main_splitter.addWidget(self._top_devices)
-        main_splitter.setStretchFactor(0, 7)
-        main_splitter.setStretchFactor(1, 3)
-
-        root.addWidget(main_splitter, stretch=1)
+        root.addWidget(charts_widget, stretch=1)
 
     @staticmethod
     def _combo_style() -> str:
@@ -1118,47 +1043,44 @@ class DashboardTab(QWidget):
             }
         """
 
-    def retranslate_ui(self, lang: str = "uk") -> None:
+    def retranslate_ui(self) -> None:
         """Динамічне перемикання мови інтерфейсу."""
-        self._lang = lang
-        self._kpi_rx.set_title(tr("kpi_rx", lang))
-        self._kpi_tx.set_title(tr("kpi_tx", lang))
-        self._kpi_rtt.set_title(tr("kpi_rtt", lang))
-        self._kpi_jitter.set_title(tr("kpi_jitter", lang))
-        self._kpi_loss.set_title(tr("kpi_loss", lang))
-        self._kpi_dev.set_title(tr("kpi_devices", lang))
-        self._kpi_util.set_title(tr("kpi_utilization", lang))
-        self._lbl_source.setText(tr("traffic_source", lang))
-        self._lbl_period.setText(tr("period_label", lang))
-        self._btn_chart_picker.setText(tr("chart_picker", lang))
-        self._btn_chart_picker.setToolTip(tr("chart_picker_tooltip", lang))
-        self._btn_chart_layout.setText(tr("chart_layout", lang))
-        self._btn_chart_layout.setToolTip(tr("chart_layout_tooltip", lang))
-        for action in self._chart_actions.values():
-            action.setText(tr(action.data(), lang))
+        for chart in (self._chart_traffic, self._chart_utilization, self._chart_latency,
+                      self._chart_jitter, self._chart_loss):
+            chart.retranslate()
+        self._kpi_rx.set_title(_("Download"))
+        self._kpi_tx.set_title(_("Upload"))
+        self._kpi_rtt.set_title(_("RTT"))
+        self._kpi_jitter.set_title(_("Jitter"))
+        self._kpi_loss.set_title(_("Packet Loss"))
+        self._kpi_dev.set_title(_("Devices"))
+        self._kpi_util.set_title(_("Utilization"))
+        self._lbl_source.setText(_("Traffic Source:"))
+        self._lbl_period.setText(_("Period:"))
+        self._btn_chart_picker.setText(_("Chart Windows"))
+        self._btn_chart_picker.setToolTip(_("Open or close chart windows"))
+        self._btn_chart_layout.setText(_("Layout"))
+        self._btn_chart_layout.setToolTip(_("Arrange open chart windows"))
+        for key, action in self._chart_actions.items():
+            action.setText(_chart_title(key))
         for key, window in self._chart_windows.items():
             window.setWindowTitle(self._chart_window_title(key))
         for action in self._layout_actions.values():
-            action.setText(tr(f"layout_{action.data()}", lang))
-        self._top_devices.retranslate_ui(lang)
+            action.setText(_layout_title(action.data()))
 
         # Перемикач джерела
         curr_src_idx = self._source_combo.currentIndex()
         self._source_combo.blockSignals(True)
-        self._source_combo.setItemText(0, tr("source_local", lang))
-        self._source_combo.setItemText(1, tr("source_router", lang))
+        self._source_combo.setItemText(0, _("Local PC"))
+        self._source_combo.setItemText(1, _("Router WAN"))
         self._source_combo.setCurrentIndex(curr_src_idx)
         self._source_combo.blockSignals(False)
 
         # Перемикач періоду
         curr_period_idx = self._period_combo.currentIndex()
         self._period_combo.blockSignals(True)
-        self._period_combo.setItemText(0, tr("period_realtime", lang))
-        self._period_combo.setItemText(1, tr("period_1min", lang))
-        self._period_combo.setItemText(2, tr("period_15min", lang))
-        self._period_combo.setItemText(3, tr("period_1hour", lang))
-        self._period_combo.setItemText(4, tr("period_1day", lang))
-        self._period_combo.setItemText(5, tr("period_all", lang))
+        for i, text in enumerate(_PERIOD_TITLES.values()):
+            self._period_combo.setItemText(i, _(text))
         self._period_combo.setCurrentIndex(curr_period_idx)
         self._period_combo.blockSignals(False)
 
@@ -1206,9 +1128,9 @@ class DashboardTab(QWidget):
         if zone == "top":
             menu = QMenu(self)
             choices = (
-                (tr("snap_full", self._lang), "full"),
-                (tr("snap_top_half", self._lang), "top_half"),
-                (tr("snap_bottom_half", self._lang), "bottom_half"),
+                (_("Full chart workspace"), "full"),
+                (_("Top half"), "top_half"),
+                (_("Bottom half"), "bottom_half"),
             )
             for title, choice in choices:
                 action = menu.addAction(title)
@@ -1305,11 +1227,11 @@ class DashboardTab(QWidget):
             return
 
         menu = QMenu(self)
-        menu.setTitle(tr("snap_assist", self._lang))
+        menu.setTitle(_("Choose a chart to fill the remaining area"))
         for candidate in candidates:
             submenu = menu.addMenu(candidate.windowTitle())
             for zone in available:
-                action = submenu.addAction(tr(f"snap_zone_{zone}", self._lang))
+                action = submenu.addAction(_snap_zone_title(zone))
                 action.setData((candidate.chart_key, zone))
 
         chosen = menu.exec(QCursor.pos())
@@ -1346,14 +1268,7 @@ class DashboardTab(QWidget):
         self._snapped_windows.pop(window, None)
 
     def _chart_window_title(self, chart_key: str) -> str:
-        title_key = {
-            "traffic": "chart_traffic_title",
-            "utilization": "chart_utilization_title",
-            "latency": "chart_latency_title",
-            "jitter": "chart_jitter_title",
-            "loss": "chart_loss_title",
-        }[chart_key]
-        return tr(title_key, self._lang)
+        return _chart_title(chart_key)
 
     def _on_chart_window_closed(self, chart_key: str) -> None:
         action = self._chart_actions[chart_key]
@@ -1449,8 +1364,80 @@ class DashboardTab(QWidget):
 
     def _on_period_changed(self, index: int) -> None:
         self._active_period = self._period_combo.itemData(index)
-        if self._active_period != "realtime":
+        if self._active_period == "custom":
+            self._select_custom_period()
+        elif self._active_period != "realtime":
             self._load_period_stats()
+
+    def _select_custom_period(self) -> None:
+        """Відкрити діалог вибору довільного діапазону часу (F-3.4)."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle(_("Select Time Period"))
+        dlg.setStyleSheet("""
+            QDialog {
+                background-color: #252627;
+                color: #CAC9C9;
+                font-family: 'Montserrat', sans-serif;
+            }
+            QLabel {
+                color: #CAC9C9;
+                font-size: 12px;
+            }
+            QDateTimeEdit {
+                background-color: #1e1e1e;
+                color: #CAC9C9;
+                border: 1px solid #969696;
+                border-radius: 4px;
+                padding: 4px;
+            }
+            QPushButton {
+                background: #8A0F0F;
+                color: #FFFFFF;
+                border: none;
+                border-radius: 4px;
+                padding: 6px 16px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background: #a91313;
+            }
+        """)
+        vbox = QVBoxLayout(dlg)
+        vbox.setSpacing(10)
+
+        now = QDateTime.currentDateTime()
+        one_hour_ago = now.addSecs(-3600)
+
+        lbl_start = QLabel(_("Start:"))
+        dt_start = QDateTimeEdit(one_hour_ago)
+        dt_start.setCalendarPopup(True)
+
+        lbl_end = QLabel(_("End:"))
+        dt_end = QDateTimeEdit(now)
+        dt_end.setCalendarPopup(True)
+
+        vbox.addWidget(lbl_start)
+        vbox.addWidget(dt_start)
+        vbox.addWidget(lbl_end)
+        vbox.addWidget(dt_end)
+
+        btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        btns.button(QDialogButtonBox.StandardButton.Ok).setText(_("OK"))
+        btns.button(QDialogButtonBox.StandardButton.Cancel).setText(_("Cancel"))
+        btns.accepted.connect(dlg.accept)
+        btns.rejected.connect(dlg.reject)
+        vbox.addWidget(btns)
+
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self._custom_since_ts = dt_start.dateTime().toSecsSinceEpoch()
+            self._custom_until_ts = dt_end.dateTime().toSecsSinceEpoch()
+            self._load_period_stats()
+        else:
+            # Повернутись до realtime
+            self._period_combo.blockSignals(True)
+            self._period_combo.setCurrentIndex(0)
+            self._active_period = "realtime"
+            self._period_combo.blockSignals(False)
 
     # ------------------------------------------------------------------
     # Slots — підключаються з MainWindow
@@ -1532,43 +1519,45 @@ class DashboardTab(QWidget):
         except Exception:
             pass
 
-    @Slot(float)
-    def on_link_speed_detected(self, speed_bps: float) -> None:
-        """Оновити ємність каналу від InterfaceCollector (LinkSpeed)."""
-        if speed_bps > 0:
-            self._link_capacity_bps = speed_bps
 
     # ------------------------------------------------------------------
     # Display helpers
     # ------------------------------------------------------------------
 
+    def set_link_capacity(self, source: str, bps: float) -> None:
+        """Задати ємність каналу для джерела ("local" або "router"), біт/с. 0 - невідомо."""
+        self._capacity_bps[source] = float(bps or 0.0)
+
+    def _link_capacity_bps(self) -> float:
+        """Ємність каналу для поточного джерела трафіку."""
+        return self._capacity_bps.get(self._traffic_source, 0.0)
+
     def _update_traffic_display(self, rx: float, tx: float) -> None:
         """Оновити KPI та графік трафіку."""
-        lang = self._lang
 
         if self._active_period == "realtime":
             self._kpi_rx.set_value(
-                _bps_str(rx, lang),
-                self._calc_avg_max_str(self._rx_history, lambda v: _bps_str(v, lang)),
+                _bps_str(rx),
+                self._calc_avg_max_str(self._rx_history, lambda v: _bps_str(v)),
             )
             self._kpi_tx.set_value(
-                _bps_str(tx, lang),
-                self._calc_avg_max_str(self._tx_history, lambda v: _bps_str(v, lang)),
+                _bps_str(tx),
+                self._calc_avg_max_str(self._tx_history, lambda v: _bps_str(v)),
             )
 
         self._chart_traffic.update_data(rx, tx)
 
         # Утилізація (F-3.2)
-        if self._link_capacity_bps > 0:
+        capacity = self._link_capacity_bps()
+        if capacity > 0:
             peak = max(rx, tx)
-            util_pct = min(peak / self._link_capacity_bps * 100, 100.0)
+            util_pct = min(peak / capacity * 100, 100.0)
             self._util_history.append(util_pct)
             self._kpi_util.set_utilization(util_pct)
             self._chart_utilization.update_util(util_pct)
 
     def _update_ping_kpi(self) -> None:
         """Оновити KPI карток RTT/Jitter/Loss з пріоритетом external > gateway > dns."""
-        lang = self._lang
         if self._active_period != "realtime":
             return  # при обраному періоді KPI показує статистику з БД
 
@@ -1576,8 +1565,8 @@ class DashboardTab(QWidget):
             if pref in self._rtt_history and self._rtt_history[pref]:
                 rtt_val = self._rtt_history[pref][-1]
                 self._kpi_rtt.set_value(
-                    _ms_str(rtt_val, lang),
-                    self._calc_avg_max_str(self._rtt_history[pref], lambda v: _ms_str(v, lang)),
+                    _ms_str(rtt_val),
+                    self._calc_avg_max_str(self._rtt_history[pref], lambda v: _ms_str(v)),
                 )
                 break
 
@@ -1585,8 +1574,8 @@ class DashboardTab(QWidget):
             if pref in self._jitter_history and self._jitter_history[pref]:
                 jitter_val = self._jitter_history[pref][-1]
                 self._kpi_jitter.set_value(
-                    _ms_str(jitter_val, lang),
-                    self._calc_avg_max_str(self._jitter_history[pref], lambda v: _ms_str(v, lang)),
+                    _ms_str(jitter_val),
+                    self._calc_avg_max_str(self._jitter_history[pref], lambda v: _ms_str(v)),
                 )
                 break
 
@@ -1603,28 +1592,38 @@ class DashboardTab(QWidget):
         """Завантажити агреговані метрики з БД за обраний часовий період (F-3.4)."""
         if self._active_period == "realtime":
             return
-
-        lang = self._lang
         now = time.time()
 
         # Визначити початок часового вікна
         period_seconds = _PERIODS.get(self._active_period, 0)
-        if self._active_period == "all":
+        if self._active_period == "custom":
+            since_ts = self._custom_since_ts
+            until_ts = self._custom_until_ts if self._custom_until_ts > 0 else now
+            diff = max(1.0, until_ts - since_ts)
+            if diff <= 120:
+                bucket_s = 2.0
+            elif diff <= 3600:
+                bucket_s = 30.0
+            elif diff <= 86400:
+                bucket_s = 300.0
+            else:
+                bucket_s = 3600.0
+        elif self._active_period == "all":
             since_ts = 0.0
+            until_ts = now
+            bucket_s = 3600.0
         elif period_seconds > 0:
             since_ts = now - period_seconds
+            until_ts = now
+            bucket_map = {
+                "1min":  5.0,
+                "15min": 30.0,
+                "1hour": 60.0,
+                "1day":  900.0,
+            }
+            bucket_s = bucket_map.get(self._active_period, 60.0)
         else:
             return
-
-        # Визначити bucket розмір для агрегації
-        bucket_map = {
-            "1min":  5.0,
-            "15min": 30.0,
-            "1hour": 60.0,
-            "1day":  900.0,
-            "all":   3600.0,
-        }
-        bucket_s = bucket_map.get(self._active_period, 60.0)
 
         # Завантажити статистику трафіку
         source_id = "local:all_ifaces" if self._traffic_source == "local" else "router:wan"
@@ -1637,17 +1636,29 @@ class DashboardTab(QWidget):
                 max_tx = max((r.get("max_tx", 0) or 0 for r in agg), default=0)
 
                 self._kpi_rx.set_value(
-                    _bps_str(avg_rx, lang),
-                    f"avg {_bps_str(avg_rx, lang)} · max {_bps_str(max_rx, lang)}",
+                    _bps_str(avg_rx),
+                    _("avg {avg} · max {max}").format(avg=_bps_str(avg_rx), max=_bps_str(max_rx)),
                 )
                 self._kpi_tx.set_value(
-                    _bps_str(avg_tx, lang),
-                    f"avg {_bps_str(avg_tx, lang)} · max {_bps_str(max_tx, lang)}",
+                    _bps_str(avg_tx),
+                    _("avg {avg} · max {max}").format(avg=_bps_str(avg_tx), max=_bps_str(max_tx)),
                 )
+
+                # Відобразити на графіках трафіку та утилізації
+                ts_list = [r["bucket"] for r in agg]
+                rx_list = [r.get("avg_rx", 0) or 0 for r in agg]
+                tx_list = [r.get("avg_tx", 0) or 0 for r in agg]
+                self._chart_traffic.set_historical_data(ts_list, rx_list, tx_list)
+
+                capacity = self._link_capacity_bps()
+                if capacity > 0:
+                    pct_list = [min(max(rx, tx) / capacity * 100.0, 100.0)
+                                for rx, tx in zip(rx_list, tx_list)]
+                    self._chart_utilization.set_historical_data(ts_list, pct_list)
         except Exception:
             pass
 
-        # Завантажити статистику RTT
+        # Завантажити статистику RTT, Jitter, Loss
         for target_label in ("external", "gateway", "dns"):
             try:
                 agg = self._db.get_aggregated_metrics(f"ping:{target_label}", since_ts, bucket_s)
@@ -1656,16 +1667,22 @@ class DashboardTab(QWidget):
                     max_rtt = max((r.get("max_rtt", 0) or 0 for r in agg), default=0)
                     avg_loss = sum(r.get("avg_loss", 0) or 0 for r in agg) / len(agg)
 
+                    ts_list = [r["bucket"] for r in agg]
+                    rtt_list = [r.get("avg_rtt", 0) or 0 for r in agg]
+                    loss_list = [r.get("avg_loss", 0) or 0 for r in agg]
+
+                    self._chart_latency.set_historical_data(target_label, ts_list, rtt_list)
+                    self._chart_loss.set_historical_data(target_label, ts_list, loss_list)
+
                     if target_label == "external" or (target_label == "gateway" and "external" not in self._rtt_history):
                         self._kpi_rtt.set_value(
-                            _ms_str(avg_rtt, lang),
-                            f"avg {_ms_str(avg_rtt, lang)} · max {_ms_str(max_rtt, lang)}",
+                            _ms_str(avg_rtt),
+                            _("avg {avg} · max {max}").format(avg=_ms_str(avg_rtt), max=_ms_str(max_rtt)),
                         )
                         self._kpi_loss.set_value(
                             _pct_str(avg_loss),
-                            f"avg {_pct_str(avg_loss)}",
+                            _("avg {avg}").format(avg=_pct_str(avg_loss)),
                         )
-                    break
             except Exception:
                 pass
 
@@ -1679,12 +1696,9 @@ class DashboardTab(QWidget):
             return ""
         avg = sum(vals) / len(vals)
         mx = max(vals)
-        return f"avg {fmt_fn(avg)} · max {fmt_fn(mx)}"
+        return _("avg {avg} · max {max}").format(avg=fmt_fn(avg), max=fmt_fn(mx))
 
     def set_device_count(self, count: int) -> None:
         """Оновити KPI-картку кількості пристроїв."""
         self._kpi_dev.set_value(str(count))
 
-    def update_top_devices(self, nodes: List[Node]) -> None:
-        """Оновити панель топ-пристроїв (F-3.6)."""
-        self._top_devices.set_devices_from_nodes(nodes, self._lang)

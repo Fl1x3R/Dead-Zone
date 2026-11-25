@@ -4,7 +4,6 @@ tests/test_ping_collector.py
 Модульні тести для collectors/ping.py (тиждень 2).
 """
 
-import time
 from unittest.mock import patch, MagicMock
 
 import pytest

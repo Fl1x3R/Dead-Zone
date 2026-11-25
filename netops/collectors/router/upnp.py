@@ -22,6 +22,7 @@ from PySide6.QtCore import Signal
 
 from netops.collectors.base import BaseCollector
 from netops.core.models import Metric
+from netops.core.packet_bus import SELF, emit_packet
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +64,11 @@ class UpnpCollector(BaseCollector):
     def collect(self) -> None:
         rx_bytes = self._soap_get_bytes("GetTotalBytesReceived")
         tx_bytes = self._soap_get_bytes("GetTotalBytesSent")
+
+        if self.host:                      # два SOAP-запити (прийом/передача) і відповіді
+            for _ in range(2):
+                emit_packet(SELF, self.host, "upnp", 420)
+                emit_packet(self.host, SELF, "upnp", 520)
 
         if rx_bytes is None or tx_bytes is None:
             return

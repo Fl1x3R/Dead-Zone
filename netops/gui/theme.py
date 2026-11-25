@@ -88,26 +88,17 @@ ICONS_DIR = Path(__file__).resolve().parents[1] / "assets" / "ico"
 
 class Icons:
     """Paths to the PNG icon set in assets/ico."""
-    MENU = ICONS_DIR / "icons_menu.png"
     SETTINGS = ICONS_DIR / "settings.png"
     CHART_WINDOWS = ICONS_DIR / "CHART_WINDOWS.png"
     LAYOUT = ICONS_DIR / "LAYOUT.png"
     FIT = ICONS_DIR / "FIT.png"
-    SETTINGS_SMALL = SETTINGS
-    ARRANGE = SETTINGS_SMALL
+    ARRANGE = SETTINGS
     ARRANGE_SIZE = (14, 14)
-    ONLINE = ICONS_DIR / "ONLINE.png"
-    OFFLINE = ICONS_DIR / "OFFLINE.png"
-    STATUS_UNKNOWN = ICONS_DIR / "STATUS_UNKNOWN.png"
     REFRESH = ICONS_DIR / "REFRESH.png"
-    PROGRESS = REFRESH
-    SEARCH = ICONS_DIR / "SEARCH.png"
     DOWNLOAD = ICONS_DIR / "DOWNLOAD.png"
     UPLOAD = ICONS_DIR / "UPLOAD.png"
     DASHBOARD = ICONS_DIR / "DASHBOARD.png"
     TOPOLOGY = ICONS_DIR / "TOPOLOGY.png"
-    EVENTS = ICONS_DIR / "EVENTS.png"
-    RECOMMENDATIONS = ICONS_DIR / "RECOMMENDATIONS.png"
     TRAFFIC = ICONS_DIR / "TRAFFIC.png"
     UTILIZATION = ICONS_DIR / "UTILIZATION.png"
     LATENCY = ICONS_DIR / "LATENCY.png"
@@ -115,51 +106,10 @@ class Icons:
     JITTER = ICONS_DIR / "JITTER.png"
     DEVICE = ICONS_DIR / "DEVICE.png"
     COMPUTER = ICONS_DIR / "COMPUTER.png"
-    TOP_DEVICES = ICONS_DIR / "TOP_DEVICES.png"
-    GATEWAY = ICONS_DIR / "GATEWAY.png"
-    DNS = ICONS_DIR / "DNS.png"
     INTERNET = ICONS_DIR / "INTERNET.png"
-    WARNING = ICONS_DIR / "WARNING.png"
     UNKNOWN = ICONS_DIR / "UNKNOWN.png"
 
 
-class Glyphs:
-    """Текстові заглушки без емодзі для сумісності."""
-    MENU = ""
-    SETTINGS = ""
-    CHART_WINDOWS = ""
-    LAYOUT = ""
-    FIT = ""
-    ARRANGE = ""
-    ONLINE = ""
-    OFFLINE = ""
-    STATUS_UNKNOWN = ""
-    PROGRESS = ""
-    UK_FLAG = ""
-    GB_FLAG = ""
-    TRACEROUTE = ""
-    INFO = ""
-    REFRESH = ""
-    SEARCH = ""
-    DOWNLOAD = ""
-    UPLOAD = ""
-    DASHBOARD = ""
-    TOPOLOGY = ""
-    EVENTS = ""
-    RECOMMENDATIONS = ""
-    TRAFFIC = ""
-    UTILIZATION = ""
-    LATENCY = ""
-    LOSS = ""
-    JITTER = ""
-    DEVICE = ""
-    COMPUTER = ""
-    TOP_DEVICES = ""
-    GATEWAY = ""
-    DNS = ""
-    INTERNET = ""
-    WARNING = ""
-    UNKNOWN = ""
 
 
 NODE_ICONS = {
@@ -174,17 +124,6 @@ NODE_ICONS = {
     NodeType.UNKNOWN: Icons.UNKNOWN,
 }
 
-NODE_GLYPHS = {
-    NodeType.PC: "",
-    NodeType.ROUTER: "",
-    NodeType.SWITCH: "",
-    NodeType.PHONE: "",
-    NodeType.TV: "",
-    NodeType.IOT: "",
-    NodeType.HOP: "",
-    NodeType.INTERNET: "",
-    NodeType.UNKNOWN: "",
-}
 
 
 def asset_path(name: str) -> Path:
@@ -196,12 +135,9 @@ def asset_path(name: str) -> Path:
 
 # Image resources live beside this module; callers use these shared paths.
 LOGO_PATH = asset_path("Logo.png")
-APP_ICON_PATH = asset_path("icon.ico")
+APP_ICON_PATH = ICONS_DIR / "icon.ico"
 
 
-def qcolor(value: str) -> QColor:
-    """Create a QColor from a shared theme token."""
-    return QColor(value)
 
 
 def themed_pixmap(path: Path, color: str = Colors.ICON) -> QPixmap:

@@ -17,13 +17,15 @@ import logging
 import subprocess
 import re
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 from PySide6.QtCore import Signal
 
 from netops.collectors.base import BaseCollector
 from netops.core.models import Metric
+from netops.core.netutil import detect_physical_gateway
+from netops.core.packet_bus import SELF, emit_packet
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +38,6 @@ class _TargetState:
     """Внутрішній стан для розрахунку джитеру за RFC 3550."""
     prev_rtt: Optional[float] = None
     jitter: float = 0.0
-    rtt_history: List[float] = field(default_factory=list)
 
 
 class PingCollector(BaseCollector):
@@ -48,12 +49,6 @@ class PingCollector(BaseCollector):
     """
 
     data_ready: Signal = Signal(object)   # Metric
-
-    # Відомі віртуальні адаптери, які слід ігнорувати при пошуку шлюзу
-    _VIRTUAL_KEYWORDS = (
-        "radmin", "hyper-v", "vethernet", "vmware", "virtualbox",
-        "docker", "wsl", "loopback", "bluetooth", "teredo", "isatap",
-    )
 
     def __init__(
         self,
@@ -91,6 +86,11 @@ class PingCollector(BaseCollector):
         """Один цикл збору: пінг кожної цілі по черзі."""
         for label, ip in self._targets.items():
             rtt_ms, loss_pct, individual_rtts = self._ping(ip)
+            # Справжні ICMP-пакети цього циклу: усі запити та стільки відповідей, скільки отримано
+            for _ in range(self.count):
+                emit_packet(SELF, ip, "icmp", 74)
+            for _ in individual_rtts:
+                emit_packet(ip, SELF, "icmp", 74)
             jitter_ms = self._update_jitter(label, rtt_ms, individual_rtts)
 
             metric = Metric(
@@ -231,45 +231,7 @@ class PingCollector(BaseCollector):
 
         return targets
 
-    @classmethod
-    def _detect_physical_gateway(cls) -> Optional[str]:
-        """
-        Визначити IP фізичного шлюзу, ігноруючи віртуальні адаптери
-        (Radmin VPN, Hyper-V, vEthernet тощо).
-        """
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-        try:
-            out = subprocess.check_output(
-                ["ipconfig", "/all"],
-                text=True, encoding="cp866", errors="ignore",
-                creationflags=flags,
-                timeout=10,
-            )
-        except Exception as exc:
-            logger.warning("ipconfig failed: %s", exc)
-            return None
-
-        # Парсимо блоки адаптерів
-        current_adapter = ""
-        is_virtual = False
-        for line in out.splitlines():
-            stripped = line.strip()
-
-            # Початок нового блоку адаптера
-            if line and not line[0].isspace() and ":" in line:
-                current_adapter = line
-                lower = current_adapter.lower()
-                is_virtual = any(kw in lower for kw in cls._VIRTUAL_KEYWORDS)
-
-            # Шлюз
-            if ("шлюз" in stripped.lower() or "gateway" in stripped.lower()):
-                if is_virtual:
-                    continue
-                m = re.search(r"(\d+\.\d+\.\d+\.\d+)", stripped)
-                if m:
-                    gw = m.group(1)
-                    # Ігноруємо адреси типу 26.x.x.x (Radmin) або 0.0.0.0
-                    if not gw.startswith("26.") and gw != "0.0.0.0":
-                        return gw
-
-        return None
+    @staticmethod
+    def _detect_physical_gateway() -> Optional[str]:
+        """IP фізичного шлюзу (спільна реалізація в core.netutil)."""
+        return detect_physical_gateway()

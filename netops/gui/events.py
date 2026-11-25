@@ -9,7 +9,6 @@ gui/events.py
 from __future__ import annotations
 
 import time
-from typing import List
 
 from PySide6.QtCore import Qt, Slot
 from PySide6.QtGui import QColor
@@ -19,8 +18,11 @@ from PySide6.QtWidgets import (
 )
 
 from netops.core.database import Database
+from netops.core.labels import event_type_label, level_label
+from netops.core.messages import render_msg
 from netops.core.models import Event, EventLevel
 from netops.gui.theme import Colors
+from netops.i18n import _
 
 
 _LEVEL_COLORS = {
@@ -46,19 +48,19 @@ class EventsTab(QWidget):
 
         # Панель інструментів
         toolbar = QHBoxLayout()
-        self._lbl_title = QLabel(" Журнал подій")
+        self._lbl_title = QLabel(_(" Event Log"))
         self._lbl_title.setStyleSheet("font-size: 15px; font-weight: 800; color: #CAC9C9; font-family: 'Montserrat', sans-serif;")
         toolbar.addWidget(self._lbl_title)
         toolbar.addStretch()
 
-        self._btn_clear = QPushButton(" Очистити")
+        self._btn_clear = QPushButton(_(" Clear Log"))
         self._btn_clear.clicked.connect(self._clear)
         toolbar.addWidget(self._btn_clear)
         layout.addLayout(toolbar)
 
         # Таблиця
         self._table = QTableWidget(0, 5)
-        self._table.setHorizontalHeaderLabels(["Час", "Рівень", "Тип", "Об'єкт", "Опис"])
+        self._table.setHorizontalHeaderLabels(self._header_labels())
         self._table.horizontalHeader().setStretchLastSection(True)
         self._table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self._table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
@@ -88,12 +90,34 @@ class EventsTab(QWidget):
         """)
         layout.addWidget(self._table, stretch=1)
 
-    def retranslate_ui(self, lang: str = "uk") -> None:
+    @staticmethod
+    def _event_cells(event: Event) -> list:
+        """Рівень, тип, об'єкт і опис події активною мовою."""
+        return [
+            level_label(event.level),
+            event_type_label(event.event_type),
+            event.obj_id,
+            render_msg(event.description),
+        ]
+
+    @staticmethod
+    def _header_labels() -> list:
+        return [_("Time"), _("Level"), _("Type"), _("Object"), _("Description")]
+
+    def retranslate_ui(self) -> None:
         """Перекласти заголовки таблиці подій."""
-        self._lbl_title.setText(" Журнал подій" if lang == "uk" else " Event Log")
-        self._btn_clear.setText(" Очистити журнал" if lang == "uk" else " Clear Log")
-        headers = ["Час", "Рівень", "Тип", "Об'єкт", "Опис"] if lang == "uk" else ["Time", "Level", "Type", "Object", "Description"]
-        self._table.setHorizontalHeaderLabels(headers)
+        self._lbl_title.setText(_(" Event Log"))
+        self._btn_clear.setText(_(" Clear Log"))
+        self._table.setHorizontalHeaderLabels(self._header_labels())
+        for row in range(self._table.rowCount()):
+            first = self._table.item(row, 0)
+            event = first.data(Qt.ItemDataRole.UserRole) if first is not None else None
+            if event is None:
+                continue
+            for col, text in enumerate(self._event_cells(event), start=1):
+                cell = self._table.item(row, col)
+                if cell is not None:
+                    cell.setText(text)
         self._table.verticalHeader().setVisible(False)
         self._table.setColumnWidth(0, 130)
         self._table.setColumnWidth(1, 80)
@@ -102,9 +126,9 @@ class EventsTab(QWidget):
 
     def _load_recent(self) -> None:
         """Завантажити останні події з БД."""
-        since = time.time() - 24 * 3600
+        since = time.time() - 30 * 24 * 3600  # та сама межа, що й політика зберігання подій
         try:
-            events = self._db.get_events(since_ts=since, limit=200)
+            events = self._db.get_events(since_ts=since, limit=500)
             for event in reversed(events):
                 self._insert_row(event)
         except Exception:
@@ -125,16 +149,11 @@ class EventsTab(QWidget):
         color = _LEVEL_COLORS.get(event.level, Colors.TEXT_PRIMARY)
         ts_str = time.strftime("%d.%m %H:%M:%S", time.localtime(event.ts))
 
-        cells = [
-            ts_str,
-            event.level.value,
-            event.event_type.value,
-            event.obj_id,
-            event.description,
-        ]
-        for col, text in enumerate(cells):
+        for col, text in enumerate([ts_str, *self._event_cells(event)]):
             item = QTableWidgetItem(text)
             item.setForeground(QColor(color))
+            if col == 0:
+                item.setData(Qt.ItemDataRole.UserRole, event)   # для перекладу рядка при зміні мови
             self._table.setItem(row, col, item)
 
         # Обмежити до 1000 рядків

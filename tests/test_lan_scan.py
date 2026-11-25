@@ -1,271 +1,93 @@
 """
-tests/test_lan_scan.py
-======================
-Модульні тести для LanScanCollector (F-1.4). Тиждень 3.
+Тести сканера LAN (collectors/lan_scan.py): MAC-утиліти, класифікація, оцінка ОС за TTL,
+додаткові підмережі, OUI-таблиця. Мережі не опитуються: лише чисті функції.
 """
-from __future__ import annotations
-
-import time
-from unittest.mock import MagicMock, patch
-
-import pytest
-
 from netops.collectors.lan_scan import (
-    LanScanCollector,
-    _get_arp_table,
-    _get_local_network,
-    _guess_node_type,
-    _lookup_vendor,
-    _ping_host,
-    _resolve_hostname,
+    OuiDatabase,
+    _extra_network_hosts,
+    _is_unicast_mac,
+    _os_from_ttl,
+    classify_node,
+    is_randomized_mac,
+    normalize_mac,
 )
-from netops.core.models import Node, NodeState, NodeType
+from netops.core.models import NodeType
 
 
-# ---------------------------------------------------------------------------
-# _lookup_vendor
-# ---------------------------------------------------------------------------
+class TestMac:
+    def test_normalize(self):
+        assert normalize_mac("aa-bb-cc-dd-ee-ff") == "AA:BB:CC:DD:EE:FF"
+        assert normalize_mac("aabb.ccdd.eeff") == "AA:BB:CC:DD:EE:FF"
 
-class TestLookupVendor:
-    def test_known_oui_apple(self):
-        # OUI a4c361 → Apple
-        result = _lookup_vendor("a4:c3:61:00:11:22")
-        assert result == "Apple"
+    def test_invalid_returns_empty(self):
+        assert normalize_mac("zz") == ""
+        assert normalize_mac("") == ""
 
-    def test_known_oui_tplink(self):
-        result = _lookup_vendor("f4:f2:6d:aa:bb:cc")
-        assert result == "TP-Link"
+    def test_randomized_bit(self):
+        assert is_randomized_mac("02:00:00:00:00:01") is True
+        assert is_randomized_mac("00:11:22:33:44:55") is False
 
-    def test_known_oui_samsung(self):
-        result = _lookup_vendor("00:17:99:01:02:03")
-        assert result == "Samsung"
-
-    def test_unknown_oui(self):
-        result = _lookup_vendor("ff:ee:dd:cc:bb:aa")
-        assert result == "Невідомий"
-
-    def test_empty_mac(self):
-        result = _lookup_vendor("")
-        assert result == "Невідомий"
-
-    def test_mac_with_dashes(self):
-        # MAC з дефісами
-        result = _lookup_vendor("a4-c3-61-00-11-22")
-        assert result == "Apple"
-
-    def test_mac_lowercase(self):
-        result = _lookup_vendor("a4:c3:61:00:11:22")
-        assert result == "Apple"
+    def test_unicast_filter(self):
+        assert _is_unicast_mac("00:11:22:33:44:55") is True
+        assert _is_unicast_mac("FF:FF:FF:FF:FF:FF") is False
+        assert _is_unicast_mac("01:00:5E:00:00:01") is False  # multicast
 
 
-# ---------------------------------------------------------------------------
-# _guess_node_type
-# ---------------------------------------------------------------------------
+class TestOsFromTtl:
+    def test_ranges(self):
+        assert _os_from_ttl(64).startswith("Linux")
+        assert _os_from_ttl(128).startswith("Windows")
+        assert _os_from_ttl(255).startswith("Network equipment")   # msgid; перекладається під час показу
 
-class TestGuessNodeType:
-    def test_router_by_vendor(self):
-        assert _guess_node_type("TP-Link", "") == NodeType.ROUTER
-        assert _guess_node_type("ASUS", "") == NodeType.ROUTER
-        assert _guess_node_type("D-Link", "") == NodeType.ROUTER
-
-    def test_router_by_hostname(self):
-        assert _guess_node_type("Невідомий", "router.home") == NodeType.ROUTER
-
-    def test_phone_by_vendor_samsung(self):
-        assert _guess_node_type("Samsung", "android-123") == NodeType.PHONE
-
-    def test_phone_by_vendor_xiaomi(self):
-        assert _guess_node_type("Xiaomi", "") == NodeType.PHONE
-
-    def test_phone_by_hostname(self):
-        assert _guess_node_type("Невідомий", "iPhone-14") == NodeType.PHONE
-
-    def test_tv_by_hostname(self):
-        assert _guess_node_type("Невідомий", "samsung-smart-tv") == NodeType.TV
-
-    def test_iot_raspberry(self):
-        assert _guess_node_type("Raspberry Pi", "") == NodeType.IOT
-
-    def test_iot_amazon(self):
-        assert _guess_node_type("Amazon", "") == NodeType.IOT
-
-    def test_unknown_default(self):
-        assert _guess_node_type("Невідомий", "desktop-xyz") == NodeType.PC
-
-    def test_unknown_no_clue(self):
-        result = _guess_node_type("Невідомий", "")
-        assert result == NodeType.UNKNOWN
+    def test_no_ttl(self):
+        assert _os_from_ttl(None) == ""
 
 
-# ---------------------------------------------------------------------------
-# _get_arp_table
-# ---------------------------------------------------------------------------
+class TestClassify:
+    def test_gateway_is_router(self):
+        assert classify_node(vendor="", hostname="", ports=set(), services=set(),
+                             ssdp_type="", is_gateway=True) == NodeType.ROUTER
 
-class TestGetArpTable:
-    def test_parse_typical_windows_arp(self):
-        arp_output = (
-            "\n"
-            "Інтерфейс: 192.168.1.100 --- 0x5\n"
-            "  Адреса Інтернету      Фізична адреса         Тип\n"
-            "  192.168.1.1           aa-bb-cc-dd-ee-ff     dynamic\n"
-            "  192.168.1.2           11-22-33-44-55-66     dynamic\n"
-            "  192.168.1.255         ff-ff-ff-ff-ff-ff     static\n"
-        )
-        with patch("subprocess.check_output", return_value=arp_output):
-            table = _get_arp_table()
+    def test_iphone_is_phone(self):
+        assert classify_node(vendor="Apple", hostname="iphone-14", ports=set(), services=set(),
+                             ssdp_type="", is_gateway=False) == NodeType.PHONE
 
-        assert "192.168.1.1" in table
-        assert table["192.168.1.1"] == "AA:BB:CC:DD:EE:FF"
-        assert "192.168.1.2" in table
-        assert table["192.168.1.2"] == "11:22:33:44:55:66"
+    def test_desktop_is_pc(self):
+        assert classify_node(vendor="", hostname="desktop-xyz", ports=set(), services=set(),
+                             ssdp_type="", is_gateway=False) == NodeType.PC
 
-    def test_parse_empty_output(self):
-        with patch("subprocess.check_output", return_value=""):
-            table = _get_arp_table()
-        assert table == {}
+    def test_raspberry_is_iot(self):
+        assert classify_node(vendor="Raspberry Pi", hostname="", ports=set(), services=set(),
+                             ssdp_type="", is_gateway=False) == NodeType.IOT
 
-    def test_subprocess_error(self):
-        with patch("subprocess.check_output", side_effect=Exception("err")):
-            table = _get_arp_table()
-        assert table == {}
+    def test_tv_token(self):
+        assert classify_node(vendor="Samsung", hostname="samsung-tv", ports=set(), services=set(),
+                             ssdp_type="", is_gateway=False) == NodeType.TV
+
+    def test_unknown(self):
+        assert classify_node(vendor="", hostname="", ports=set(), services=set(),
+                             ssdp_type="", is_gateway=False) == NodeType.UNKNOWN
 
 
-# ---------------------------------------------------------------------------
-# _resolve_hostname
-# ---------------------------------------------------------------------------
+class TestExtraNetworks:
+    def test_hosts_excluding_own_ip(self):
+        hosts = _extra_network_hosts(["192.168.50.0/29"], exclude="192.168.50.1", skip=set())
+        assert len(hosts) == 5
+        assert "192.168.50.1" not in hosts
 
-class TestResolveHostname:
-    def test_resolved_name(self):
-        with patch("socket.getfqdn", return_value="mydevice.local"):
-            result = _resolve_hostname("192.168.1.10", timeout=1.0)
-        assert result == "mydevice.local"
+    def test_skip_known(self):
+        hosts = _extra_network_hosts(["192.168.50.0/29"], exclude="", skip={"192.168.50.2"})
+        assert "192.168.50.2" not in hosts
 
-    def test_unresolved_returns_none(self):
-        # getfqdn повертає сам IP якщо не знайдено — очікуємо None
-        with patch("socket.getfqdn", return_value="192.168.1.10"):
-            result = _resolve_hostname("192.168.1.10", timeout=1.0)
-        assert result is None
-
-    def test_exception_returns_none(self):
-        with patch("socket.getfqdn", side_effect=Exception("err")):
-            result = _resolve_hostname("192.168.1.1", timeout=1.0)
-        assert result is None
+    def test_invalid_network_ignored(self):
+        assert _extra_network_hosts(["not-a-net"], exclude="", skip=set()) == []
 
 
-# ---------------------------------------------------------------------------
-# _get_local_network
-# ---------------------------------------------------------------------------
+class TestOui:
+    def test_fallback_vendor(self, tmp_path):
+        db = OuiDatabase(path=tmp_path / "missing.csv")
+        assert db.lookup("A4:C3:61:00:11:22") == "Apple"
 
-class TestGetLocalNetwork:
-    def test_returns_cidr_string(self):
-        import psutil
-        mock_addrs = {
-            "Ethernet": [
-                MagicMock(
-                    family=__import__("socket").AF_INET,
-                    address="192.168.1.100",
-                    netmask="255.255.255.0",
-                )
-            ]
-        }
-        with patch("psutil.net_if_addrs", return_value=mock_addrs):
-            result = _get_local_network()
-        assert result == "192.168.1.0/24"
-
-    def test_ignores_loopback(self):
-        import socket as _socket
-        mock_addrs = {
-            "Loopback Pseudo-Interface 1": [
-                MagicMock(
-                    family=_socket.AF_INET,
-                    address="127.0.0.1",
-                    netmask="255.0.0.0",
-                )
-            ]
-        }
-        with patch("psutil.net_if_addrs", return_value=mock_addrs):
-            result = _get_local_network()
-        assert result == ""
-
-    def test_ignores_link_local(self):
-        import socket as _socket
-        mock_addrs = {
-            "Ethernet": [
-                MagicMock(
-                    family=_socket.AF_INET,
-                    address="169.254.1.1",
-                    netmask="255.255.0.0",
-                )
-            ]
-        }
-        with patch("psutil.net_if_addrs", return_value=mock_addrs):
-            result = _get_local_network()
-        assert result == ""
-
-
-# ---------------------------------------------------------------------------
-# LanScanCollector — unit test collect()
-# ---------------------------------------------------------------------------
-
-class TestLanScanCollector:
-    def test_collect_emits_devices_found(self):
-        """collect() повинен емітувати devices_found зі списком Node."""
-        collector = LanScanCollector(network="192.168.1.0/24", interval_s=60)
-        received = []
-        collector.devices_found.connect(lambda nodes: received.extend(nodes))
-
-        with (
-            patch("netops.collectors.lan_scan._ping_host", return_value=True),
-            patch(
-                "netops.collectors.lan_scan._get_arp_table",
-                return_value={"192.168.1.1": "AA:BB:CC:DD:EE:FF"},
-            ),
-            patch("netops.collectors.lan_scan._resolve_hostname", return_value=None),
-        ):
-            # Скануємо лише 2 хости для швидкості
-            import ipaddress
-            hosts = list(ipaddress.IPv4Network("192.168.1.0/30").hosts())
-            with patch("ipaddress.IPv4Network.hosts", return_value=hosts):
-                collector.collect()
-
-        assert len(received) > 0
-        for node in received:
-            assert isinstance(node, Node)
-            assert node.state == NodeState.ONLINE
-
-    def test_collect_no_alive_hosts(self):
-        """Якщо пінг не проходить — сигнал не емітується."""
-        collector = LanScanCollector(network="192.168.1.0/30", interval_s=60)
-        received = []
-        collector.devices_found.connect(lambda nodes: received.extend(nodes))
-
-        with patch("netops.collectors.lan_scan._ping_host", return_value=False):
-            collector.collect()
-
-        assert received == []
-
-    def test_collect_invalid_network(self):
-        """Невалідна мережа — не кидає виняток."""
-        collector = LanScanCollector(network="not_a_network", interval_s=60)
-        # Не повинен кидати
-        collector.collect()
-
-    def test_node_mac_populated(self):
-        """MAC-адреса береться з ARP-таблиці."""
-        collector = LanScanCollector(network="10.0.0.0/30", interval_s=60)
-        received = []
-        collector.devices_found.connect(lambda nodes: received.extend(nodes))
-
-        with (
-            patch("netops.collectors.lan_scan._ping_host", return_value=True),
-            patch(
-                "netops.collectors.lan_scan._get_arp_table",
-                return_value={"10.0.0.1": "AA:BB:CC:DD:EE:FF", "10.0.0.2": "11:22:33:44:55:66"},
-            ),
-            patch("netops.collectors.lan_scan._resolve_hostname", return_value=None),
-        ):
-            collector.collect()
-
-        macs = {n.ip: n.mac for n in received}
-        assert macs.get("10.0.0.1") == "AA:BB:CC:DD:EE:FF"
-        assert macs.get("10.0.0.2") == "11:22:33:44:55:66"
+    def test_unknown_vendor(self, tmp_path):
+        db = OuiDatabase(path=tmp_path / "missing.csv")
+        assert db.lookup("FF:EE:DD:00:00:00") == ""

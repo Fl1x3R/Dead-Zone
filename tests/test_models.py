@@ -8,8 +8,7 @@ import time
 import pytest
 from netops.core.models import (
     Event, EventLevel, EventType,
-    Link, LinkState, LinkType,
-    Metric,
+    Link, Metric,
     Node, NodeState, NodeType,
 )
 

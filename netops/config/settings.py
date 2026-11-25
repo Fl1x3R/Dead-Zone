@@ -22,10 +22,11 @@ logger = logging.getLogger(__name__)
 
 if getattr(sys, "frozen", False):
     exe_dir = Path(sys.executable).parent
-    if (exe_dir / "config" / "settings.json").exists():
-        _PROJECT_ROOT = exe_dir
-    elif (exe_dir.parent / "config" / "settings.json").exists():
+    # Спершу батьківська папка: exe збирається в <проєкт>\dist, а config лежить у проєкті
+    if (exe_dir.parent / "config" / "settings.json").exists():
         _PROJECT_ROOT = exe_dir.parent
+    elif (exe_dir / "config" / "settings.json").exists():
+        _PROJECT_ROOT = exe_dir
     elif (Path.cwd() / "config" / "settings.json").exists():
         _PROJECT_ROOT = Path.cwd()
     else:
@@ -52,12 +53,20 @@ _DEFAULTS: dict[str, Any] = {
     "warn_pct":            70.0,
     "crit_pct":            90.0,
     "debounce_n":          3,
+    # Ємність WAN, Мбіт/с (0 = взяти з виміру speedtest)
+    "wan_capacity_mbps":   0,
+    # Вимір ємності каналу (F-1.6)
+    "speedtest_enabled":   True,
+    # Справжнє захоплення пакетів цього ПК для анімації (потрібні scapy і Npcap)
+    "packet_capture_enabled": False,
     # Зберігання
     "db_path":             "data/netops.db",
     # UI
     "language":            "uk",
     "theme":               "dark",
     "layout_mode":         "auto",
+    # Екран вибору мови після завантаження вже пройдено (скидається кнопкою ✕ у налаштуваннях)
+    "setup_completed":     False,
 }
 
 
@@ -92,6 +101,13 @@ class Settings:
 
     def set_secret(self, key: str, value: str) -> None:
         self._secrets[key] = value
+
+    def reset_to_defaults(self) -> None:
+        """Повернути початкові налаштування й зберегти. Логін і пароль роутера (secrets) не чіпаються,
+        SNMP community повертається до "public"."""
+        self._data = dict(_DEFAULTS)
+        self._secrets["snmp_community"] = "public"
+        self.save()
 
     # Зручний доступ через атрибути
     def __getattr__(self, name: str) -> Any:

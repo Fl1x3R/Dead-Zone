@@ -1,10 +1,8 @@
-# Команди для Dead Zone 0.3.3
+# Команди для Dead Zone 0.4.0
 
-Команди нижче розраховані на PowerShell, запущений у корені репозиторію.
+Команди розраховані на PowerShell, запущений у корені репозиторію.
 
 ## Створення середовища
-
-Створити віртуальне середовище, встановити проєктні залежності та запустити програму:
 
 ```powershell
 python -m venv .venv
@@ -13,10 +11,16 @@ python -m venv .venv
 .\.venv\Scripts\python.exe run.py
 ```
 
-Якщо `python` не знайдено, встановіть Python і додайте його до `PATH`. У Windows launcher `py` може бути доступним замість команди `python`:
+Якщо `python` не знайдено, встановіть Python і додайте його до `PATH` або скористайтеся Windows launcher:
 
 ```powershell
 py -3.12 -m venv .venv
+```
+
+Якщо `.venv` створено через `uv`, у ньому немає `pip`. Тоді залежності встановлюються так:
+
+```powershell
+uv pip install -r requirements.txt --python .\.venv\Scripts\python.exe
 ```
 
 Запуск як Python-модуля:
@@ -25,140 +29,146 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m netops
 ```
 
-Активувати середовище в поточному PowerShell-сеансі (необов’язково):
+Активувати середовище в поточному сеансі (необов'язково):
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
-python run.py
 ```
 
-## Запуск готового EXE
-
-Якщо EXE уже створений:
+## Запуск і збірка EXE
 
 ```powershell
 & ".\dist\Dead Zone.exe"
 ```
-
-## Збирання EXE
-
-Скрипт потребує `.venv` з установленими залежностями та PyInstaller:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pyinstaller
 .\dist\build_exe.bat
 ```
 
-Збірка використовує `DeadZone.spec`, складає результат у тимчасовий staging-каталог і підміняє `dist\Dead Zone.exe` лише після успіху. Закрийте запущений EXE перед збіркою. Якщо потрібна діагностика з консоллю, змініть параметр `console` у spec локально; звичайна збірка запускається як GUI.
+Збірка використовує `DeadZone.spec`, складає результат у тимчасовий каталог і замінює `dist\Dead Zone.exe` лише після успіху. Закрийте запущений EXE перед збіркою. Якщо змінювали переклади, спершу виконайте `python tools\i18n.py compile`. Для діагностики з консоллю тимчасово змініть `console` у spec.
 
 ## Тести
 
-Запустити весь набір:
+Увесь набір:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Запустити файл або один тест:
+Окремий файл або тест:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/test_graph.py -v
 .\.venv\Scripts\python.exe -m pytest tests/test_graph.py::TestSetGateway -v
 ```
 
-Тестові модулі:
+Тести GUI можна запускати без видимих вікон:
+
+```powershell
+$env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
+```
+
+Частина GUI-тестів створює головне вікно з вашим `config/settings.json` і може його перезаписати (наприклад, мову).
 
 | Файл | Що перевіряє |
 | --- | --- |
-| `tests/test_models.py` | Типи сутностей і розрахунок утилізації каналу |
-| `tests/test_database.py` | SQLite, збереження та читання вузлів/метрик/подій |
-| `tests/test_event_engine.py` | Пороги та debounce рушія подій |
-| `tests/test_interface_collector.py` | Метрики мережевих адаптерів |
-| `tests/test_ping_collector.py` | Парсинг ping, jitter, цілі та шлюз |
-| `tests/test_upnp_collector.py` | SOAP/UPnP WAN-лічильники |
-| `tests/test_lan_scan.py` | Виявлення вузлів LAN, ARP, OUI |
-| `tests/test_traceroute.py` | Windows traceroute та вузли маршруту |
-| `tests/test_graph.py` | Граф мережі та його алгоритми |
-| `tests/test_gui_tabs.py` | Ініціалізація та поведінка GUI-вкладок |
+| `tests/test_models.py` | Моделі та розрахунок утилізації каналу |
+| `tests/test_database.py` | SQLite: вузли, метрики, події |
+| `tests/test_event_engine.py` | Пороги та debounce |
+| `tests/test_interface_collector.py` | Метрики адаптерів |
+| `tests/test_ping_collector.py` | Парсинг ping, jitter, шлюз |
+| `tests/test_upnp_collector.py` | UPnP WAN-лічильники |
+| `tests/test_lan_scan.py` | Виявлення пристроїв LAN |
+| `tests/test_traceroute.py` | Traceroute та вузли маршруту |
+| `tests/test_graph.py` | Граф мережі та алгоритми |
+| `tests/test_analysis.py` | Навантаження, min-cut, «Що, якби», рекомендації |
+| `tests/test_packets.py` | Шина пакетів, захоплення, анімація |
+| `tests/test_topology_auto.py` | Слайдер пакетів у % і режим «Авто» |
+| `tests/test_topology_positions.py` | Перетягнуті вузли не повертаються |
+| `tests/test_gui_tabs.py` | Сторінки GUI та перемикання мови |
+| `tests/test_settings_tab.py` | Сторінка налаштувань і кнопка ⚙ |
+| `tests/test_setup_screen.py` | Екран першого запуску: мови, заглушки, збереження вибору |
+| `tests/test_setup_overlay.py` | Екран усередині головного вікна та `auto` замість числа |
+| `tests/test_settings_reset.py` | Скидання налаштувань і краплі переходу |
+| `tests/test_messages.py` | Повідомлення подій двома мовами |
+| `tests/test_i18n.py` | Повнота каталогу перекладів і відсутність українських літералів у коді |
+
+## Переклади
+
+```powershell
+.\.venv\Scripts\python.exe tools\i18n.py update
+.\.venv\Scripts\python.exe tools\i18n.py compile
+.\.venv\Scripts\python.exe tools\i18n.py check
+```
+
+`update` витягує рядки з коду в `netops/locale/deadzone.pot` і `.po`; нові переклади дописуються в `netops/locale/uk/LC_MESSAGES/deadzone.po`; `compile` збирає `.mo`; `check` показує проблеми.
 
 ## Діагностика окремих компонентів
 
-> Команди запускають реальні мережеві запити або читають локальні таблиці ОС. Їхній результат залежить від доступності мережі та налаштувань брандмауера.
+> Команди виконують реальні мережеві запити або читають таблиці ОС. Результат залежить від мережі та брандмауера. Скануйте лише власну або дозволену мережу.
 
-### Визначити типовий шлюз
+Визначити шлюз фізичного адаптера:
 
 ```powershell
-.\.venv\Scripts\python.exe -c "from netops.gui.main_window import MainWindow; print(MainWindow._detect_physical_gateway())"
+.\.venv\Scripts\python.exe -c "from netops.core.netutil import detect_physical_gateway; print(detect_physical_gateway())"
 ```
 
-### Перевірити ping до зовнішнього вузла
+Активний інтерфейс і підмережа для LAN-сканування:
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.lan_scan import detect_active_interface; print(detect_active_interface())"
+```
+
+Перевірити ping (повертає середній RTT, втрати у % та список RTT):
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from netops.collectors.ping import PingCollector; print(PingCollector()._ping('8.8.8.8'))"
 ```
 
-Результат — кортеж `(середній RTT у мс або None, втрати у відсотках, список отриманих RTT)`. Це внутрішній метод колектора, корисний для локальної діагностики.
-
-### Зондувати роутер
-
-Підставте адресу шлюзу своєї мережі замість `192.168.1.1`:
+Зондувати роутер (підставте адресу свого шлюзу):
 
 ```powershell
-.\.venv\Scripts\python.exe -c "from netops.collectors.router.probe import RouterProbe; r=RouterProbe('192.168.1.1').run(); print(r.summary)"
+.\.venv\Scripts\python.exe -c "from netops.collectors.router.probe import RouterProbe; print(RouterProbe('192.168.0.1').run().summary)"
 ```
 
-Зонд послідовно перевіряє SNMP, UPnP IGD і HTTP API та повертає перший підтриманий спосіб. Облікові дані зберігайте локально в `config/secrets.json`.
-
-### Подивитися інформацію про LAN-сканування
-
-```powershell
-.\.venv\Scripts\python.exe -c "from netops.collectors.lan_scan import _get_local_network, _get_arp_table; print('Підмережа:', _get_local_network()); print('ARP-записів:', len(_get_arp_table()))"
-```
-
-Повний ping-sweep генерує запити до адрес підмережі; використовуйте його лише у власній або дозволеній мережі.
-
-### Запустити traceroute-функцію
+Traceroute:
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from netops.collectors.traceroute import run_traceroute; print([(n.ip, n.extra.get('hop'), n.extra.get('rtt_ms')) for n in run_traceroute('8.8.8.8', max_hops=10)])"
 ```
 
+Чи доступне захоплення пакетів (scapy і Npcap):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.capture import capture_available; print(capture_available())"
+```
+
 ## База даних
 
-Швидко порахувати записи в локальній БД:
+Порахувати записи (увага: відкриття БД видаляє метрики старші 7 діб і події старші 30 діб):
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from netops.core.database import Database; d=Database('data/netops.db'); d.open(); print('nodes',len(d.get_all_nodes())); print('links',len(d.get_all_links())); print('events',len(d.get_events())); d.close()"
 ```
 
-Схема створюється автоматично під час `Database.open()`. SQLite-файли БД та WAL локальні — не додавайте їх у Git. Для ізольованих тестів передавайте тимчасовий шлях:
-
-```python
-db = Database(tmp_path / "test.db")
-```
+Схема створюється під час `Database.open()`. Файли БД і WAL не додавайте в Git. Для ізольованих тестів передавайте тимчасовий шлях: `Database(tmp_path / "test.db")`.
 
 ## Конфігурація
 
-- Редагуйте звичайні параметри в `config/settings.json` або в діалозі застосунку.
-- Секрети (логін/пароль роутера, SNMP community) задавайте в `config/secrets.json`.
-- Після зміни інтервалу вже запущеного колектора може знадобитися перезапуск застосунку.
-- Не вставляйте справжні паролі у PowerShell-команди, які можуть залишитися в історії термінала.
+- Параметри змінюються на сторінці налаштувань (⚙) або в `config/settings.json`.
+- Секрети (SNMP community, логін і пароль роутера) — у `config/secrets.json`.
+- Адреса роутера, інтервали опитування, speedtest і SNMP community діють після перезапуску.
+- Повне скидання — кнопка «× Скинути налаштування» на сторінці ⚙.
 
-## Залежності та діагностика середовища
-
-Переглянути встановлені пакети:
+Показати екран першого запуску при наступному старті, не скидаючи інші налаштування (закрийте застосунок перед командою):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip list
+.\.venv\Scripts\python.exe -c "from netops.config.settings import Settings; s=Settings.instance(); s.set('setup_completed', False); s.save()"
 ```
+- Не вставляйте справжні паролі в команди, які залишаються в історії термінала.
 
-Перевстановити за списком залежностей:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Перевірити версії Python та застосунку:
+## Середовище
 
 ```powershell
 .\.venv\Scripts\python.exe --version

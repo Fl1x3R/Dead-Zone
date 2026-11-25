@@ -27,48 +27,45 @@ gui/main_window.py
 from __future__ import annotations
 
 import logging
-import re
-import subprocess
 import time
 from typing import Optional
 
 from PySide6.QtCore import QTimer, Qt, Slot, QThread, Signal, QEvent, QPoint, QRect, QSize
-from PySide6.QtGui import QFont, QIcon, QPalette, QColor, QPixmap
+from PySide6.QtGui import QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QMainWindow, QStatusBar,
     QTabWidget, QVBoxLayout, QWidget, QPushButton,
-    QFrame, QSizePolicy,
+    QFrame,
 )
 
 from netops.core.database import Database
+from netops.core.netutil import detect_physical_gateway
 from netops.core.event_engine import EventEngine
-from netops.core.models import Event, EventLevel
+from netops.core.models import VENDOR_UNKNOWN, Event, EventLevel
 from netops.config.settings import Settings
 from netops.analysis.graph import NetworkGraph
 from netops.collectors.interfaces import InterfaceCollector
 from netops.collectors.ping import PingCollector
 from netops.collectors.lan_scan import LanScanCollector
 from netops.collectors.traceroute import TracerouteCollector
+from netops.collectors.speedtest import SpeedtestCollector
+from netops.collectors.capture import PacketCaptureCollector, capture_available
+from netops.core.packet_bus import INTERNET, SELF, bus, emit_packet
+from PySide6.QtWidgets import QSystemTrayIcon
+from netops.collectors.router.clients import RouterClientsCollector
 
 from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
 from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
-from netops.gui.settings_dialog import SettingsDialog
-from netops.gui.i18n import tr
-from netops.gui.theme import Colors, Fonts, Glyphs, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
+from netops.gui.settings_tab import SettingsTab
+from netops.gui.setup_screen import SetupScreen
+from netops.core.messages import encode_msg, render_msg
+from netops.i18n import N_, _, current_language, set_language
+from netops.gui.theme import Fonts, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
 from netops.gui.side_menu import SideMenu, BurgerButton
 
 logger = logging.getLogger(__name__)
-
-
-# ---------------------------------------------------------------------------
-# Віртуальні адаптери, які ігноруються при пошуку шлюзу
-# ---------------------------------------------------------------------------
-_VIRTUAL_KEYWORDS = (
-    "radmin", "hyper-v", "vethernet", "vmware", "virtualbox",
-    "docker", "wsl", "loopback", "bluetooth", "teredo", "isatap",
-)
 
 
 class _ProbeThread(QThread):
@@ -105,26 +102,37 @@ class MainWindow(QMainWindow):
 
     startup_ready = Signal()
     startup_progress = Signal(str)
-    _STARTUP_LABELS = {
-        "traffic": "Збір даних про мережевий трафік…",
-        "ping": "Вимірювання RTT, jitter і втрат пакетів…",
-        "lan": "Сканування локальної мережі та побудова топології…",
-        "traceroute": "Побудова маршруту до інтернету…",
-        "probe": "Зондування роутера…",
-        "graphs": "Запуск і компонування графіків…",
-    }
+    # Етапи запуску (порядок) і підписи для екрана завантаження (msgid)
     _STARTUP_ORDER = ("traffic", "ping", "lan", "traceroute", "probe", "graphs")
+    _STARTUP_LABELS = {
+        "traffic": N_("Collecting network traffic data…"),
+        "ping": N_("Measuring RTT, jitter and packet loss…"),
+        "lan": N_("Scanning the local network and building the topology…"),
+        "traceroute": N_("Building the route to the internet…"),
+        "probe": N_("Probing the router…"),
+        "graphs": N_("Starting and arranging charts…"),
+    }
 
     def __init__(self) -> None:
         super().__init__()
         self._settings = Settings.instance()
-        self._current_lang = self._settings.get("language", "uk")
+        set_language(self._settings.get("language", "uk"))   # віджети, створені далі, одразу мають правильну мову
 
         # Ядро
         self._db    = Database(self._settings.get("db_path", "data/netops.db"))
         self._db.open()
-        self._graph = NetworkGraph()
-        self._event_engine = EventEngine(on_event=self._on_event)
+        self._graph = NetworkGraph(db=self._db)
+        self._graph.restore_from_db()
+        bus()                      # шина пакетів створюється в потоці GUI (до запуску колекторів)
+        self._capture = None       # PacketCaptureCollector (етап 2), створюється за потреби
+        self._warn_pct = float(self._settings.get("warn_pct", 70.0))
+        self._crit_pct = float(self._settings.get("crit_pct", 90.0))
+        self._event_engine = EventEngine(
+            on_event=self._on_event,
+            warn_pct=self._warn_pct,
+            crit_pct=self._crit_pct,
+            debounce_n=int(self._settings.get("debounce_n", 3)),
+        )
 
         # Визначення фізичного шлюзу
         self._gateway_ip = (
@@ -170,19 +178,47 @@ class MainWindow(QMainWindow):
         # LAN-сканер (тиждень 3)
         self._lan_scan_collector = LanScanCollector(
             interval_s=float(self._settings.get("interval_lan_scan_s", 60.0)),
+            extra_networks=self._settings.get("extra_subnets", []) or [],
+            dns_server=self._settings.get("dns_server", "") or self._gateway_ip or "",
+            arp_retries=int(self._settings.get("arp_retries", 3)),
         )
+
+        # Клієнти з роутера (SNMP FDB): підтверджені порти замість припущення «зірка»
+        self._router_clients_collector = None
+        if self._gateway_ip and self._settings.get("snmp_enabled", True):
+            self._router_clients_collector = RouterClientsCollector(
+                host=self._gateway_ip,
+                community=self._settings.get_secret("snmp_community", "public"),
+                port=int(self._settings.get("snmp_port", 161)),
+                interval_s=float(self._settings.get("interval_router_clients_s", 60.0)),
+            )
+            self._router_clients_collector.clients_ready.connect(self._on_router_clients)
+            self._router_clients_collector.error_occurred.connect(self._on_collector_error)
 
         # Traceroute-колектор (тиждень 3)
         tracert_interval = self._settings.get("interval_traceroute_s") or self._settings.get("interval_tracert_s", 300.0)
         self._traceroute_collector = TracerouteCollector(
             target=self._settings.get("traceroute_target", "8.8.8.8"),
             interval_s=float(tracert_interval),
+            db_path=self._db.path,
         )
+
+        # Вимір ємності каналу (F-1.6): тестове завантаження раз на інтервал
+        self._last_speedtest_bps = 0.0
+        self._speedtest_collector = None
+        if self._settings.get("speedtest_enabled", True):
+            self._speedtest_collector = SpeedtestCollector(
+                interval_s=float(self._settings.get("interval_speedtest_s", 3600.0)),
+            )
+            self._speedtest_collector.result_ready.connect(self._on_speedtest_result)
+            self._speedtest_collector.error_occurred.connect(self._on_collector_error)
 
         self._setup_ui()
         self._apply_dark_theme()
         self._connect_signals()
+        self._setup_tray()
         self._start_collectors()
+        self._sync_packet_capture()
 
         # Таймер оновлення статусного рядка (щосекунди)
         self._status_timer = QTimer(self)
@@ -235,12 +271,22 @@ class MainWindow(QMainWindow):
         self._tab_dashboard       = DashboardTab(self._db, self._graph)
         self._tab_topology        = TopologyTab(self._graph)
         self._tab_events          = EventsTab(self._db)
-        self._tab_recommendations = RecommendationsTab(self._graph)
+        self._tab_recommendations = RecommendationsTab(
+            self._graph, db=self._db, warn_pct=self._warn_pct, crit_pct=self._crit_pct,
+        )
 
-        self._tabs.addTab(self._tab_dashboard,       tr("tab_dashboard", self._current_lang))
-        self._tabs.addTab(self._tab_topology,        tr("tab_topology", self._current_lang))
-        self._tabs.addTab(self._tab_events,          tr("tab_events", self._current_lang))
-        self._tabs.addTab(self._tab_recommendations, tr("tab_recommendations", self._current_lang))
+        self._tabs.addTab(self._tab_dashboard,       _(" Dashboard"))
+        self._tabs.addTab(self._tab_topology,        _(" Topology"))
+        self._tabs.addTab(self._tab_events,          _(" Events"))
+        self._tabs.addTab(self._tab_recommendations, _(" Recommendations"))
+
+        # Налаштування - ще одна сторінка в цьому ж просторі (без власного пункту меню; відкривається кнопкою ⚙)
+        self._tab_settings = SettingsTab(self._gateway_ip)
+        self._tab_settings.language_changed.connect(self.set_language)
+        self._tab_settings.probe_requested.connect(self._on_probe_router)
+        self._tab_settings.saved.connect(self._apply_runtime_settings)
+        self._tabs.addTab(self._tab_settings, _(" Settings"))
+        self._settings_return_index = 0   # вкладка, на яку повертає повторне натискання ⚙
         self._tabs.currentChanged.connect(self._on_tab_changed)
 
         content_layout.addWidget(self._tabs, stretch=1)
@@ -249,7 +295,7 @@ class MainWindow(QMainWindow):
         # Статусний рядок
         self._status_bar = QStatusBar()
         self.setStatusBar(self._status_bar)
-        self._lbl_status = QLabel(tr("status_init", self._current_lang))
+        self._lbl_status = QLabel(_(" Initializing"))
         self._lbl_time   = QLabel()
         self._status_bar.addWidget(self._lbl_status, 1)
         self._status_bar.addPermanentWidget(self._lbl_time)
@@ -286,11 +332,11 @@ class MainWindow(QMainWindow):
         self._btn_lang_en = QPushButton("EN")
         self._btn_lang_ua.clicked.connect(lambda: self.set_language("uk"))
         self._btn_lang_en.clicked.connect(lambda: self.set_language("en"))
-        self._btn_probe = QPushButton(tr("btn_probe", self._current_lang))
+        self._btn_probe = QPushButton(_(" Probe Router"))
         self._btn_probe.clicked.connect(self._on_probe_router)
 
         # Застосувати локалізацію
-        self.set_language(self._current_lang)
+        self.set_language(current_language())
 
     @staticmethod
     def _get_logo_pixmap(size: int = 76) -> Optional[QPixmap]:
@@ -347,7 +393,7 @@ class MainWindow(QMainWindow):
             btn = QPushButton(name)
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setObjectName("sidebarNavBtn")
-            btn.clicked.connect(lambda _, i=idx: self._on_sidebar_btn_clicked(i))
+            btn.clicked.connect(lambda _checked, i=idx: self._on_sidebar_btn_clicked(i))
             layout.addWidget(btn)
             self._sidebar_buttons.append(btn)
 
@@ -367,6 +413,8 @@ class MainWindow(QMainWindow):
         info_layout.setContentsMargins(10, 8, 10, 8)
         info_layout.setSpacing(4)
 
+        self._info_key_labels: list = []   # (QLabel, msgid підпису) для перемикання мови
+
         def _info_row(icon: str, label: str, value_lbl_name: str) -> QLabel:
             row = QHBoxLayout()
             row.setSpacing(6)
@@ -374,7 +422,8 @@ class MainWindow(QMainWindow):
             lbl_icon.setFixedWidth(16)
             lbl_icon.setStyleSheet("color: #969696; background: transparent; border: none; font-size: 11px;")
             row.addWidget(lbl_icon)
-            lbl_key = QLabel(label)
+            lbl_key = QLabel(_(label))
+            self._info_key_labels.append((lbl_key, label))
             lbl_key.setStyleSheet("color: #737373; background: transparent; border: none; font-size: 10px;")
             row.addWidget(lbl_key)
             row.addStretch()
@@ -402,11 +451,11 @@ class MainWindow(QMainWindow):
         sep.setStyleSheet("color: rgba(150, 150, 150, 64); background: rgba(150, 150, 150, 64); border: none; max-height: 1px;")
         info_layout.addWidget(sep)
 
-        self._info_gateway   = _info_row("⌖", "Шлюз:", "infoGateway")
-        self._info_method    = _info_row("⚡", "Метод:", "infoMethod")
-        self._info_iface     = _info_row("⬡", "Інтерфейс:", "infoIface")
-        self._info_uptime    = _info_row("⏱", "Аптайм:", "infoUptime")
-        self._info_devices   = _info_row("⬢", "Пристроїв:", "infoDevices")
+        self._info_gateway   = _info_row("⌖", N_("Gateway:"), "infoGateway")
+        self._info_method    = _info_row("⚡", N_("Method:"), "infoMethod")
+        self._info_iface     = _info_row("⬡", N_("Interface:"), "infoIface")
+        self._info_uptime    = _info_row("⏱", N_("Uptime:"), "infoUptime")
+        self._info_devices   = _info_row("⬢", N_("Devices:"), "infoDevices")
 
         # Заповнити початкові значення
         self._info_gateway.setText(self._gateway_ip or "—")
@@ -431,7 +480,7 @@ class MainWindow(QMainWindow):
         self._btn_toggle_topbar = BurgerButton()
         self._btn_toggle_topbar.setFixedSize(30, 30)
         self._btn_toggle_topbar.setObjectName("burgerBtn")
-        self._btn_toggle_topbar.setToolTip("Відкрити меню навігації")
+        self._btn_toggle_topbar.setToolTip(_("Open navigation menu"))
         self._btn_toggle_topbar.clicked.connect(self._toggle_sidebar)
         layout.addWidget(self._btn_toggle_topbar)
 
@@ -455,16 +504,12 @@ class MainWindow(QMainWindow):
         self._btn_settings_topbar.setFixedSize(34, 34)
         self._btn_settings_topbar.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_settings_topbar.setObjectName("btnSettings")
-        self._btn_settings_topbar.setToolTip("Налаштування")
+        self._btn_settings_topbar.setToolTip(_("Settings"))
         self._btn_settings_topbar.clicked.connect(self._open_settings)
         layout.addWidget(self._btn_settings_topbar)
 
         return frame
 
-    def _open_sidebar(self) -> None:
-        """Відкрити виїзне меню."""
-        if hasattr(self, "_side_menu"):
-            self._side_menu.open_menu()
 
     def _close_sidebar(self) -> None:
         """Закрити виїзне меню."""
@@ -509,7 +554,7 @@ class MainWindow(QMainWindow):
 
     def _on_tab_changed(self, idx: int) -> None:
         """Оновити активний стан кнопок сайдбару та заголовок."""
-        titles = ["DASHBOARD", "TOPOLOGY", "EVENTS", "RECOMMENDATIONS"]
+        titles = ["DASHBOARD", "TOPOLOGY", "EVENTS", "RECOMMENDATIONS", "SETTINGS"]
         if 0 <= idx < len(titles):
             self._lbl_active_title.setText(titles[idx])
         self._update_sidebar_nav_style(idx)
@@ -536,39 +581,69 @@ class MainWindow(QMainWindow):
             btn.setStyleSheet(active_style if i == active_idx else inactive_style)
 
     def _open_settings(self) -> None:
-        """Відкрити модальне вікно налаштувань."""
-        dlg = SettingsDialog(self._current_lang, self._gateway_ip, self)
-        dlg.language_changed.connect(lambda lang: self.set_language(lang))
-        dlg.probe_requested.connect(self._on_probe_router)
-        dlg.exec()
+        """Кнопка ⚙: показати сторінку налаштувань; повторне натискання повертає на попередню вкладку."""
+        self._close_sidebar()
+        if self._tabs.currentWidget() is self._tab_settings:
+            self._tabs.setCurrentIndex(self._settings_return_index)
+            return
+        self._settings_return_index = self._tabs.currentIndex()
+        self._tab_settings.set_gateway_ip(self._gateway_ip)
+        self._tabs.setCurrentWidget(self._tab_settings)
+
+    def maybe_show_setup_screen(self) -> Optional[SetupScreen]:
+        """Показати екран вибору мови, лише якщо його ще не пройдено (перший запуск або скидання)."""
+        if self._settings.get("setup_completed", False):
+            return None
+        return self.show_setup_screen()
+
+    def show_setup_screen(self) -> SetupScreen:
+        """Екран після завантаження: мова та показ пакетів на топології."""
+        screen = SetupScreen(self)
+        screen.language_chosen.connect(self.set_language)
+        screen.confirmed.connect(self._apply_runtime_settings)
+        screen.confirmed.connect(lambda: self.centralWidget().setEnabled(True))
+        self.centralWidget().setEnabled(False)   # клавіатура не потрапляє в програму під екраном
+        screen.show()
+        screen.raise_()
+        screen.setFocus()
+        self._setup_screen = screen
+        return screen
 
     def set_language(self, lang: str) -> None:
         """Перемкнути активну мову інтерфейсу (uk / en)."""
-        self._current_lang = lang
+        set_language(lang)   # далі _() видає цю мову
         self._settings.set("language", lang)
         self._settings.save()
+        # Статус підключення роутера (якщо це текст, а не назва методу)
+        conn_msgid = getattr(self, "_conn_msgid", None)
+        if conn_msgid:
+            self._set_conn_status(conn_msgid)
+        # Бічна панель, підказки верхньої смуги
+        for lbl, msgid in getattr(self, "_info_key_labels", []):
+            lbl.setText(_(msgid))
+        if hasattr(self, "_btn_toggle_topbar"):
+            self._btn_toggle_topbar.setToolTip(_("Open navigation menu"))
+        if hasattr(self, "_btn_settings_topbar"):
+            self._btn_settings_topbar.setToolTip(_("Settings"))
         # Оновити заголовки вкладок
         if hasattr(self, "_tabs"):
-            self._tabs.setTabText(0, tr("tab_dashboard", lang))
-            self._tabs.setTabText(1, tr("tab_topology", lang))
-            self._tabs.setTabText(2, tr("tab_events", lang))
-            self._tabs.setTabText(3, tr("tab_recommendations", lang))
+            self._tabs.setTabText(0, _(" Dashboard"))
+            self._tabs.setTabText(1, _(" Topology"))
+            self._tabs.setTabText(2, _(" Events"))
+            self._tabs.setTabText(3, _(" Recommendations"))
+            self._tabs.setTabText(4, _(" Settings"))
 
         # Оновити статусний рядок
         if hasattr(self, "_lbl_status"):
-            self._lbl_status.setText(tr("status_init", lang))
+            self._lbl_status.setText(_(" Initializing"))
         if hasattr(self, "_btn_probe"):
-            self._btn_probe.setText(tr("btn_probe", lang))
+            self._btn_probe.setText(_(" Probe Router"))
 
         # Оновити дочірні вкладки
-        if hasattr(self, "_tab_dashboard") and hasattr(self._tab_dashboard, "retranslate_ui"):
-            self._tab_dashboard.retranslate_ui(lang)
-        if hasattr(self, "_tab_topology") and hasattr(self._tab_topology, "retranslate_ui"):
-            self._tab_topology.retranslate_ui(lang)
-        if hasattr(self, "_tab_events") and hasattr(self._tab_events, "retranslate_ui"):
-            self._tab_events.retranslate_ui(lang)
-        if hasattr(self, "_tab_recommendations") and hasattr(self._tab_recommendations, "retranslate_ui"):
-            self._tab_recommendations.retranslate_ui(lang)
+        for name in ("_tab_dashboard", "_tab_topology", "_tab_events", "_tab_recommendations", "_tab_settings"):
+            tab = getattr(self, name, None)
+            if tab is not None:
+                tab.retranslate_ui()
 
     # ------------------------------------------------------------------
     # Dark theme
@@ -745,6 +820,7 @@ class MainWindow(QMainWindow):
         self._tab_dashboard.startup_graphs_ready.connect(self._on_startup_graphs_ready)
         self._iface_collector.data_ready.connect(self._tab_dashboard.on_iface_metrics)
         self._iface_collector.data_ready.connect(self._on_iface_metrics_sidebar)
+        self._iface_collector.data_ready.connect(self._on_iface_metrics_alerts)
         self._iface_collector.error_occurred.connect(self._on_collector_error)
         self._iface_collector.initial_cycle_finished.connect(self._on_iface_cycle_finished)
         self._ping_collector.data_ready.connect(self._tab_dashboard.on_ping_metric)
@@ -752,14 +828,18 @@ class MainWindow(QMainWindow):
         self._ping_collector.initial_cycle_finished.connect(self._on_ping_cycle_finished)
 
         # LAN scan → TopologyTab + NetworkGraph + Dashboard device count
+        self._lan_scan_collector.devices_partial.connect(self._on_devices_partial)
         self._lan_scan_collector.devices_found.connect(self._on_devices_found)
         self._lan_scan_collector.error_occurred.connect(self._on_collector_error)
         self._lan_scan_collector.initial_cycle_finished.connect(self._on_lan_cycle_finished)
 
         # Traceroute → TopologyTab + NetworkGraph
-        self._traceroute_collector.hops_ready.connect(self._on_hops_found)
+        self._traceroute_collector.paths_ready.connect(self._on_paths_found)
         self._traceroute_collector.error_occurred.connect(self._on_collector_error)
         self._traceroute_collector.initial_cycle_finished.connect(self._on_traceroute_cycle_finished)
+
+        # Ручне оновлення топології з екраном завантаження
+        self._tab_topology.refresh_requested.connect(self._on_topology_refresh_requested)
 
     @Slot()
     def _on_iface_cycle_finished(self) -> None:
@@ -781,11 +861,32 @@ class MainWindow(QMainWindow):
     def _on_startup_graphs_ready(self) -> None:
         self._mark_startup_stage("graphs")
 
+    @Slot()
+    def _on_topology_refresh_requested(self) -> None:
+        """Кнопка «Оновити» у топології: запустити LAN-скан і traceroute одразу (новий метод виявлення)."""
+        self._topology_refresh_pending = {"lan", "wan"}
+        self._lbl_status.setText(_("Scanning network…"))
+        self._lan_scan_collector.trigger_now()
+        self._traceroute_collector.trigger_now()
+        # Страховка: якщо колектор не відповів, лоадер не висить вічно
+        QTimer.singleShot(90_000, self._force_finish_topology_refresh)
+
+    def _topology_step_done(self, step: str) -> None:
+        pending = getattr(self, "_topology_refresh_pending", set())
+        pending.discard(step)
+        if not pending:
+            self._tab_topology.hide_loading_overlay()
+
+    def _force_finish_topology_refresh(self) -> None:
+        if getattr(self, "_topology_refresh_pending", None):
+            self._topology_refresh_pending = set()
+            self._tab_topology.hide_loading_overlay()
+
     def _mark_startup_stage(self, stage: str) -> None:
         self._startup_stages[stage] = True
         if not self._startup_ready_emitted and all(self._startup_stages.values()):
             self._startup_ready_emitted = True
-            self.startup_progress.emit("Завантаження завершено")
+            self.startup_progress.emit(_("Loading complete"))
             self.startup_ready.emit()
             return
         self.startup_progress.emit(self.startup_status_text())
@@ -794,8 +895,13 @@ class MainWindow(QMainWindow):
         """Describe the next outstanding startup task for the loading overlay."""
         for stage in self._STARTUP_ORDER:
             if not self._startup_stages[stage]:
-                return self._STARTUP_LABELS[stage]
-        return "Завантаження завершено"
+                return _(self._STARTUP_LABELS[stage])
+        return _("Loading complete")
+
+    def _set_conn_status(self, msgid: str) -> None:
+        """Показати перекладений статус підключення роутера (запам'ятовується для зміни мови)."""
+        self._conn_msgid = msgid
+        self._update_conn_labels(_(msgid))
 
     def _update_conn_labels(self, text: str) -> None:
         """Оновити статус підключення роутера в обох шапках."""
@@ -813,10 +919,10 @@ class MainWindow(QMainWindow):
             if gw:
                 self._gateway_ip = gw
             else:
-                self._update_conn_labels(tr("gateway_not_found", self._current_lang))
+                self._set_conn_status(N_("Gateway not found"))
                 return
 
-        self._update_conn_labels(tr("status_probing", self._current_lang))
+        self._set_conn_status(N_("Probing…"))
 
         self._probe_thread = _ProbeThread(gw, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
@@ -824,7 +930,7 @@ class MainWindow(QMainWindow):
 
     def _auto_probe_router(self) -> None:
         """Автоматичне зондування роутера при запуску."""
-        self._update_conn_labels(tr("status_probing", self._current_lang))
+        self._set_conn_status(N_("Probing…"))
         self._probe_thread = _ProbeThread(self._gateway_ip, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
         self._probe_thread.start()
@@ -833,12 +939,15 @@ class MainWindow(QMainWindow):
     def _on_probe_finished(self, result) -> None:
         """Обробка результату зондування роутера."""
         self._mark_startup_stage("probe")
+        # результат видно на сторінці налаштувань
+        self._tab_settings.set_probe_result("none" if result is None else result.method)
         if result is None or result.method == "none":
-            self._update_conn_labels(tr("status_no_method", self._current_lang))
+            self._set_conn_status(N_("Method not found"))
             logger.warning("Router probe: no method found")
             return
 
         method = result.method.upper()
+        self._conn_msgid = None   # далі показується назва методу, а не перекладений статус
         self._update_conn_labels(f".{method}")
         # Оновити метод у сайдбарі одразу
         if hasattr(self, "_info_method"):
@@ -861,9 +970,10 @@ class MainWindow(QMainWindow):
 
         self._router_collector = collector
         self._router_collector.data_ready.connect(self._tab_dashboard.on_router_metric)
+        self._router_collector.data_ready.connect(self._on_router_metric_alerts)
         self._router_collector.error_occurred.connect(self._on_collector_error)
         self._router_collector.start_collecting()
-        self._lbl_status.setText("Колектор роутера запущений")
+        self._lbl_status.setText(_("Router collector active"))
 
     @Slot(str)
     def _on_collector_error(self, msg: str) -> None:
@@ -885,12 +995,153 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
 
+    def _on_iface_metrics_alerts(self, metrics) -> None:
+        """
+        Навантаження ПК (найзайнятіший адаптер) -> канал «шлюз → цей ПК» у графі, топологія
+        і движок сповіщень: 70 % - попередження, 90 % - критично (F-2.3, F-2.4, F-4.1, F-4.2).
+        """
+        if metrics and not bus().capture_active:
+            self._emit_flow_estimate(metrics)
+        if not metrics:
+            return
+        iface, metric = max(metrics.items(), key=lambda kv: (kv[1].rx_bps or 0) + (kv[1].tx_bps or 0))
+        speed = self._iface_collector.get_link_speed(iface)
+        if speed:
+            self._tab_dashboard.set_link_capacity("local", speed)   # ємність для графіка утилізації
+        if self._graph.gateway_id is None:
+            return
+        self_id = self._self_node_id()
+        if self_id is None:
+            return
+        link_id = f"lan:{self._graph.gateway_id}->{self_id}"
+        if speed:
+            self._graph.set_link_capacity(link_id, speed)
+        self._graph.set_link_load(link_id, metric.rx_bps or 0, metric.tx_bps or 0, self._warn_pct, self._crit_pct)
+        link = self._graph.get_link(link_id)
+        if link is not None:
+            self._event_engine.check_link(link)
+
+    def _emit_flow_estimate(self, metrics) -> None:
+        """
+        Оцінка потоку за лічильниками інтерфейсів (не окремі пакети): до 6 порожніх кіл на секунду
+        в кожен бік. Коли працює справжнє захоплення, оцінка не потрібна.
+        """
+        total_rx = sum(m.rx_bps or 0 for m in metrics.values())
+        total_tx = sum(m.tx_bps or 0 for m in metrics.values())
+        for bps, src, dst in ((total_tx, SELF, INTERNET), (total_rx, INTERNET, SELF)):
+            n = min(6, int(bps / 200_000) + (1 if bps > 30_000 else 0))
+            for _i in range(n):
+                emit_packet(src, dst, "flow", 1500, real=False)
+
+    def _sync_packet_capture(self) -> None:
+        """Увімкнути/вимкнути справжнє захоплення пакетів (етап 2) згідно з налаштуванням."""
+        want = bool(self._settings.get("packet_capture_enabled", False))
+        running = self._capture is not None and self._capture.isRunning()
+        if want and not running:
+            ok, message = capture_available()
+            if not ok:
+                self._lbl_status.setText(message)
+                return
+            self._capture = PacketCaptureCollector()
+            self._capture.status_changed.connect(self._on_capture_status)
+            self._capture.start_capture()
+        elif not want and running:
+            self._capture.stop_capture()
+            self._capture = None
+            self._lbl_status.setText(_("Packet capture disabled"))
+
+    @Slot(str)
+    def _on_capture_status(self, text: str) -> None:
+        logger.info("Capture: %s", text)
+        self._lbl_status.setText(text)
+
+    def _on_router_metric_alerts(self, metric) -> None:
+        """Навантаження WAN з роутера -> канал «до інтернету» і сповіщення про перевантаження."""
+        link_id = self._graph.wan_link_id()
+        if link_id is None:
+            return
+        self._apply_wan_capacity()
+        self._graph.set_link_load(link_id, metric.rx_bps or 0, metric.tx_bps or 0, self._warn_pct, self._crit_pct)
+        link = self._graph.get_link(link_id)
+        if link is not None:
+            self._event_engine.check_link(link)
+
+    def _on_speedtest_result(self, result: dict) -> None:
+        """Результат speedtest -> ємність WAN (якщо вона не задана вручну) і подія у журналі."""
+        from netops.core.models import EventType
+
+        bps = float(result.get("bps", 0) or 0)
+        if bps <= 0:
+            return
+        self._last_speedtest_bps = bps
+        self._apply_wan_capacity()
+        self._on_event(Event(
+            level=EventLevel.INFO,
+            event_type=EventType.SPEED_RESULT,
+            obj_id="wan",
+            description=encode_msg("ev_speed", mbps=f"{bps / 1e6:.1f}"),
+        ))
+
+    def _apply_wan_capacity(self) -> None:
+        """Ємність WAN: вказана вручну має пріоритет над виміром speedtest."""
+        manual = float(self._settings.get("wan_capacity_mbps", 0) or 0)
+        if manual > 0:
+            capacity = manual * 1e6
+        else:
+            capacity = float(self._last_speedtest_bps or 0)
+        if capacity > 0:
+            self._tab_dashboard.set_link_capacity("router", capacity)   # ємність для графіка утилізації WAN
+        link_id = self._graph.wan_link_id()
+        if link_id is not None and capacity > 0:
+            self._graph.set_link_capacity(link_id, capacity)
+
+    def _self_node_id(self) -> Optional[str]:
+        for node in self._graph.get_all_nodes():
+            if (node.extra or {}).get("is_self"):
+                return node.id
+        return None
+
+    def _apply_runtime_settings(self) -> None:
+        """Застосувати пороги сповіщень і ємність WAN одразу після закриття налаштувань (F-4.8)."""
+        self._warn_pct = float(self._settings.get("warn_pct", 70.0))
+        self._crit_pct = float(self._settings.get("crit_pct", 90.0))
+        self._event_engine.update_thresholds(
+            warn_pct=self._warn_pct,
+            crit_pct=self._crit_pct,
+            debounce_n=int(self._settings.get("debounce_n", 3)),
+        )
+        self._apply_wan_capacity()
+        self._sync_packet_capture()
+        from netops.gui.topology import initial_percent
+        self._tab_topology.set_packet_percent(initial_percent(self._settings))
+        self._tab_topology.set_auto(bool(self._settings.get("packet_auto_fps", False)))
+
+    def _setup_tray(self) -> None:
+        """Системні повідомлення Windows (F-4.7) через піктограму в треї."""
+        self._tray = None
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        tray = QSystemTrayIcon(self)
+        tray.setIcon(self.windowIcon())
+        tray.setToolTip("Dead Zone")
+        tray.show()
+        self._tray = tray
+
+    def _notify_tray(self, event: Event) -> None:
+        tray = getattr(self, "_tray", None)
+        if tray is None or event.level not in (EventLevel.WARNING, EventLevel.CRITICAL):
+            return
+        icon = (QSystemTrayIcon.MessageIcon.Critical if event.level == EventLevel.CRITICAL
+                else QSystemTrayIcon.MessageIcon.Warning)
+        tray.showMessage("Dead Zone", render_msg(event.description), icon, 6000)
+
     def _on_event(self, event: Event) -> None:
-        """Callback з EventEngine -> зберегти в БД + оновити вкладку подій."""
+        """Callback з EventEngine -> зберегти в БД, оновити вкладку подій і системне повідомлення."""
         self._db.insert_event(event)
         self._tab_events.add_event(event)
         if event.level in (EventLevel.WARNING, EventLevel.CRITICAL):
-            self._lbl_status.setText(event.description)
+            self._lbl_status.setText(render_msg(event.description))
+            self._notify_tray(event)
 
     @Slot(object)
     def _on_devices_found(self, nodes: list) -> None:
@@ -922,7 +1173,7 @@ class MainWindow(QMainWindow):
                     level=EventLevel.INFO,
                     event_type=EventType.NODE_ONLINE,
                     obj_id=node_id,
-                    description=f"Пристрій знову в мережі: {node.hostname or node.ip or node.id}",
+                    description=encode_msg("ev_device_back", name=node.hostname or node.ip or node.id),
                 ))
 
         # Генерувати події для нових пристроїв
@@ -934,7 +1185,7 @@ class MainWindow(QMainWindow):
                     level=EventLevel.INFO,
                     event_type=EventType.NODE_DISCOVERED,
                     obj_id=node_id,
-                    description=f"Виявлено новий пристрій: {name} ({node.vendor or 'Невідомий виробник'})",
+                    description=encode_msg("ev_device_new", name=name, vendor=node.vendor or VENDOR_UNKNOWN),
                 )
                 self._on_event(evt)
 
@@ -950,7 +1201,7 @@ class MainWindow(QMainWindow):
                     level=EventLevel.WARNING,
                     event_type=EventType.NODE_OFFLINE,
                     obj_id=node_id,
-                    description=f"Пристрій не відповідає: {name}",
+                    description=encode_msg("ev_device_lost", name=name),
                 )
                 self._on_event(evt)
 
@@ -962,25 +1213,46 @@ class MainWindow(QMainWindow):
                            and n.node_type.value not in ("hop", "internet", "router"))
         self._tab_dashboard.set_device_count(online_count)
         self._lbl_status.setText(
-            f"Знайдено {len(nodes)} пристроїв у LAN"
-            + (f" (+{len(new_ids)} нових)" if new_ids else "")
-            + (f" ({len(offline_ids)} офлайн)" if offline_ids else "")
+            _("Found {n} devices on the LAN").format(n=len(nodes))
+            + (_(" (+{n} new)").format(n=len(new_ids)) if new_ids else "")
+            + (_(" ({n} offline)").format(n=len(offline_ids)) if offline_ids else "")
         )
+        self._topology_step_done("lan")
 
     @Slot(object)
-    def _on_hops_found(self, hops: list) -> None:
-        """Хопи traceroute -> оновити граф і топологію."""
-        # Побудувати ланцюжок через NetworkGraph
-        self._graph.build_topology_from_hops(hops, gateway_ip=self._gateway_ip)
+    def _on_router_clients(self, data: dict) -> None:
+        """Клієнти з роутера (SNMP) -> підтверджені зв'язки у графі, БД і топології."""
+        clients = data.get("clients", [])
+        self._graph.apply_router_clients(clients, source=data.get("source", "snmp"))
+        for c in clients:
+            node = self._graph.get_node(str(c.get("mac", "")).upper())
+            if node is not None:
+                self._db.upsert_node(node)
+        self._tab_topology.on_devices_found(self._graph.get_all_nodes())
+        self._lbl_status.setText(_("Router (SNMP): {n} clients with ports").format(n=len(clients)))
 
-        # Зберегти у БД
+    @Slot(object)
+    def _on_devices_partial(self, nodes: list) -> None:
+        """Швидкий результат ARP (MAC + виробник) -> граф і топологія без лічильника пропусків."""
+        self._graph.build_topology_from_lan(nodes, gateway_ip=self._gateway_ip, count_misses=False)
+        self._tab_topology.on_devices_found(self._graph.get_all_nodes())
+
+    @Slot(object)
+    def _on_paths_found(self, paths: dict) -> None:
+        """Traceroute до кількох цілей -> дерево WAN у графі, БД і топологія."""
+        self._graph.build_topology_from_paths(paths, gateway_ip=self._gateway_ip)
+        self._apply_wan_capacity()
+
+        # Зберегти реальні хопи у БД (id у графі: "hop:<ip>")
+        hops = [hop for path in paths.values() for hop in path]
         for hop in hops:
-            self._db.upsert_node(hop)
+            node = self._graph.get_node(f"hop:{hop.ip}") if hop.ip else None
+            if node is not None:  # тільки вузли графа, без дублів за IP
+                self._db.upsert_node(node)
 
-        # Оновити топологію (відображаємо всі вузли, включаючи хопи)
-        all_nodes = self._graph.get_all_nodes()
         self._tab_topology.on_hops_found(hops)
-        self._lbl_status.setText(f"Traceroute: {len(hops)} хопів до інтернету")
+        self._lbl_status.setText(_("Traceroute: {paths} targets, {hops} nodes").format(paths=len(paths), hops=len(hops)))
+        self._topology_step_done("wan")
 
     # ------------------------------------------------------------------
     # Status update
@@ -1015,13 +1287,23 @@ class MainWindow(QMainWindow):
         self._ping_collector.start_collecting()
         self._lan_scan_collector.start_collecting()
         self._traceroute_collector.start_collecting()
-        self._lbl_status.setText("Колектори запущені")
+        if self._router_clients_collector is not None:
+            self._router_clients_collector.start_collecting()
+        if self._speedtest_collector is not None:
+            self._speedtest_collector.start_collecting()
+        self._lbl_status.setText(_("Collectors running"))
 
     def _stop_collectors(self) -> None:
         self._iface_collector.stop_collecting()
         self._ping_collector.stop_collecting()
         self._lan_scan_collector.stop_collecting()
         self._traceroute_collector.stop_collecting()
+        if self._router_clients_collector is not None:
+            self._router_clients_collector.stop_collecting()
+        if self._speedtest_collector is not None:
+            self._speedtest_collector.stop_collecting()
+        if self._capture is not None:
+            self._capture.stop_capture()
         if self._router_collector is not None:
             self._router_collector.stop_collecting()
 
@@ -1046,41 +1328,5 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _detect_physical_gateway() -> str:
-        """
-        Визначити IP фізичного шлюзу, ігноруючи віртуальні адаптери
-        (Radmin VPN, Hyper-V, vEthernet тощо).
-        """
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-        try:
-            out = subprocess.check_output(
-                ["ipconfig", "/all"],
-                text=True, encoding="cp866", errors="ignore",
-                creationflags=flags,
-                timeout=10,
-            )
-        except Exception:
-            return ""
-
-        current_adapter = ""
-        is_virtual = False
-        for line in out.splitlines():
-            stripped = line.strip()
-
-            # Початок нового блоку адаптера
-            if line and not line[0].isspace() and ":" in line:
-                current_adapter = line
-                lower = current_adapter.lower()
-                is_virtual = any(kw in lower for kw in _VIRTUAL_KEYWORDS)
-
-            # Шлюз
-            if "шлюз" in stripped.lower() or "gateway" in stripped.lower():
-                if is_virtual:
-                    continue
-                m = re.search(r"(\d+\.\d+\.\d+\.\d+)", stripped)
-                if m:
-                    gw = m.group(1)
-                    # Ігноруємо 26.x.x.x (Radmin) та 0.0.0.0
-                    if not gw.startswith("26.") and gw != "0.0.0.0":
-                        return gw
-
-        return ""
+        """IP фізичного шлюзу (спільна реалізація в core.netutil)."""
+        return detect_physical_gateway() or ""

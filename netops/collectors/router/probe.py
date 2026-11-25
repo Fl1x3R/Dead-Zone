@@ -24,7 +24,6 @@ import logging
 import socket
 import time
 from dataclasses import dataclass, field
-from ipaddress import ip_address
 from typing import Optional
 
 import requests
@@ -47,13 +46,13 @@ class ProbeResult:
     @property
     def summary(self) -> str:
         lines = [
-            f"═══ Зонд роутера {self.gateway_ip} ═══",
-            f"  Метод:    {self.method.upper() if self.method != 'none' else '⚠ Не знайдено'}",
-            f"  Деталі:   {self.details}",
-            f"  Час:      {self.duration_s:.2f} с",
+            f"═══ Router probe {self.gateway_ip} ═══",
+            f"  Method:   {self.method.upper() if self.method != 'none' else '⚠ Not found'}",
+            f"  Details:  {self.details}",
+            f"  Time:     {self.duration_s:.2f} s",
         ]
         if self.errors:
-            lines.append("  Помилки:")
+            lines.append("  Errors:")
             for e in self.errors:
                 lines.append(f"    • {e}")
         return "\n".join(lines)
@@ -218,7 +217,7 @@ class RouterProbe:
             }, ""
 
         except ImportError:
-            return False, {}, "pysnmp не встановлено"
+            return False, {}, "pysnmp is not installed"
         except Exception as exc:  # noqa: BLE001
             return False, {}, str(exc)
 
@@ -258,7 +257,7 @@ class RouterProbe:
                     break
 
             if not location:
-                return False, {}, "SSDP: немає LOCATION у відповіді"
+                return False, {}, "SSDP: no LOCATION in the response"
 
             # Отримати XML-дескриптор та знайти control URL
             xml_resp = requests.get(location, timeout=self.timeout)
@@ -266,7 +265,7 @@ class RouterProbe:
 
             control_url = self._parse_upnp_control_url(xml_resp.text, location)
             if not control_url:
-                return False, {}, "Не знайдено WANIPConnection/WANPPPConnection"
+                return False, {}, "WANIPConnection/WANPPPConnection not found"
 
             # Перевірити GetStatusInfo
             soap_ok, soap_err = self._upnp_get_status(control_url)
@@ -285,7 +284,6 @@ class RouterProbe:
 
     def _parse_upnp_control_url(self, xml_text: str, location: str) -> Optional[str]:
         """Витягти control URL з UPnP XML-дескриптора."""
-        import urllib.parse
         import xml.etree.ElementTree as ET
 
         try:
@@ -293,7 +291,6 @@ class RouterProbe:
         except ET.ParseError:
             return None
 
-        ns = {"upnp": "urn:schemas-upnp-org:device-1-0"}
         base = "/".join(location.split("/")[:3])  # http://host[:port]
 
         for stype in ("WANCommonInterfaceConfig:1", "WANCommonInterfaceConfig",
@@ -401,59 +398,4 @@ class RouterProbe:
                 logger.debug("HTTP probe %s: %s", url, exc)
                 continue
 
-        return False, {}, "Жоден з відомих HTTP API URL не відповів"
-
-
-# ---------------------------------------------------------------------------
-# CLI-запуск зонду
-# ---------------------------------------------------------------------------
-
-def _detect_gateway() -> Optional[str]:
-    """Визначити IP шлюзу через psutil."""
-    try:
-        import psutil
-        gws = psutil.net_if_stats()
-        # Шукаємо через socket
-    except Exception:
-        pass
-
-    try:
-        import subprocess
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
-        out = subprocess.check_output(
-            ["ipconfig"], text=True, encoding="cp866", errors="ignore",
-            creationflags=flags,
-        )
-        for line in out.splitlines():
-            if "шлюз" in line.lower() or "gateway" in line.lower():
-                parts = line.split(":")
-                if len(parts) == 2:
-                    gw = parts[1].strip()
-                    try:
-                        ip_address(gw)
-                        return gw
-                    except ValueError:
-                        continue
-    except Exception:
-        pass
-
-    return None
-
-
-if __name__ == "__main__":
-    import sys
-    import logging
-    logging.basicConfig(level=logging.DEBUG, format="%(levelname)s %(message)s")
-
-    gw = sys.argv[1] if len(sys.argv) > 1 else _detect_gateway()
-    if not gw:
-        print("Не вдалося визначити шлюз. Вкажіть IP як аргумент.")
-        sys.exit(1)
-
-    print(f"Зондуємо {gw} …")
-    probe = RouterProbe(
-        gateway_ip=gw,
-        snmp_community=sys.argv[2] if len(sys.argv) > 2 else "public",
-    )
-    result = probe.run()
-    print(result.summary)
+        return False, {}, "None of the known HTTP API URLs responded"

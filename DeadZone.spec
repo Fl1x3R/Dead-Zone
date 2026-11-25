@@ -6,20 +6,23 @@ datas = []
 binaries = []
 hiddenimports = []
 
-for pkg in ('netops', 'pysnmp', 'pyqtgraph'):
+for pkg in ('netops', 'pysnmp', 'pyqtgraph', 'zeroconf', 'scapy'):
     tmp_ret = collect_all(pkg)
     datas += tmp_ret[0]
     binaries += tmp_ret[1]
     hiddenimports += tmp_ret[2]
 
 datas += [
-    ('icon.ico', '.'),
     ('netops/gui/Logo.png', 'netops/gui'),
-    ('netops/gui/icon.ico', 'netops/gui'),
+]
+# Каталоги перекладів (gettext): без .mo застосунок показує англійські рядки
+datas += [
+    (str(mo_path), str(mo_path.parent))
+    for mo_path in Path('netops/locale').glob('*/LC_MESSAGES/*.mo')
 ]
 datas += [
     (str(icon_path), 'netops/assets/ico')
-    for icon_path in Path('netops/assets/ico').glob('*.png')
+    for icon_path in list(Path('netops/assets/ico').glob('*.png')) + [Path('netops/assets/ico/icon.ico')]
 ]
 
 a = Analysis(
@@ -56,5 +59,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='icon.ico',
+    icon='netops/assets/ico/icon.ico',
 )

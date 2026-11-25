@@ -5,7 +5,7 @@ tests/test_upnp_collector.py
 """
 
 import time
-from unittest.mock import patch, MagicMock, PropertyMock
+from unittest.mock import patch, MagicMock
 
 import pytest
 

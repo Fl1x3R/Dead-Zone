@@ -5,8 +5,6 @@ tests/test_database.py
 """
 
 import time
-import tempfile
-from pathlib import Path
 
 import pytest
 

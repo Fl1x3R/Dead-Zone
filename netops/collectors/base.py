@@ -16,7 +16,7 @@ collectors/base.py
 from __future__ import annotations
 
 import logging
-from typing import Optional
+import threading
 
 from PySide6.QtCore import QThread, Signal
 
@@ -44,6 +44,7 @@ class BaseCollector(QThread):
         super().__init__(parent)
         self.interval_s = interval_s
         self._running   = False
+        self._wake      = threading.Event()
 
     # ------------------------------------------------------------------
     # Public API
@@ -58,7 +59,12 @@ class BaseCollector(QThread):
     def stop_collecting(self) -> None:
         """Зупинити колектор і дочекатися завершення потоку."""
         self._running = False
+        self._wake.set()
         self.wait(5000)  # чекати не довше 5 с
+
+    def trigger_now(self) -> None:
+        """Перервати очікування інтервалу і запустити наступний цикл одразу (ручне оновлення)."""
+        self._wake.set()
 
     # ------------------------------------------------------------------
     # QThread entry
@@ -78,7 +84,9 @@ class BaseCollector(QThread):
                     self.initial_cycle_finished.emit()
             # Використовуємо msleep замість time.sleep — дозволяє Qt
             # обробляти події і коректно завершувати потік
-            self.msleep(int(self.interval_s * 1000))
+            # Чекаємо інтервал, але прокидаємось раніше, якщо викликано trigger_now() або stop_collecting()
+            self._wake.wait(self.interval_s)
+            self._wake.clear()
         logger.debug("%s stopped", self.__class__.__name__)
 
     # ------------------------------------------------------------------

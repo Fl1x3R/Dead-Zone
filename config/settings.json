@@ -1,6 +1,6 @@
 {
-  "router_ip": "192.168.0.1",
-  "router_method": "upnp",
+  "router_ip": "",
+  "router_method": "http_api",
   "snmp_port": 161,
   "interval_traffic_s": 1.0,
   "interval_ping_s": 1.0,
@@ -10,14 +10,13 @@
   "warn_pct": 70.0,
   "crit_pct": 90.0,
   "debounce_n": 3,
+  "wan_capacity_mbps": 0,
+  "speedtest_enabled": true,
+  "packet_capture_enabled": false,
   "db_path": "data/netops.db",
   "language": "uk",
   "theme": "dark",
   "layout_mode": "auto",
-  "dashboard_chart_layout": "auto",
-  "dashboard_visible_charts": [
-    "traffic",
-    "utilization",
-    "jitter"
-  ]
+  "setup_completed": false,
+  "packet_auto_fps": false
 }

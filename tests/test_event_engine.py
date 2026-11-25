@@ -7,7 +7,7 @@ tests/test_event_engine.py
 import pytest
 from netops.core.event_engine import EventEngine
 from netops.core.models import (
-    Event, EventLevel, EventType,
+    EventLevel, EventType,
     Link, LinkState,
     Node, NodeState,
 )

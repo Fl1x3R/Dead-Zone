@@ -16,7 +16,6 @@ collectors/router/http_api.py
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import time
 from typing import Optional

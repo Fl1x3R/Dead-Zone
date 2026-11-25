@@ -8,15 +8,19 @@ gui/recommendations.py
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QFont, QColor
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
+from pathlib import Path
+
 from PySide6.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea,
-    QSizePolicy, QVBoxLayout, QWidget, QGraphicsDropShadowEffect,
+    QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMessageBox, QPushButton,
+    QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QGraphicsDropShadowEffect,
 )
 
 from netops.analysis.graph import NetworkGraph
 from netops.analysis.recommendations import RecommendationEngine
+from netops.analysis.report import export_csv, export_html
+from netops.i18n import N_, _
 
 
 # ---------------------------------------------------------------------------
@@ -26,94 +30,99 @@ _RECOMMENDATIONS = [
     {
         "icon": "RTT",
         "color": "#8A0F0F",
-        "title": "Мінімізуйте RTT між клієнтом і сервером",
-        "body": (
-            "Розташовуйте серверні ресурси якомога ближче до користувачів. "
-            "Використовуйте CDN (Content Delivery Network) для статичних активів. "
-            "Кожні 10 мс RTT знижують TCP-throughput на ~1–2% через обмеження вікна закладення."
+        "title": N_("Minimize RTT between client and server"),
+        "body": N_(
+            "Place server resources as close to users as possible. Use a CDN (Content Delivery "
+            "Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% "
+            "because of the window size limit."
         ),
         "source": "Google Web Fundamentals — Network performance",
     },
     {
         "icon": "QoS",
         "color": "#00cd0e",
-        "title": "Увімкніть QoS / Traffic Shaping",
-        "body": (
-            "Пріоритезуйте критичний трафік (VoIP, відеоконференції) над масовими "
-            "завантаженнями. Використовуйте DSCP-маркування та WMM на точках доступу Wi-Fi. "
-            "Cisco рекомендує 5 черг: EF (голос), AF41 (відео), AF21 (бізнес-дані), "
-            "BE (звичайний), CS1 (фоновий)."
+        "title": N_("Enable QoS / Traffic Shaping"),
+        "body": N_(
+            "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP "
+            "marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 "
+            "(video), AF21 (business data), BE (best effort), CS1 (background)."
         ),
         "source": "Cisco QoS Best Practices Guide",
     },
     {
         "icon": "Wi-Fi",
         "color": "#e0c00e",
-        "title": "Оптимізуйте налаштування Wi-Fi",
-        "body": (
-            "Переключіться на діапазон 5 ГГц або 6 ГГц (Wi-Fi 6E) для меншого "
-            "перевантаження каналів. Встановіть ширину каналу 80 МГц (або 160 МГц для Wi-Fi 6). "
-            "Увімкніть MU-MIMO та BSS Coloring. Розмістіть точку доступу у центрі приміщення "
-            "на висоті 2–3 м без перешкод."
+        "title": N_("Optimize Wi-Fi settings"),
+        "body": N_(
+            "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the "
+            "channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. "
+            "Place the access point in the middle of the room at a height of 2–3 m without "
+            "obstacles."
         ),
         "source": "Wi-Fi Alliance Best Practices 2024",
     },
     {
         "icon": "QUIC",
         "color": "#cd4800",
-        "title": "Використовуйте сучасні протоколи транспортного рівня",
-        "body": (
-            "Увімкніть HTTP/3 (QUIC) на серверах — він краще переносить втрати пакетів "
-            "порівняно з TCP. Активуйте BBR (Bottleneck Bandwidth and RTT) як алгоритм "
-            "контролю перевантажень замість CUBIC для підвищення пропускної здатності "
-            "на довгих або втратних каналах."
+        "title": N_("Use modern transport protocols"),
+        "body": N_(
+            "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR "
+            "(Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC "
+            "to raise throughput on long or lossy links."
         ),
         "source": "IETF RFC 9000 (QUIC), Google BBR research",
     },
     {
         "icon": "DNS",
         "color": "#6d0bb7",
-        "title": "Розгляньте SD-WAN або VPN зі split tunneling",
-        "body": (
-            "SD-WAN дозволяє динамічно маршрутизувати трафік по найкращому каналу. "
-            "Split tunneling у VPN зменшує латентність для локального трафіку. "
-            "Для гомереж: налаштуйте DNS-over-HTTPS (DoH) або DNS-over-TLS (DoT) "
-            "замість незашифрованого DNS для конфіденційності та захисту від спуфінгу."
+        "title": N_("Consider SD-WAN or a VPN with split tunneling"),
+        "body": N_(
+            "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN "
+            "reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or "
+            "DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
         ),
         "source": "Gartner SD-WAN Magic Quadrant, Mozilla DNS Security Guide",
     },
     {
         "icon": "SNMP",
         "color": "#969696",
-        "title": "Регулярно моніторте та аналізуйте метрики",
-        "body": (
-            "Відстежуйте: RTT < 50 мс (локал), < 150 мс (міжнародний), "
-            "Jitter < 10 мс (VoIP), Packet Loss < 0.1% (критично). "
-            "Використовуйте SNMP v3 або gNMI для збору метрик з мережевого обладнання. "
-            "Налаштуйте алерти при перевищенні порогів — рання реакція зменшує downtime."
+        "title": N_("Monitor and analyze metrics regularly"),
+        "body": N_(
+            "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet "
+            "Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network "
+            "equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
         ),
         "source": "ITU-T G.1010, Cisco Network Management Best Practices",
     },
     {
         "icon": "SEC",
         "color": "#c01414",
-        "title": "Захистіть периметр мережі",
-        "body": (
-            "Увімкніть SPI Firewall на роутері. Деактивуйте UPnP, якщо він не потрібен. "
-            "Змініть стандартні облікові дані адміністратора. Регулярно оновлюйте прошивку. "
-            "Увімкніть Network Address Translation (NAT) і при можливості — "
-            "IDS/IPS (Intrusion Detection/Prevention System)."
+        "title": N_("Secure the network perimeter"),
+        "body": N_(
+            "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change "
+            "the default administrator credentials. Update the firmware regularly. Enable Network "
+            "Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion "
+            "Detection/Prevention System)."
         ),
         "source": "NIST SP 800-41 Guidelines on Firewalls and Firewall Policy",
     },
 ]
 
 
+_PROMO_FEATURES = (N_("Traffic analysis"), N_("QoS Wizard"), N_("AI recommendations"), N_("Free"))
+_ANALYSIS_HINT = N_(
+    "Click “Analyze Network” to run an automatic topology check. "
+    "The system will find single points of failure, bottlenecks and unstable nodes."
+)
+
+
 class _RecommendationCard(QFrame):
     """Картка однієї рекомендації у стилі дашборду."""
 
     def __init__(self, icon: str, color: str, title: str, body: str, source: str, parent=None) -> None:
+        """title і body - англійські msgid (перекладаються під час показу), source - назва джерела."""
         super().__init__(parent)
+        self._title, self._body, self._source = title, body, source
         self.setObjectName("recCard")
         self.setStyleSheet(f"""
             QFrame#recCard {{
@@ -142,7 +151,7 @@ class _RecommendationCard(QFrame):
         icon_lbl.setStyleSheet(f"color: {color}; font-size: 18px; background: transparent; border: none;")
         icon_lbl.setFixedWidth(26)
         title_row.addWidget(icon_lbl)
-        title_lbl = QLabel(title)
+        self._title_lbl = title_lbl = QLabel(_(title))
         title_lbl.setStyleSheet(
             "color: #CAC9C9; font-size: 13px; font-weight: 800; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
@@ -152,7 +161,7 @@ class _RecommendationCard(QFrame):
         lyt.addLayout(title_row)
 
         # Тіло
-        body_lbl = QLabel(body)
+        self._body_lbl = body_lbl = QLabel(_(body))
         body_lbl.setStyleSheet(
             "color: #CAC9C9; font-size: 12px; font-weight: 500; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
@@ -162,13 +171,19 @@ class _RecommendationCard(QFrame):
         lyt.addWidget(body_lbl)
 
         # Джерело
-        src_lbl = QLabel(f"Джерело: {source}")
+        self._src_lbl = src_lbl = QLabel(_("Source: {source}").format(source=source))
         src_lbl.setStyleSheet(
             "color: #737373; font-size: 10px; font-weight: 600; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         src_lbl.setWordWrap(True)
         lyt.addWidget(src_lbl)
+
+    def retranslate(self) -> None:
+        """Підставити тексти картки активною мовою."""
+        self._title_lbl.setText(_(self._title))
+        self._body_lbl.setText(_(self._body))
+        self._src_lbl.setText(_("Source: {source}").format(source=self._source))
 
 
 class _OptimizerPromoCard(QFrame):
@@ -207,7 +222,7 @@ class _OptimizerPromoCard(QFrame):
         )
         text_lyt.addWidget(badge)
 
-        title = QLabel("Автоматичний аналізатор та оптимізатор мережі")
+        self._promo_title = title = QLabel(_("Automatic network analyzer and optimizer"))
         title.setStyleSheet(
             "color: #CAC9C9; font-size: 15px; font-weight: 800; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
@@ -215,11 +230,7 @@ class _OptimizerPromoCard(QFrame):
         title.setWordWrap(True)
         text_lyt.addWidget(title)
 
-        desc = QLabel(
-            "Глибокий аналіз топології, виявлення вузьких місць, точок відмови, "
-            "автоматичне налаштування QoS та персональні рекомендації на основі "
-            "реальних даних вашої мережі."
-        )
+        self._promo_desc = desc = QLabel(_("Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."))
         desc.setStyleSheet(
             "color: #737373; font-size: 12px; font-weight: 500; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
@@ -229,8 +240,10 @@ class _OptimizerPromoCard(QFrame):
 
         features_row = QHBoxLayout()
         features_row.setSpacing(16)
-        for feat in ("Аналіз трафіку", "QoS Wizard", "AI-рекомендації", "Безкоштовно"):
-            f_lbl = QLabel(f"• {feat}")
+        self._promo_features = []
+        for feature in _PROMO_FEATURES:
+            f_lbl = QLabel(f"• {_(feature)}")
+            self._promo_features.append((f_lbl, feature))
             f_lbl.setStyleSheet(
                 "color: #00cd0e; font-size: 11px; font-weight: 700; "
                 "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
@@ -245,7 +258,7 @@ class _OptimizerPromoCard(QFrame):
         btn_lyt = QVBoxLayout()
         btn_lyt.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self._btn_download = QPushButton("Завантажити\nOptimizer")
+        self._btn_download = QPushButton(_("Download\nOptimizer"))
         self._btn_download.setObjectName("btnDownloadOptimizer")
         self._btn_download.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_download.setFixedSize(160, 60)
@@ -266,7 +279,7 @@ class _OptimizerPromoCard(QFrame):
                 background: #5c0a0a;
             }
         """)
-        self._btn_download.setToolTip("Незабаром — завантаження Dead Zone Optimizer")
+        self._btn_download.setToolTip(_("Coming soon — Dead Zone Optimizer download"))
         self._btn_download.clicked.connect(self._on_download)
         btn_lyt.addWidget(self._btn_download)
 
@@ -278,6 +291,14 @@ class _OptimizerPromoCard(QFrame):
         btn_lyt.addWidget(version_lbl)
 
         lyt.addLayout(btn_lyt)
+
+    def retranslate(self) -> None:
+        self._promo_title.setText(_("Automatic network analyzer and optimizer"))
+        self._promo_desc.setText(_("Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."))
+        for lbl, feature in self._promo_features:
+            lbl.setText(f"• {_(feature)}")
+        self._btn_download.setText(_("Download\nOptimizer"))
+        self._btn_download.setToolTip(_("Coming soon — Dead Zone Optimizer download"))
 
     def _on_download(self) -> None:
         """Запуск встановлювача Dead Zone Optimizer."""
@@ -294,8 +315,6 @@ class _OptimizerPromoCard(QFrame):
             import sys
             from pathlib import Path
             script = Path(__file__).resolve().parent / "instal.py"
-            if not script.exists():
-                script = Path(__file__).resolve().parents[2] / "instal.py"
             if script.exists():
                 subprocess.Popen([sys.executable, str(script)])
 
@@ -303,10 +322,12 @@ class _OptimizerPromoCard(QFrame):
 class RecommendationsTab(QWidget):
     """Вкладка рекомендацій щодо оптимізації мережі."""
 
-    def __init__(self, graph: NetworkGraph, parent=None) -> None:
+    def __init__(self, graph: NetworkGraph, db=None, parent=None,
+                 warn_pct: float = 70.0, crit_pct: float = 90.0) -> None:
         super().__init__(parent)
         self._graph = graph
-        self._engine = RecommendationEngine(graph)
+        self._db = db
+        self._engine = RecommendationEngine(graph, warn_pct=warn_pct, crit_pct=crit_pct)
         self._setup_ui()
 
     def _setup_ui(self) -> None:
@@ -329,7 +350,7 @@ class RecommendationsTab(QWidget):
 
         # ── Заголовок ───────────────────────────────────────────────────
         header_row = QHBoxLayout()
-        self._header = QLabel("Рекомендації щодо оптимізації мережі")
+        self._header = QLabel(_("Network Optimization Recommendations"))
         self._header.setStyleSheet(
             "font-size: 16px; font-weight: 800; color: #CAC9C9; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
@@ -337,7 +358,7 @@ class RecommendationsTab(QWidget):
         header_row.addWidget(self._header)
         header_row.addStretch()
 
-        self._btn_analyze = QPushButton("Аналізувати мережу")
+        self._btn_analyze = QPushButton(_("Analyze Network"))
         self._btn_analyze.setObjectName("btnAnalyzeNetwork")
         self._btn_analyze.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_analyze.setFixedHeight(34)
@@ -358,6 +379,23 @@ class RecommendationsTab(QWidget):
         """)
         self._btn_analyze.clicked.connect(self._run_analysis)
         header_row.addWidget(self._btn_analyze)
+
+        btn_style = (
+            "QPushButton { background: rgba(138, 15, 15, 64); color: #CAC9C9; border: 1px solid #969696; "
+            "border-radius: 8px; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 12px; "
+            "padding: 0 14px; } QPushButton:hover { background: #8A0F0F; }"
+        )
+        self._btn_what_if = QPushButton(_("What if…"))
+        self._btn_what_if.setFixedHeight(34)
+        self._btn_what_if.setStyleSheet(btn_style)
+        self._btn_what_if.clicked.connect(self._run_what_if)
+        header_row.addWidget(self._btn_what_if)
+
+        self._btn_export = QPushButton(_("Export report"))
+        self._btn_export.setFixedHeight(34)
+        self._btn_export.setStyleSheet(btn_style)
+        self._btn_export.clicked.connect(self._export_report)
+        header_row.addWidget(self._btn_export)
         lyt.addLayout(header_row)
 
         # Результат авто-аналізу (з нашого движка)
@@ -372,16 +410,15 @@ class RecommendationsTab(QWidget):
         """)
         analysis_lyt = QVBoxLayout(self._analysis_frame)
         analysis_lyt.setContentsMargins(14, 10, 14, 10)
-        self._lbl_analysis_title = QLabel("Аналіз вашої мережі")
+        self._lbl_analysis_title = QLabel(_("Your network analysis"))
         self._lbl_analysis_title.setStyleSheet(
             "color: #969696; font-size: 12px; font-weight: 800; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         analysis_lyt.addWidget(self._lbl_analysis_title)
-        self._lbl_analysis_body = QLabel(
-            "Натисніть «Аналізувати мережу» для запуску автоматичної перевірки топології. "
-            "Система виявить точки відмови, вузькі місця та нестабільні вузли."
-        )
+        self._analysis_state = "hint"   # hint | ok | custom
+        self._analysis_render = None    # для custom: функція () -> текст (перераховується при зміні мови)
+        self._lbl_analysis_body = QLabel(_(_ANALYSIS_HINT))
         self._lbl_analysis_body.setStyleSheet(
             "color: #737373; font-size: 11px; font-weight: 500; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
@@ -391,7 +428,7 @@ class RecommendationsTab(QWidget):
         lyt.addWidget(self._analysis_frame)
 
         # ── Розділювач ───────────────────────────────────────────────────
-        sep_lbl = QLabel("ЗАГАЛЬНІ РЕКОМЕНДАЦІЇ (BEST PRACTICES)")
+        self._sep_best = sep_lbl = QLabel(_("GENERAL RECOMMENDATIONS (BEST PRACTICES)"))
         sep_lbl.setStyleSheet(
             "color: #737373; font-size: 10px; font-weight: 800; "
             "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
@@ -400,6 +437,7 @@ class RecommendationsTab(QWidget):
         lyt.addWidget(sep_lbl)
 
         # ── Картки рекомендацій ─────────────────────────────────────────
+        self._cards = []
         for rec in _RECOMMENDATIONS:
             card = _RecommendationCard(
                 icon=rec["icon"],
@@ -408,46 +446,117 @@ class RecommendationsTab(QWidget):
                 body=rec["body"],
                 source=rec["source"],
             )
+            self._cards.append(card)
             lyt.addWidget(card)
 
         # ── Промо-картка Optimizer ──────────────────────────────────────
-        sep_lbl2 = QLabel("ІНСТРУМЕНТИ DEAD ZONE")
+        self._sep_tools = sep_lbl2 = QLabel(_("DEAD ZONE TOOLS"))
         sep_lbl2.setStyleSheet(
             "color: #737373; font-size: 10px; font-weight: 800; "
             "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
             "background: transparent; border: none;"
         )
         lyt.addWidget(sep_lbl2)
-        lyt.addWidget(_OptimizerPromoCard())
+        self._promo = _OptimizerPromoCard()
+        lyt.addWidget(self._promo)
 
         lyt.addStretch()
         scroll.setWidget(content)
         root.addWidget(scroll)
 
-    def retranslate_ui(self, lang: str = "uk") -> None:
+    def retranslate_ui(self) -> None:
         """Перекласти текстові елементи вкладки рекомендацій."""
-        if lang == "uk":
-            self._header.setText("Рекомендації щодо оптимізації мережі")
-            self._btn_analyze.setText("Аналізувати мережу")
-        else:
-            self._header.setText("Network Optimization Recommendations")
-            self._btn_analyze.setText("Analyze Network")
+        self._header.setText(_("Network Optimization Recommendations"))
+        self._btn_analyze.setText(_("Analyze Network"))
+        self._btn_what_if.setText(_("What if…"))
+        self._btn_export.setText(_("Export report"))
+        self._lbl_analysis_title.setText(_("Your network analysis"))
+        if self._analysis_state == "hint":
+            self._lbl_analysis_body.setText(_(_ANALYSIS_HINT))
+        elif self._analysis_state == "ok":
+            self._lbl_analysis_body.setText(_("No problems found. The network is operating normally."))
+        elif self._analysis_render is not None:
+            self._lbl_analysis_body.setText(self._analysis_render())   # аналіз або «що, якби» активною мовою
+        self._sep_best.setText(_("GENERAL RECOMMENDATIONS (BEST PRACTICES)"))
+        self._sep_tools.setText(_("DEAD ZONE TOOLS"))
+        for card in self._cards:
+            card.retranslate()
+        self._promo.retranslate()
+
+    def _show_analysis(self, color: str) -> None:
+        self._lbl_analysis_body.setStyleSheet(
+            f"color: {color}; font-size: 11px; font-weight: 600; "
+            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
+        )
 
     def _run_analysis(self) -> None:
         """Запустити власний аналізатор і показати результат."""
-        recs = self._engine.get_recommendations()
-        if recs:
-            text = "\n".join(f"• {r}" for r in recs)
-            self._lbl_analysis_body.setText(text)
-            self._lbl_analysis_body.setStyleSheet(
-                "color: #e0c00e; font-size: 11px; font-weight: 600; "
-                "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-            )
+        if self._engine.get_recommendations():
+            self._analysis_state = "custom"
+            self._analysis_render = lambda: "\n".join(f"• {r}" for r in self._engine.get_recommendations())
+            self._lbl_analysis_body.setText(self._analysis_render())
+            self._show_analysis("#e0c00e")
         else:
-            self._lbl_analysis_body.setText(
-                "Проблем не виявлено. Мережа працює в нормальному режимі."
-            )
-            self._lbl_analysis_body.setStyleSheet(
-                "color: #00cd0e; font-size: 11px; font-weight: 600; "
-                "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-            )
+            self._analysis_state = "ok"
+            self._lbl_analysis_body.setText(_("No problems found. The network is operating normally."))
+            self._show_analysis("#00cd0e")
+
+    def _run_what_if(self) -> None:
+        """Режим «що, якби»: ємність додаткового каналу на найслабшому місці (F-2.6, T-8)."""
+        _value, cut = self._graph.min_cut_to_internet()
+        if cut:
+            src, dst = cut[0]
+        else:
+            candidates = [lk for lk in self._graph.get_all_links() if lk.capacity_bps]
+            if not candidates:
+                QMessageBox.information(self, _("What if"), _("No links with known capacity."))
+                return
+            busiest = max(candidates, key=lambda lk: lk.utilization or 0)
+            src, dst = busiest.src_id, busiest.dst_id
+        mbps, ok = QInputDialog.getDouble(
+            self, _("What if"),
+            _("Capacity of the additional link {src} → {dst}, Mbps:").format(src=src, dst=dst),
+            100.0, 1.0, 100000.0, 0,
+        )
+        if not ok:
+            return
+        extra_bps = mbps * 1e6
+        self._analysis_state = "custom"
+        self._analysis_render = lambda: self._engine.what_if_text(src, dst, extra_bps)
+        self._lbl_analysis_body.setText(self._analysis_render())
+        self._show_analysis("#e0c00e")
+
+    def _ask_export_format(self) -> str:
+        """Запитати формат звіту: "html", "csv" або "" (скасовано). Кнопки перекладені самою програмою."""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Question)
+        box.setWindowTitle(_("Export report"))
+        box.setText(_("Choose the report format."))
+        html_btn = box.addButton(_("HTML report"), QMessageBox.ButtonRole.AcceptRole)
+        csv_btn = box.addButton(_("CSV files"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        clicked = box.clickedButton()
+        return "html" if clicked is html_btn else "csv" if clicked is csv_btn else ""
+
+    def _export_report(self) -> None:
+        """Експорт звіту (F-6.6): HTML-файл або CSV-файли у вибрану папку."""
+        if self._db is None:
+            QMessageBox.warning(self, _("Export"), _("Database is unavailable."))
+            return
+        choice = self._ask_export_format()
+        try:
+            if choice == "html":
+                path, _filter = QFileDialog.getSaveFileName(
+                    self, _("Save report"), "deadzone_report.html", "HTML (*.html)")
+                if path:
+                    export_html(Path(path), self._graph, self._db, self._engine.get_recommendations())
+                    QMessageBox.information(self, _("Export"), _("Report saved:\n{path}").format(path=path))
+            elif choice == "csv":
+                folder = QFileDialog.getExistingDirectory(self, _("CSV folder"))
+                if folder:
+                    files = export_csv(Path(folder), self._graph, self._db)
+                    QMessageBox.information(
+                        self, _("Export"), _("Saved:\n{files}").format(files="\n".join(str(f) for f in files)))
+        except OSError as exc:
+            QMessageBox.warning(self, _("Export"), _("Could not write the file: {exc}").format(exc=exc))

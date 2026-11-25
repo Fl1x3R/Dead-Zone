@@ -12,6 +12,14 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
+# Службові значення, що зберігаються в базі. Мовою інтерфейсу вони показуються через core.labels.
+VENDOR_UNKNOWN = "Unknown"            # виробника за MAC не знайдено
+VENDOR_PRIVATE = "Private address"    # рандомізований (приватний) MAC
+INTERNET_NAME = "Internet"            # ім'я вузла «Інтернет»
+ISP_ROUTER_CGNAT = "ISP router / CGNAT"           # роутер провайдера за адресою CGNAT (100.64/10)
+ISP_ROUTER_DOUBLE_NAT = "ISP router (double NAT)"  # роутер провайдера (подвійний NAT)
+HOP_NO_RESPONSE = "Hop {n}: no response"          # заглушка хопа traceroute без відповіді
+
 
 # ---------------------------------------------------------------------------
 # Перелічення

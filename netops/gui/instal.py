@@ -5,6 +5,8 @@ import sys
 import tempfile
 import urllib.request
 
+from netops.i18n import _
+
 from PySide6.QtCore import (QEasingCurve, QPointF, QRectF, Qt, QThread, QTimer,
                             QVariantAnimation, Signal)
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
@@ -107,14 +109,14 @@ class DownloadThread(QThread):
                 done = 0
                 while chunk := r.read(64 * 1024):
                     if self.isInterruptionRequested():
-                        raise InterruptedError("Скасовано")
+                        raise InterruptedError(_("Cancelled"))
                     f.write(chunk)
                     h.update(chunk)
                     done += len(chunk)
                     self.progress.emit(done, total)
 
             if self.sha256 and h.hexdigest().lower() != self.sha256.lower():
-                raise ValueError("Файл пошкоджено: хеш не збігається")
+                raise ValueError(_("File is corrupted: hash mismatch"))
 
             os.replace(tmp, self.dest)
             self.finished_ok.emit(self.dest)
@@ -223,7 +225,7 @@ class LoadingCard(CardBase):
         lay.addWidget(make_logo())
         lay.addSpacing(20)
 
-        title = make_label("Підготовка мережевої панелі", 15, TEXT, True)
+        title = make_label(_("Preparing the network dashboard"), 15, TEXT, True)
         title.setFixedHeight(20)
         lay.addWidget(title)
         lay.addSpacing(36)
@@ -237,7 +239,7 @@ class LoadingCard(CardBase):
         lay.addWidget(self.status)
         lay.addSpacing(10)
 
-        self.retry = make_button("ПОВТОРИТИ", 150, 30)
+        self.retry = make_button(_("RETRY"), 150, 30)
         self.retry.hide()
         lay.addWidget(self.retry, 0, Qt.AlignHCenter)
         lay.addStretch()
@@ -283,17 +285,17 @@ class DoneCard(CardBase):
         lay.addWidget(CheckIcon(), 0, Qt.AlignHCenter)
         lay.addSpacing(12)
 
-        title = make_label("Встановлення завершено", 15, TEXT, True)
+        title = make_label(_("Installation complete"), 15, TEXT, True)
         title.setFixedHeight(20)
         lay.addWidget(title)
         lay.addSpacing(6)
 
-        sub = make_label("Компоненти встановлено, можна запускати панель", 11, MUTED)
+        sub = make_label(_("Components installed, you can start the dashboard"), 11, MUTED)
         sub.setFixedHeight(16)
         lay.addWidget(sub)
         lay.addSpacing(18)
 
-        self.button = make_button("ЗАПУСТИТИ" if LAUNCH_AFTER_INSTALL else "ЗАКРИТИ")
+        self.button = make_button(_("LAUNCH") if LAUNCH_AFTER_INSTALL else _("CLOSE"))
         lay.addWidget(self.button, 0, Qt.AlignHCenter)
         lay.addStretch()
 
@@ -426,7 +428,7 @@ class Installer(QWidget):
     # --- завантаження ---
     def start(self):
         self.card.retry.hide()
-        self.card.set_status("Підключення до сервера…")
+        self.card.set_status(_("Connecting to the server…"))
         self.card.bar.set_indeterminate(True)
 
         self.dl = DownloadThread(DOWNLOAD_URL, DEST, SHA256)
@@ -440,20 +442,20 @@ class Installer(QWidget):
         if total > 0:
             self.card.bar.set_progress(done / total)
             self.card.set_status(
-                f"Завантаження компонентів… {int(done * 100 / total)}% · "
-                f"{done / mb:.1f} / {total / mb:.1f} МБ")
+                _("Downloading components… {percent}% · {done:.1f} / {total:.1f} MB").format(
+                    percent=int(done * 100 / total), done=done / mb, total=total / mb))
         else:
-            self.card.set_status(f"Завантаження компонентів… {done / mb:.1f} МБ")
+            self.card.set_status(_("Downloading components… {done:.1f} MB").format(done=done / mb))
 
     def _on_ok(self, _path):
         self.card.bar.set_progress(1.0)
-        self.card.set_status("Завершення встановлення…")
+        self.card.set_status(_("Finishing installation…"))
         QTimer.singleShot(700, self.morph)
 
     def _on_fail(self, msg):
         self.card.bar.set_indeterminate(False)
         self.card.bar.set_progress(0.0)
-        self.card.set_status(f"Помилка: {msg}", error=True)
+        self.card.set_status(_("Error: {message}").format(message=msg), error=True)
         self.card.retry.show()
 
     # --- морф-перехід до екрана завершення ---

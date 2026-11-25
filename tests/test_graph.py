@@ -139,8 +139,9 @@ class TestSetGateway:
     def test_set_gateway_adds_router_node(self):
         g = NetworkGraph()
         g.set_gateway("192.168.0.1")
-        assert g.graph.has_node("192.168.0.1")
-        gw = g.get_node("192.168.0.1")
+        # Шлюз, відомий лише за IP, має id "ip:<ip>" до появи його MAC
+        assert g.graph.has_node("ip:192.168.0.1")
+        gw = g.get_node("ip:192.168.0.1")
         assert gw is not None
         assert gw.node_type == NodeType.ROUTER
 
@@ -155,7 +156,8 @@ class TestSetGateway:
     def test_set_gateway_stores_gateway_id(self):
         g = NetworkGraph()
         g.set_gateway("192.168.1.1")
-        assert g.gateway_id == "192.168.1.1"
+        assert g.gateway_id == "ip:192.168.1.1"
+        assert g.gateway_ip == "192.168.1.1"
 
     def test_set_gateway_idempotent(self):
         """Повторний виклик не дублює вузли."""
@@ -183,7 +185,7 @@ class TestBuildTopologyFromLan:
         g = NetworkGraph()
         devices = [_make_node("192.168.1.2")]
         g.build_topology_from_lan(devices, gateway_ip="192.168.1.1")
-        assert g.graph.has_edge("192.168.1.1", "192.168.1.2")
+        assert g.graph.has_edge(g.gateway_id, "192.168.1.2")
 
     def test_returns_new_ids_on_first_scan(self):
         g = NetworkGraph()
@@ -205,7 +207,10 @@ class TestBuildTopologyFromLan:
         device_a = _make_node("192.168.1.2")
         device_b = _make_node("192.168.1.3")
         g.build_topology_from_lan([device_a, device_b], gateway_ip="192.168.1.1")
-        _, offline_ids = g.build_topology_from_lan([device_a], gateway_ip="192.168.1.1")
+        # Офлайн лише після OFFLINE_AFTER_MISSES (3) пропущених сканів поспіль
+        offline_ids = []
+        for _ in range(3):
+            _, offline_ids = g.build_topology_from_lan([device_a], gateway_ip="192.168.1.1")
         assert "192.168.1.3" in offline_ids
         assert g.get_node("192.168.1.3").state == NodeState.OFFLINE
 
@@ -259,8 +264,8 @@ class TestBuildTopologyFromHops:
         g = NetworkGraph()
         hops = [self._make_hop("192.168.1.1", 1), self._make_hop("10.0.0.1", 2)]
         g.build_topology_from_hops(hops, gateway_ip="192.168.1.1")
-        assert g.graph.has_node("192.168.1.1")
-        assert g.graph.has_node("10.0.0.1")
+        assert g.graph.has_node(g.gateway_id)   # перший хоп збігається з шлюзом
+        assert g.graph.has_node("hop:10.0.0.1")
 
     def test_creates_chain_of_edges(self):
         g = NetworkGraph()
@@ -271,8 +276,8 @@ class TestBuildTopologyFromHops:
         ]
         g.build_topology_from_hops(hops, gateway_ip="192.168.1.1")
         assert (
-            g.graph.has_edge("192.168.1.1", "10.10.10.1")
-            or g.graph.has_edge("10.10.10.1", "8.8.8.8")
+            g.graph.has_edge(g.gateway_id, "hop:10.10.10.1")
+            and g.graph.has_edge("hop:10.10.10.1", "hop:8.8.8.8")
         )
 
     def test_last_hop_connects_to_internet(self):
@@ -294,10 +299,11 @@ class TestBuildTopologyFromHops:
 
     def test_hop_types_preserved(self):
         g = NetworkGraph()
-        hops = [self._make_hop("192.168.1.1", 1), self._make_hop("10.0.0.2", 2)]
+        # Публічний IP (приватний за межами LAN стає роутером провайдера, див. graph.py)
+        hops = [self._make_hop("192.168.1.1", 1), self._make_hop("8.8.4.4", 2)]
         g.build_topology_from_hops(hops, gateway_ip="192.168.1.1")
-        assert g.get_node("192.168.1.1").node_type == NodeType.ROUTER
-        assert g.get_node("10.0.0.2").node_type == NodeType.HOP
+        assert g.get_node(g.gateway_id).node_type == NodeType.ROUTER
+        assert g.get_node("hop:8.8.4.4").node_type == NodeType.HOP
 
 
 # ---------------------------------------------------------------------------
