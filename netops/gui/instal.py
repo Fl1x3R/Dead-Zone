@@ -6,6 +6,7 @@ import tempfile
 import urllib.request
 
 from netops.i18n import _
+from netops.gui.animations import BlurFadeEffect, tween
 
 from PySide6.QtCore import (QEasingCurve, QPointF, QRectF, Qt, QThread, QTimer,
                             QVariantAnimation, Signal)
@@ -301,27 +302,6 @@ class DoneCard(CardBase):
 
 
 # ===================== МОРФ-АНІМАЦІЯ =====================
-class BlurFadeEffect(QGraphicsBlurEffect):
-    """Розмиття + прозорість в одному ефекті."""
-
-    def __init__(self):
-        super().__init__()
-        self._opacity = 1.0
-        self.setBlurHints(QGraphicsBlurEffect.QualityHint)
-
-    def set_state(self, radius, opacity):
-        self._opacity = opacity
-        self.setBlurRadius(radius)
-        self.setEnabled(radius > 0.05 or opacity < 0.999)
-        self.update()
-
-    def draw(self, painter):
-        painter.save()
-        painter.setOpacity(self._opacity)
-        super().draw(painter)
-        painter.restore()
-
-
 class MorphOverlay(QGraphicsView):
     """Збільшення -> розмиття (з перетіканням у новий екран) -> фокус."""
     played = Signal()
@@ -345,12 +325,7 @@ class MorphOverlay(QGraphicsView):
         self._inout = QEasingCurve(QEasingCurve.InOutQuad)
 
         total = T_ZOOM + T_BLUR + T_FOCUS
-        self._anim = QVariantAnimation(self)
-        self._anim.setStartValue(0.0)
-        self._anim.setEndValue(float(total))
-        self._anim.setDuration(total)
-        self._anim.valueChanged.connect(self._tick)
-        self._anim.finished.connect(self._finish)
+        self._anim = tween(self, total, self._tick, on_finished=self._finish, end=float(total))
         self.hide()
 
     def _make_item(self, pix, pos, z):
@@ -359,7 +334,7 @@ class MorphOverlay(QGraphicsView):
         item.setPos(pos)
         item.setTransformOriginPoint(item.boundingRect().center())
         item.setZValue(z)
-        fx = BlurFadeEffect()
+        fx = BlurFadeEffect(QGraphicsBlurEffect.BlurHint.QualityHint)
         item.setGraphicsEffect(fx)
         self._scene.addItem(item)
         return item, fx

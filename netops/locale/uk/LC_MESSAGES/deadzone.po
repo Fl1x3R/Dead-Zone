@@ -7,1045 +7,1525 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-msgid " (+{n} new)"
-msgstr " (+{n} нових)"
-
-msgid " ({n} offline)"
-msgstr " ({n} офлайн)"
-
-msgid " Clear Log"
-msgstr " Очистити журнал"
-
-msgid " Dashboard"
-msgstr " Дашборд"
-
-msgid " Event Log"
-msgstr " Журнал подій"
-
-msgid " Events"
-msgstr " Події"
-
-msgid " Initializing"
-msgstr " Ініціалізація"
-
-msgid " Probe Router"
-msgstr " Зондувати роутер"
-
-msgid " Recommendations"
-msgstr " Рекомендації"
-
-msgid " Settings"
-msgstr " Налаштування"
-
-msgid " Topology"
-msgstr " Топологія"
-
-msgid "1 day"
-msgstr "1 доба"
-
-msgid "1 hour"
-msgstr "1 година"
-
-msgid "1 minute"
-msgstr "1 хвилина"
-
-msgid "15 minutes"
-msgstr "15 хвилин"
-
-msgid "2 top + 1 bottom centered"
-msgstr "2 зверху + 1 знизу по центру"
-
-msgid "2×2 — four windows"
-msgstr "2×2 — чотири вікна"
-
-msgid "3 columns"
-msgstr "3 колонки"
-
-msgid "A second link {src} → {dst} of the same capacity would raise internet bandwidth from {before} to {after}."
-msgstr "Другий канал {src} → {dst} такої ж ємності підніме пропускну здатність до інтернету з {before} до {after}."
-
-msgid "AI recommendations"
-msgstr "AI-рекомендації"
-
-msgid "After N samples:"
-msgstr "Після N вимірів:"
-
-msgid "Alerts and links"
-msgstr "Сповіщення та канали"
-
-msgid "All time"
-msgstr "Увесь час"
-
-msgid "Analyze Network"
-msgstr "Аналізувати мережу"
-
-msgid "Arrange open chart windows"
-msgstr "Розкласти відкриті вікна графіків"
-
-msgid "Auto"
-msgstr "Авто"
-
-msgid "Auto (recommended)"
-msgstr "Авто (рекомендовано)"
-
-msgid "Auto arrange"
-msgstr "Автоматично"
-
-msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
-msgstr "«Авто» саме підбирає частку пакетів, щоб схема лишалась плавною. Вимкніть, щоб задати частку вручну."
-
-msgid "Automatic network analyzer and optimizer"
-msgstr "Автоматичний аналізатор та оптимізатор мережі"
-
-msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
-msgstr "Автоматично підбирати частку пакетів, щоб схема йшла з частотою 45 кадрів/с"
-
-msgid "Background dots"
-msgstr "Фонові точки"
-
-msgid "Bottom half"
-msgstr "Нижня половина"
-
-msgid "Bottom-left quarter"
-msgstr "Нижній лівий кут"
-
-msgid "Bottom-right quarter"
-msgstr "Нижній правий кут"
-
-msgid "Building the route to the internet…"
-msgstr "Побудова маршруту до інтернету…"
-
-msgid "CLOSE"
-msgstr "ЗАКРИТИ"
-
-msgid "CRITICAL"
-msgstr "КРИТИЧНО"
-
-msgid "CSV files"
-msgstr "CSV-файли"
-
-msgid "CSV folder"
-msgstr "Папка для CSV"
-
-msgid "Cancel"
-msgstr "Скасувати"
-
-msgid "Cancelled"
-msgstr "Скасовано"
-
-msgid "Capacity of the additional link {src} → {dst}, Mbps:"
-msgstr "Ємність додаткового каналу {src} → {dst}, Мбіт/с:"
-
-msgid "Capacity, Mbps"
-msgstr "Ємність, Мбіт/с"
-
-msgid "Cascade"
-msgstr "Каскадом"
-
-msgid "Channel Utilization"
-msgstr "Утилізація каналу"
-
-msgid "Chart Windows"
-msgstr "Вікна графіків"
-
-msgid "Choose a chart to fill the remaining area"
-msgstr "Виберіть графік для заповнення вільної області"
-
-msgid "Choose the interface language"
-msgstr "Оберіть мову інтерфейсу"
-
-msgid "Choose the report format."
-msgstr "Оберіть формат звіту."
-
-msgid "Circular"
-msgstr "Кругове"
-
-msgid "Click on any node\nto view details."
-msgstr "Натисніть на вузол\nдля перегляду деталей."
-
-msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
-msgstr "Натисніть «Аналізувати мережу» для запуску автоматичної перевірки топології. Система виявить точки відмови, вузькі місця та нестабільні вузли."
-
-msgid "Collecting network traffic data…"
-msgstr "Збір даних про мережевий трафік…"
-
-msgid "Collectors running"
-msgstr "Колектори запущені"
-
-msgid "Coming soon — Dead Zone Optimizer download"
-msgstr "Незабаром — завантаження Dead Zone Optimizer"
-
-msgid "Components installed, you can start the dashboard"
-msgstr "Компоненти встановлено, можна запускати панель"
-
-msgid "Concentric (shells)"
-msgstr "Концентричне (шари)"
-
-msgid "Connecting to the server…"
-msgstr "Підключення до сервера…"
-
-msgid "Consider SD-WAN or a VPN with split tunneling"
-msgstr "Розгляньте SD-WAN або VPN зі split tunneling"
-
-msgid "Continue"
-msgstr "Продовжити"
-
-msgid "Could not write the file: {exc}"
-msgstr "Не вдалося записати файл: {exc}"
-
-msgid "Critical"
-msgstr "Критично"
-
-msgid "Critical, %:"
-msgstr "Критично, %:"
-
-msgid "Current load: {load}; utilization {util_before} → {util_after}."
-msgstr "Поточне навантаження: {load}; завантаження {util_before} → {util_after}."
-
-msgid "Custom..."
-msgstr "Довільний..."
-
-msgid "DEAD ZONE TOOLS"
-msgstr "ІНСТРУМЕНТИ DEAD ZONE"
-
-msgid "Database is unavailable."
-msgstr "База даних недоступна."
-
-msgid "Dead Zone — network report"
-msgstr "Dead Zone — звіт про мережу"
-
-msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
-msgstr "Глибокий аналіз топології, виявлення вузьких місць, точок відмови, автоматичне налаштування QoS та персональні рекомендації на основі реальних даних вашої мережі."
-
-msgid "Description"
-msgstr "Опис події"
-
-msgid "Device is back online: {name}"
-msgstr "Пристрій знову в мережі: {name}"
-
-msgid "Device not responding: {name}"
-msgstr "Пристрій не відповідає: {name}"
-
-msgid "Devices"
-msgstr "Пристроїв"
-
-msgid "Devices offline"
-msgstr "Пристроїв офлайн"
-
-msgid "Devices online"
-msgstr "Пристроїв онлайн"
-
-msgid "Devices:"
-msgstr "Пристроїв:"
-
-msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
-msgstr "Пристроїв: {dev}  |  Хопів: {hops}  |  Всього: {total}"
-
-msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
-msgstr "Точки, що течуть по каналах від джерела до цілі (стиль amCharts).\nНе відображають реальні пакети: це оформлення потоку."
-
-msgid "Double NAT / CGNAT on the path to the internet"
-msgstr "Подвійний NAT / CGNAT за шляхом до інтернету"
-
-msgid "Down"
-msgstr "Недоступний"
-
-msgid "Download"
-msgstr "Прийом"
-
-msgid "Download\nOptimizer"
-msgstr "Завантажити\nOptimizer"
-
-msgid "Download (Rx)"
-msgstr "Прийом (Rx)"
-
-msgid "Downloading components… {done:.1f} MB"
-msgstr "Завантаження компонентів… {done:.1f} МБ"
-
-msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
-msgstr "Завантаження компонентів… {percent}% · {done:.1f} / {total:.1f} МБ"
-
-msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
-msgstr "Увімкніть HTTP/3 (QUIC) на серверах — він краще переносить втрати пакетів порівняно з TCP. Активуйте BBR (Bottleneck Bandwidth and RTT) як алгоритм контролю перевантажень замість CUBIC для підвищення пропускної здатності на довгих або втратних каналах."
-
-msgid "Enable QoS / Traffic Shaping"
-msgstr "Увімкніть QoS / Traffic Shaping"
-
-msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
-msgstr "Увімкніть SPI Firewall на роутері. Деактивуйте UPnP, якщо він не потрібен. Змініть стандартні облікові дані адміністратора. Регулярно оновлюйте прошивку. Увімкніть Network Address Translation (NAT) і при можливості — IDS/IPS (Intrusion Detection/Prevention System)."
-
-msgid "End:"
-msgstr "Кінець:"
-
-msgid "Error: {message}"
-msgstr "Помилка: {message}"
-
-msgid "Ethernet"
-msgstr "Ethernet"
-
-msgid "Events (last {n})"
-msgstr "Події (останні {n})"
-
-msgid "Export"
-msgstr "Експорт"
-
-msgid "Export report"
-msgstr "Експорт звіту"
-
-msgid "File is corrupted: hash mismatch"
-msgstr "Файл пошкоджено: хеш не збігається"
-
-msgid "Finishing installation…"
-msgstr "Завершення встановлення…"
-
-msgid "Fit View"
-msgstr "Вписати"
-
-msgid "Focus + side windows"
-msgstr "Основне вікно + бічні"
-
-msgid "Force-directed (Kamada-Kawai)"
-msgstr "Силове (Kamada-Kawai)"
-
-msgid "Found {n} devices on the LAN"
-msgstr "Знайдено {n} пристроїв у LAN"
-
-msgid "Free"
-msgstr "Безкоштовно"
-
-msgid "From"
-msgstr "Звідки"
-
-msgid "Full area"
-msgstr "Увесь простір"
-
-msgid "Full chart workspace"
-msgstr "Увесь простір графіків"
-
-msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
-msgstr "ЗАГАЛЬНІ РЕКОМЕНДАЦІЇ (BEST PRACTICES)"
-
-msgid "Gateway"
-msgstr "Шлюз"
-
-msgid "Gateway / Router"
-msgstr "Шлюз / Роутер"
-
-msgid "Gateway not found"
-msgstr "Шлюз не знайдено"
-
-msgid "Gateway:"
-msgstr "Шлюз:"
-
-msgid "Gbps"
-msgstr "Гбіт/с"
-
-msgid "Generated: {ts}"
-msgstr "Сформовано: {ts}"
-
-msgid "HTML report"
-msgstr "HTML-звіт"
-
-msgid "Hop"
-msgstr "Хоп"
-
-msgid "Hop #"
-msgstr "Хоп №"
-
-msgid "Hop {n}: no response"
-msgstr "Хоп {n}: немає відповіді"
-
-msgid "Hostname"
-msgstr "Hostname"
-
-msgid "INFO"
-msgstr "ІНФО"
-
-msgid "IP"
-msgstr "IP"
-
-msgid "ISP router (double NAT)"
-msgstr "Роутер провайдера (подвійний NAT)"
-
-msgid "ISP router / CGNAT"
-msgstr "Роутер провайдера / CGNAT"
-
-msgid "Installation complete"
-msgstr "Встановлення завершено"
-
-msgid "Interface language"
-msgstr "Мова інтерфейсу"
-
-msgid "Interface:"
-msgstr "Інтерфейс:"
-
-msgid "Internet"
-msgstr "Інтернет"
-
-msgid "Internet bandwidth is limited to {value} (bottleneck: {edges}). The total outgoing traffic of the network cannot exceed this value."
-msgstr "Пропускна здатність до інтернету обмежена на рівні {value} (вузьке місце: {edges}). Увесь вихідний трафік мережі не може перевищити це значення."
-
-msgid "Internet bandwidth is unknown: set the WAN capacity in settings."
-msgstr "Пропускна здатність до інтернету не визначена: вкажіть ємність WAN у налаштуваннях."
-
-msgid "Internet bandwidth: {before} → {after}."
-msgstr "Пропускна здатність до інтернету: {before} → {after}."
-
-msgid "IoT"
-msgstr "IoT"
-
-msgid "Jitter"
-msgstr "Jitter"
-
-msgid "Kbps"
-msgstr "Кбіт/с"
-
-msgid "LAUNCH"
-msgstr "ЗАПУСТИТИ"
-
-msgid "Last Active"
-msgstr "Остання акт"
-
-msgid "Last active"
-msgstr "Остання активність"
-
-msgid "Latency"
-msgstr "Затримка"
-
-msgid "Latency (RTT)"
-msgstr "Затримка (RTT)"
-
-msgid "Layout"
-msgstr "Макет"
-
-msgid "Layout name:"
-msgstr "Назва розміщення:"
-
-msgid "Left half"
-msgstr "Ліва половина"
-
-msgid "Level"
-msgstr "Рівень"
-
-msgid "Link critical"
-msgstr "Канал: критично"
-
-msgid "Link down"
-msgstr "Канал недоступний"
-
-msgid "Link normal"
-msgstr "Канал: норма"
-
-msgid "Link up"
-msgstr "Канал працює"
-
-msgid "Link warning"
-msgstr "Канал: попередження"
-
-msgid "Link {id}: CRITICAL utilization {util}% > {thr}%"
-msgstr "Канал {id}: КРИТИЧНО завантаження {util}% > {thr}%"
-
-msgid "Link {id}: load back to normal ({util}%)"
-msgstr "Канал {id}: навантаження нормалізувалось ({util}%)"
-
-msgid "Link {id}: no connectivity"
-msgstr "Канал {id}: відсутній зв'язок"
-
-msgid "Link {id}: utilization {util}% > {thr}%"
-msgstr "Канал {id}: завантаження {util}% > {thr}%"
-
-msgid "Link {src} → {dst}: capacity {before} → {after}."
-msgstr "Канал {src} → {dst}: ємність {before} → {after}."
-
-msgid "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same capacity would lower utilization to about {after}. Option: move some devices to a wired connection or another Wi-Fi band."
-msgstr "Канал {src} → {dst}: завантаження {util}% з {cap}. Якщо додати другий канал такої ж ємності, завантаження знизиться приблизно до {after}. Варіант: перенести частину пристроїв на дротове підключення або інший діапазон Wi-Fi."
-
-msgid "Links"
-msgstr "Канали"
-
-msgid "Linux / Android / Apple (TTL≤64)"
-msgstr "Linux / Android / Apple (TTL≤64)"
-
-msgid "Loading complete"
-msgstr "Завантаження завершено"
-
-msgid "Local PC"
-msgstr "Локальний ПК"
-
-msgid "Loss"
-msgstr "Втрати"
-
-msgid "MAC"
-msgstr "MAC"
-
-msgid "Mbps"
-msgstr "Мбіт/с"
-
-msgid "Measure link capacity (test download once an hour)"
-msgstr "Вимірювати ємність каналу (тестове завантаження раз на годину)"
-
-msgid "Measured link capacity: {mbps} Mbps"
-msgstr "Виміряна ємність каналу: {mbps} Мбіт/с"
-
-msgid "Measuring RTT, jitter and packet loss…"
-msgstr "Вимірювання RTT, jitter і втрат пакетів…"
-
-msgid "Method not found"
-msgstr "Метод не знайдено"
-
-msgid "Method:"
-msgstr "Метод:"
-
-msgid "Method: {method}"
-msgstr "Метод: {method}"
-
-msgid "Minimize RTT between client and server"
-msgstr "Мінімізуйте RTT між клієнтом і сервером"
-
-msgid "Monitor and analyze metrics regularly"
-msgstr "Регулярно моніторте та аналізуйте метрики"
-
-msgid "Name"
-msgstr "Ім'я"
-
-msgid "Network Optimization Recommendations"
-msgstr "Рекомендації щодо оптимізації мережі"
-
-msgid "Network Topology"
-msgstr "Топологія мережі"
-
-msgid "Network equipment (TTL>128)"
-msgstr "Мережеве обладнання (TTL>128)"
-
-msgid "New device detected: {name} ({vendor})"
-msgstr "Виявлено новий пристрій: {name} ({vendor})"
-
-msgid "New node"
-msgstr "Новий вузол"
-
-msgid "No known path from the gateway to the internet: check the connection to the router and the provider."
-msgstr "Немає відомого шляху від шлюзу до інтернету: перевірте з'єднання з роутером і провайдером."
-
-msgid "No links with known capacity."
-msgstr "Немає каналів з відомою ємністю."
-
-msgid "No problems found."
-msgstr "Проблем не виявлено."
-
-msgid "No problems found. The network is operating normally."
-msgstr "Проблем не виявлено. Мережа працює в нормальному режимі."
-
-msgid "Node Details"
-msgstr "Деталі вузла"
-
-msgid "Node layout"
-msgstr "Варіант розміщення вузлів"
-
-msgid "Node offline"
-msgstr "Вузол офлайн"
-
-msgid "Node online"
-msgstr "Вузол онлайн"
-
-msgid "Node {name} appeared on the network"
-msgstr "Вузол {name} з'явився в мережі"
-
+#: netops/analysis/recommendations.py:111
 msgid "Node {name} carries the largest share of transit traffic between network devices. It is overloaded first, so it is better to offload it."
 msgstr "Вузол {name} несе найбільшу частку транзитного трафіку між пристроями мережі. Він перевантажується першим, тому краще розвантажити його."
 
-msgid "Node {name} is unreachable"
-msgstr "Вузол {name} недоступний"
-
-msgid "Node {name}: state unknown"
-msgstr "Вузол {name}: стан невідомий"
-
-msgid "Nodes"
-msgstr "Вузли"
-
-msgid "OK"
-msgstr "Норма"
-
-msgid "OS (guess)"
-msgstr "ОС (оцінка)"
-
-msgid "Object"
-msgstr "Об'єкт"
-
-msgid "Offline"
-msgstr "Офлайн"
-
-msgid "Online"
-msgstr "Онлайн"
-
-msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
-msgstr "Читаються лише заголовки пакетів цього ПК (адреси, протокол, розмір), вміст не читається.\nПотрібні scapy і драйвер Npcap; може знадобитися запуск від імені адміністратора."
-
-msgid "Open navigation menu"
-msgstr "Відкрити меню навігації"
-
-msgid "Open or close chart windows"
-msgstr "Відкрийте або закрийте вікна графіків"
-
-msgid "Optimize Wi-Fi settings"
-msgstr "Оптимізуйте налаштування Wi-Fi"
-
-msgid "Other languages…"
-msgstr "Інші мови…"
-
-msgid "Overloaded links (> {thr} %)"
-msgstr "Перевантажених каналів (> {thr} %)"
-
-msgid "PC"
-msgstr "ПК"
-
-msgid "Packet Loss"
-msgstr "Втрати"
-
-msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
-msgstr "Анімація пакетів по схемі.\nЗаповнена крапка - справжній пакет, порожнє коло - оцінка потоку за лічильниками.\nКольори: ARP жовтий, ICMP синій, DNS фіолетовий, TCP/HTTPS зелений, UDP помаранчевий."
-
-msgid "Packet capture active"
-msgstr "Захоплення пакетів активне"
-
-msgid "Packet capture available"
-msgstr "Захоплення пакетів доступне"
-
-msgid "Packet capture disabled"
-msgstr "Захоплення пакетів вимкнено"
-
-msgid "Packet capture stopped: administrator rights or Npcap without restriction are required ({error})"
-msgstr "Захоплення пакетів зупинено: потрібні права адміністратора або Npcap без обмеження ({error})"
-
-msgid "Packet capture unavailable: Npcap is not installed (https://npcap.com)"
-msgstr "Захоплення пакетів недоступне: не встановлено Npcap (https://npcap.com)"
-
-msgid "Packet capture unavailable: scapy is not installed (pip install scapy)"
-msgstr "Захоплення пакетів недоступне: не встановлено scapy (pip install scapy)"
-
-msgid "Packet traffic on the topology"
-msgstr "Трафік пакетів на топології"
-
-msgid "Packets"
-msgstr "Пакети"
-
-msgid "Packets shown on the topology:"
-msgstr "Пакетів на топології:"
-
-msgid "Period:"
-msgstr "Період:"
-
-msgid "Phone"
-msgstr "Телефон"
-
-msgid "Ping:"
-msgstr "Пінг:"
-
-msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
-msgstr "Розташовуйте серверні ресурси якомога ближче до користувачів. Використовуйте CDN (Content Delivery Network) для статичних активів. Кожні 10 мс RTT знижують TCP-throughput на ~1–2% через обмеження вікна закладення."
-
-msgid "Polling intervals (seconds)"
-msgstr "Інтервали опитування (секунди)"
-
-msgid "Preparing charts and network services…"
-msgstr "Підготовка графіків і мережевих служб…"
-
-msgid "Preparing the network dashboard"
-msgstr "Підготовка мережевої панелі"
-
-msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
-msgstr "Пріоритезуйте критичний трафік (VoIP, відеоконференції) над масовими завантаженнями. Використовуйте DSCP-маркування та WMM на точках доступу Wi-Fi. Cisco рекомендує 5 черг: EF (голос), AF41 (відео), AF21 (бізнес-дані), BE (звичайний), CS1 (фоновий)."
-
-msgid "Private address"
-msgstr "Приватна адреса"
-
-msgid "Probe now"
-msgstr "Зондувати зараз"
-
-msgid "Probing the router…"
-msgstr "Зондування роутера…"
-
-msgid "Probing…"
-msgstr "Зондування…"
-
-msgid "QoS Wizard"
-msgstr "QoS Wizard"
-
-msgid "RETRY"
-msgstr "ПОВТОРИТИ"
-
-msgid "RTT"
-msgstr "RTT"
-
-msgid "Real packet capture on this PC for the animation (requires Npcap)"
-msgstr "Справжнє захоплення пакетів цього ПК для анімації (потрібен Npcap)"
-
-msgid "Real-time"
-msgstr "Реальний час"
-
-msgid "Receive, bps"
-msgstr "Прийом, біт/с"
-
-msgid "Recommendations"
-msgstr "Рекомендації"
-
-msgid "Refresh"
-msgstr "Оновити"
-
-msgid "Report saved:\n{path}"
-msgstr "Звіт збережено:\n{path}"
-
-msgid "Reset"
-msgstr "Скинути"
-
-msgid "Reset settings"
-msgstr "Скидання налаштувань"
-
-msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
-msgstr "Повернути всі налаштування до початкових? Меню вибору мови знову з’явиться при наступному запуску."
-
-msgid "Restore the default settings. The language menu appears again at the next start."
-msgstr "Повернути початкові налаштування. Меню вибору мови знову з’явиться при наступному запуску."
-
-msgid "Right half"
-msgstr "Права половина"
-
-msgid "Router"
-msgstr "Роутер"
-
-msgid "Router (SNMP): {n} clients with ports"
-msgstr "Роутер (SNMP): {n} клієнтів із портами"
-
-msgid "Router IP:"
-msgstr "IP роутера:"
-
-msgid "Router SNMP community:"
-msgstr "SNMP community роутера:"
-
-msgid "Router WAN"
-msgstr "WAN роутера"
-
-msgid "Router collector active"
-msgstr "Колектор роутера запущений"
-
-msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
-msgstr "SD-WAN дозволяє динамічно маршрутизувати трафік по найкращому каналу. Split tunneling у VPN зменшує латентність для локального трафіку. Для гомереж: налаштуйте DNS-over-HTTPS (DoH) або DNS-over-TLS (DoT) замість незашифрованого DNS для конфіденційності та захисту від спуфінгу."
-
-msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
-msgstr "SNMP: роутер не відповів (перевірте community і чи увімкнено SNMP)"
-
-msgid "SYSTEM SETTINGS"
-msgstr "НАЛАШТУВАННЯ СИСТЕМИ"
-
-msgid "Save"
-msgstr "Зберегти"
-
-msgid "Save layout"
-msgstr "Зберегти розміщення"
-
-msgid "Save report"
-msgstr "Зберегти звіт"
-
-msgid "Saved:\n{files}"
-msgstr "Збережено:\n{files}"
-
-msgid "Saved: {name}"
-msgstr "Збережене: {name}"
-
-msgid "Scanning network…"
-msgstr "Сканування мережі…"
-
-msgid "Scanning the local network and building the topology…"
-msgstr "Сканування локальної мережі та побудова топології…"
-
-msgid "Scanning topology…"
-msgstr "Сканування топології…"
-
-msgid "Secure the network perimeter"
-msgstr "Захистіть периметр мережі"
-
-msgid "Select Time Period"
-msgstr "Вибір періоду"
-
-msgid "Settings"
-msgstr "Налаштування"
-
-msgid "Settings saved"
-msgstr "Налаштування збережено"
-
-msgid "Settings were reset. The language menu will appear at the next start."
-msgstr "Налаштування скинуто. Меню вибору мови з’явиться при наступному запуску."
-
-msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
-msgstr "Частка пакетів в анімації топології. Зменшіть значення, коли мережа завантажена і схема гальмує."
-
-msgid "Share of packets shown on the diagram (100% - all packets)"
-msgstr "Частка пакетів, що показуються на схемі (100 % - усі пакети)"
-
-msgid "Show"
-msgstr "Показ"
-
-msgid "Side by side, 2 columns"
-msgstr "Поруч, 2 колонки"
-
+#: netops/analysis/recommendations.py:122
+msgid "Link {src} → {dst}: capacity {before} → {after}."
+msgstr "Канал {src} → {dst}: ємність {before} → {after}."
+
+#: netops/analysis/recommendations.py:125
+msgid "Current load: {load}; utilization {util_before} → {util_after}."
+msgstr "Поточне навантаження: {load}; завантаження {util_before} → {util_after}."
+
+#: netops/analysis/recommendations.py:130
+msgid "Internet bandwidth is unknown: set the WAN capacity in settings."
+msgstr "Пропускна здатність до інтернету не визначена: вкажіть ємність WAN у налаштуваннях."
+
+#: netops/analysis/recommendations.py:132
+msgid "Internet bandwidth: {before} → {after}."
+msgstr "Пропускна здатність до інтернету: {before} → {after}."
+
+#: netops/analysis/recommendations.py:21
+msgid "unknown"
+msgstr "невідомо"
+
+#: netops/analysis/recommendations.py:22
+#: netops/gui/dashboard.py:253
+msgid "Mbps"
+msgstr "Мбіт/с"
+
+#: netops/analysis/recommendations.py:54
+msgid "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same capacity would lower utilization to about {after}. Option: move some devices to a wired connection or another Wi-Fi band."
+msgstr "Канал {src} → {dst}: завантаження {util}% з {cap}. Якщо додати другий канал такої ж ємності, завантаження знизиться приблизно до {after}. Варіант: перенести частину пристроїв на дротове підключення або інший діапазон Wi-Fi."
+
+#: netops/analysis/recommendations.py:65
+msgid "No known path from the gateway to the internet: check the connection to the router and the provider."
+msgstr "Немає відомого шляху від шлюзу до інтернету: перевірте з'єднання з роутером і провайдером."
+
+#: netops/analysis/recommendations.py:71
+msgid "Internet bandwidth is limited to {value} (bottleneck: {edges}). The total outgoing traffic of the network cannot exceed this value."
+msgstr "Пропускна здатність до інтернету обмежена на рівні {value} (вузьке місце: {edges}). Увесь вихідний трафік мережі не може перевищити це значення."
+
+#: netops/analysis/recommendations.py:81
+msgid "A second link {src} → {dst} of the same capacity would raise internet bandwidth from {before} to {after}."
+msgstr "Другий канал {src} → {dst} такої ж ємності підніме пропускну здатність до інтернету з {before} до {after}."
+
+#: netops/analysis/recommendations.py:99
 msgid "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. A backup link or a separate router would help this segment."
 msgid_plural "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. A backup link or a separate router would help this segment."
 msgstr[0] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузол. Для цієї ділянки корисний резервний канал або окремий роутер."
 msgstr[1] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузли. Для цієї ділянки корисний резервний канал або окремий роутер."
 msgstr[2] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузлів. Для цієї ділянки корисний резервний канал або окремий роутер."
 
-msgid "Source: {source}"
-msgstr "Джерело: {source}"
+#: netops/analysis/report.py:109
+msgid "No problems found."
+msgstr "Проблем не виявлено."
 
-msgid "Speed"
-msgstr "Швидкість"
-
-msgid "Speed test"
-msgstr "Вимір швидкості"
-
-msgid "Speed test unavailable: {error}"
-msgstr "Speedtest недоступний: {error}"
-
-msgid "Speed test: empty response"
-msgstr "Speedtest: порожня відповідь"
-
-msgid "Spring"
-msgstr "Пружинне (Spring)"
-
-msgid "Start:"
-msgstr "Початок:"
-
-msgid "Starting and arranging charts…"
-msgstr "Запуск і компонування графіків…"
-
-msgid "State"
-msgstr "Стан"
-
-msgid "Summary"
-msgstr "Зведення"
-
-msgid "Switch"
-msgstr "Комутатор"
-
-msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
-msgstr "Переключіться на діапазон 5 ГГц або 6 ГГц (Wi-Fi 6E) для меншого перевантаження каналів. Встановіть ширину каналу 80 МГц (або 160 МГц для Wi-Fi 6). Увімкніть MU-MIMO та BSS Coloring. Розмістіть точку доступу у центрі приміщення на висоті 2–3 м без перешкод."
-
-msgid "System"
-msgstr "Система"
-
-msgid "TV"
-msgstr "Телевізор"
-
-msgid "Target"
-msgstr "Ціль"
-
-msgid "The critical threshold must be higher than the warning one."
-msgstr "Критичний поріг має бути більшим за попередній."
-
-msgid "Thresholds"
-msgstr "Пороги"
-
-msgid "Tiered"
-msgstr "Ярусне"
-
-msgid "Time"
-msgstr "Час"
-
-msgid "To"
-msgstr "Куди"
-
-msgid "Top half"
-msgstr "Верхня половина"
-
-msgid "Top-left quarter"
-msgstr "Верхній лівий кут"
-
-msgid "Top-right quarter"
-msgstr "Верхній правий кут"
-
-msgid "Traceroute: {paths} targets, {hops} nodes"
-msgstr "Traceroute: {paths} цілей, {hops} вузлів"
-
-msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
-msgstr "Відстежуйте: RTT < 50 мс (локал), < 150 мс (міжнародний), Jitter < 10 мс (VoIP), Packet Loss < 0.1% (критично). Використовуйте SNMP v3 або gNMI для збору метрик з мережевого обладнання. Налаштуйте алерти при перевищенні порогів — рання реакція зменшує downtime."
-
-msgid "Traffic Source:"
-msgstr "Джерело трафіку:"
-
-msgid "Traffic Speed"
-msgstr "Швидкість трафіку"
-
-msgid "Traffic analysis"
-msgstr "Аналіз трафіку"
-
-msgid "Traffic:"
-msgstr "Трафік:"
-
-msgid "Transmit, bps"
-msgstr "Передача, біт/с"
-
-msgid "Type"
-msgstr "Тип"
-
-msgid "Unknown"
-msgstr "Невідомо"
-
-msgid "Unknown vendor"
-msgstr "Невідомий виробник"
-
-msgid "Updating topology…"
-msgstr "Оновлення топології…"
-
-msgid "Upload"
-msgstr "Передача"
-
-msgid "Upload (Tx)"
-msgstr "Передача (Tx)"
-
-msgid "Uptime:"
-msgstr "Аптайм:"
-
-msgid "Use modern transport protocols"
-msgstr "Використовуйте сучасні протоколи транспортного рівня"
-
-msgid "Utilization"
-msgstr "Утилізація"
-
-msgid "Utilization, %"
-msgstr "Завантаження, %"
-
-msgid "Vendor"
-msgstr "Виробник"
-
-msgid "Virtual"
-msgstr "Віртуальний"
-
-msgid "WAN"
-msgstr "WAN"
-
-msgid "WAN capacity, Mbps (0 = measure):"
-msgstr "Ємність WAN, Мбіт/с (0 = виміряти):"
-
-msgid "WARNING"
-msgstr "ПОПЕРЕДЖЕННЯ"
-
-msgid "Warning"
-msgstr "Попередження"
-
-msgid "Warning, %:"
-msgstr "Попередження, %:"
-
-msgid "What if"
-msgstr "Що, якби"
-
-msgid "What if…"
-msgstr "Що, якби…"
-
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
-msgid "Windows (TTL>64)"
-msgstr "Windows (TTL>64)"
-
-msgid "You can change it later in the settings"
-msgstr "Мову можна змінити пізніше в налаштуваннях"
-
-msgid "Your network analysis"
-msgstr "Аналіз вашої мережі"
-
-msgid "avg {avg}"
-msgstr "сер. {avg}"
-
-msgid "avg {avg} · max {max}"
-msgstr "сер. {avg} · макс. {max}"
-
-msgid "bps"
-msgstr "біт/с"
-
-msgid "id"
-msgstr "id"
-
-msgid "inferred"
-msgstr "припущено"
-
-msgid "ms"
-msgstr "мс"
-
+#: netops/analysis/report.py:119
 msgid "no"
 msgstr "ні"
 
-msgid "not detected"
-msgstr "не визначено"
-
-msgid "packets/s: {n}"
-msgstr "пакетів/с: {n}"
-
-msgid "pysnmp is not installed"
-msgstr "pysnmp не встановлено"
-
-msgid "router"
-msgstr "роутер"
-
-msgid "router: {port}"
-msgstr "роутер: {port}"
-
-msgid "s"
-msgstr "с"
-
-msgid "unknown"
-msgstr "невідомо"
-
+#: netops/analysis/report.py:119
 msgid "yes"
 msgstr "так"
 
-msgid "{language} will be added in a future version"
-msgstr "{language} буде додано в наступній версії"
+#: netops/analysis/report.py:120
+msgid "Overloaded links (> {thr} %)"
+msgstr "Перевантажених каналів (> {thr} %)"
 
-msgid "×  Reset settings"
-msgstr "×  Скинути налаштування"
+#: netops/analysis/report.py:121
+msgid "Events (last {n})"
+msgstr "Події (останні {n})"
 
-msgid "⟳ Probing…"
-msgstr "⟳ Зондування…"
+#: netops/analysis/report.py:133
+msgid "Generated: {ts}"
+msgstr "Сформовано: {ts}"
 
-msgctxt "button"
-msgid "Layout"
-msgstr "Розмістити"
+#: netops/analysis/report.py:134
+msgid "Summary"
+msgstr "Зведення"
 
-msgctxt "chart title"
-msgid "Jitter"
-msgstr "Джитер (Jitter)"
+#: netops/analysis/report.py:136
+msgid "Devices online"
+msgstr "Пристроїв онлайн"
 
-msgctxt "chart title"
-msgid "Packet Loss"
-msgstr "Втрати пакетів"
+#: netops/analysis/report.py:137
+msgid "Devices offline"
+msgstr "Пристроїв офлайн"
 
-msgctxt "dialog title"
-msgid "Save layout"
-msgstr "Збереження розміщення"
+#: netops/analysis/report.py:138
+msgctxt "summary count"
+msgid "Links"
+msgstr "Каналів"
 
-msgctxt "report column"
-msgid "Description"
-msgstr "Опис"
+#: netops/analysis/report.py:140
+msgid "Double NAT / CGNAT on the path to the internet"
+msgstr "Подвійний NAT / CGNAT за шляхом до інтернету"
 
+#: netops/analysis/report.py:142
+msgid "Recommendations"
+msgstr "Рекомендації"
+
+#: netops/analysis/report.py:143
+msgid "Nodes"
+msgstr "Вузли"
+
+#: netops/analysis/report.py:145
+msgid "Links"
+msgstr "Канали"
+
+#: netops/analysis/report.py:41
+msgid "IP"
+msgstr "IP"
+
+#: netops/analysis/report.py:41
+msgid "MAC"
+msgstr "MAC"
+
+#: netops/analysis/report.py:41
+#: netops/gui/events.py:105
+#: netops/gui/topology.py:158
+msgid "Type"
+msgstr "Тип"
+
+#: netops/analysis/report.py:41
+#: netops/gui/topology.py:629
+#: netops/gui/topology.py:160
+msgid "Vendor"
+msgstr "Виробник"
+
+#: netops/analysis/report.py:41
+msgid "id"
+msgstr "id"
+
+#: netops/analysis/report.py:42
+msgid "From"
+msgstr "Звідки"
+
+#: netops/analysis/report.py:42
+msgid "Last active"
+msgstr "Остання активність"
+
+#: netops/analysis/report.py:42
+msgid "Name"
+msgstr "Ім'я"
+
+#: netops/analysis/report.py:42
+#: netops/gui/topology.py:626
+msgid "State"
+msgstr "Стан"
+
+#: netops/analysis/report.py:43
+msgid "Capacity, Mbps"
+msgstr "Ємність, Мбіт/с"
+
+#: netops/analysis/report.py:43
+msgid "Receive, bps"
+msgstr "Прийом, біт/с"
+
+#: netops/analysis/report.py:43
+msgid "To"
+msgstr "Куди"
+
+#: netops/analysis/report.py:43
+msgid "Transmit, bps"
+msgstr "Передача, біт/с"
+
+#: netops/analysis/report.py:44
+msgid "Utilization, %"
+msgstr "Завантаження, %"
+
+#: netops/analysis/report.py:44
 msgctxt "report column"
 msgid "Utilization"
 msgstr "Завантаження"
 
+#: netops/analysis/report.py:45
+#: netops/gui/events.py:105
+msgid "Level"
+msgstr "Рівень"
+
+#: netops/analysis/report.py:45
+#: netops/gui/events.py:105
+msgid "Object"
+msgstr "Об'єкт"
+
+#: netops/analysis/report.py:45
+#: netops/gui/dashboard.py:138
+#: netops/gui/events.py:105
+msgid "Time"
+msgstr "Час"
+
+#: netops/analysis/report.py:46
+msgctxt "report column"
+msgid "Description"
+msgstr "Опис"
+
+#: netops/analysis/report.py:92
+msgid "Dead Zone — network report"
+msgstr "Dead Zone — звіт про мережу"
+
+#: netops/collectors/capture.py:130
+msgid "Packet capture active"
+msgstr "Захоплення пакетів активне"
+
+#: netops/collectors/capture.py:143
+msgid "Packet capture stopped: administrator rights or Npcap without restriction are required ({error})"
+msgstr "Захоплення пакетів зупинено: потрібні права адміністратора або Npcap без обмеження ({error})"
+
+#: netops/collectors/capture.py:37
+msgid "Packet capture unavailable: scapy is not installed (pip install scapy)"
+msgstr "Захоплення пакетів недоступне: не встановлено scapy (pip install scapy)"
+
+#: netops/collectors/capture.py:41
+msgid "Packet capture unavailable: Npcap is not installed (https://npcap.com)"
+msgstr "Захоплення пакетів недоступне: не встановлено Npcap (https://npcap.com)"
+
+#: netops/collectors/capture.py:42
+msgid "Packet capture available"
+msgstr "Захоплення пакетів доступне"
+
+#: netops/collectors/lan_scan.py:723
+msgid "Network equipment (TTL>128)"
+msgstr "Мережеве обладнання (TTL>128)"
+
+#: netops/collectors/lan_scan.py:725
+msgid "Windows (TTL>64)"
+msgstr "Windows (TTL>64)"
+
+#: netops/collectors/lan_scan.py:726
+msgid "Linux / Android / Apple (TTL≤64)"
+msgstr "Linux / Android / Apple (TTL≤64)"
+
+#: netops/collectors/router/clients.py:132
+#: netops/collectors/router/snmp.py:93
+msgid "pysnmp is not installed"
+msgstr "pysnmp не встановлено"
+
+#: netops/collectors/router/clients.py:153
+msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
+msgstr "SNMP: роутер не відповів (перевірте community і чи увімкнено SNMP)"
+
+#: netops/collectors/speedtest.py:60
+msgid "Speed test unavailable: {error}"
+msgstr "Speedtest недоступний: {error}"
+
+#: netops/collectors/speedtest.py:65
+msgid "Speed test: empty response"
+msgstr "Speedtest: порожня відповідь"
+
+#: netops/core/labels.py:142
+msgid "Hop {n}: no response"
+msgstr "Хоп {n}: немає відповіді"
+
+#: netops/core/labels.py:21
+msgid "CRITICAL"
+msgstr "КРИТИЧНО"
+
+#: netops/core/labels.py:21
+msgid "INFO"
+msgstr "ІНФО"
+
+#: netops/core/labels.py:21
+msgid "WARNING"
+msgstr "ПОПЕРЕДЖЕННЯ"
+
+#: netops/core/labels.py:24
+msgid "Link down"
+msgstr "Канал недоступний"
+
+#: netops/core/labels.py:24
+msgid "Link up"
+msgstr "Канал працює"
+
+#: netops/core/labels.py:24
+msgid "Link warning"
+msgstr "Канал: попередження"
+
+#: netops/core/labels.py:25
+msgid "Link critical"
+msgstr "Канал: критично"
+
+#: netops/core/labels.py:25
+msgid "Link normal"
+msgstr "Канал: норма"
+
+#: netops/core/labels.py:26
+msgid "New node"
+msgstr "Новий вузол"
+
+#: netops/core/labels.py:26
+msgid "Node offline"
+msgstr "Вузол офлайн"
+
+#: netops/core/labels.py:26
+msgid "Node online"
+msgstr "Вузол онлайн"
+
+#: netops/core/labels.py:27
+msgid "Speed test"
+msgstr "Вимір швидкості"
+
+#: netops/core/labels.py:27
+msgid "System"
+msgstr "Система"
+
+#: netops/core/labels.py:31
+msgid "PC"
+msgstr "ПК"
+
+#: netops/core/labels.py:31
+msgid "Phone"
+msgstr "Телефон"
+
+#: netops/core/labels.py:31
+msgid "Router"
+msgstr "Роутер"
+
+#: netops/core/labels.py:31
+msgid "Switch"
+msgstr "Комутатор"
+
+#: netops/core/labels.py:31
+msgid "TV"
+msgstr "Телевізор"
+
+#: netops/core/labels.py:32
+msgid "Hop"
+msgstr "Хоп"
+
+#: netops/core/labels.py:32
+#: netops/core/labels.py:56
+#: netops/core/labels.py:57
+msgid "Internet"
+msgstr "Інтернет"
+
+#: netops/core/labels.py:32
+msgid "IoT"
+msgstr "IoT"
+
+#: netops/core/labels.py:32
+#: netops/core/labels.py:37
+#: netops/core/labels.py:40
+msgid "Unknown"
+msgstr "Невідомо"
+
+#: netops/core/labels.py:36
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: netops/core/labels.py:36
+msgid "Virtual"
+msgstr "Віртуальний"
+
+#: netops/core/labels.py:36
+msgid "WAN"
+msgstr "WAN"
+
+#: netops/core/labels.py:36
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: netops/core/labels.py:40
+msgid "Offline"
+msgstr "Офлайн"
+
+#: netops/core/labels.py:40
+msgid "Online"
+msgstr "Онлайн"
+
+#: netops/core/labels.py:43
+msgid "Critical"
+msgstr "Критично"
+
+#: netops/core/labels.py:43
+msgid "Down"
+msgstr "Недоступний"
+
+#: netops/core/labels.py:43
+#: netops/gui/dashboard.py:1494
+msgid "OK"
+msgstr "Норма"
+
+#: netops/core/labels.py:43
+msgid "Warning"
+msgstr "Попередження"
+
+#: netops/core/labels.py:49
+#: netops/core/labels.py:50
+#: netops/core/labels.py:51
+msgid "Unknown vendor"
+msgstr "Невідомий виробник"
+
+#: netops/core/labels.py:52
+#: netops/core/labels.py:53
+msgid "Private address"
+msgstr "Приватна адреса"
+
+#: netops/core/labels.py:58
+#: netops/core/labels.py:59
+msgid "ISP router / CGNAT"
+msgstr "Роутер провайдера / CGNAT"
+
+#: netops/core/labels.py:60
+#: netops/core/labels.py:61
+msgid "ISP router (double NAT)"
+msgstr "Роутер провайдера (подвійний NAT)"
+
+#: netops/core/messages.py:25
+msgid "Device is back online: {name}"
+msgstr "Пристрій знову в мережі: {name}"
+
+#: netops/core/messages.py:26
+msgid "New device detected: {name} ({vendor})"
+msgstr "Виявлено новий пристрій: {name} ({vendor})"
+
+#: netops/core/messages.py:27
+msgid "Device not responding: {name}"
+msgstr "Пристрій не відповідає: {name}"
+
+#: netops/core/messages.py:28
+msgid "Measured link capacity: {mbps} Mbps"
+msgstr "Виміряна ємність каналу: {mbps} Мбіт/с"
+
+#: netops/core/messages.py:29
+msgid "Link {id}: load back to normal ({util}%)"
+msgstr "Канал {id}: навантаження нормалізувалось ({util}%)"
+
+#: netops/core/messages.py:30
+msgid "Link {id}: utilization {util}% > {thr}%"
+msgstr "Канал {id}: завантаження {util}% > {thr}%"
+
+#: netops/core/messages.py:31
+msgid "Link {id}: CRITICAL utilization {util}% > {thr}%"
+msgstr "Канал {id}: КРИТИЧНО завантаження {util}% > {thr}%"
+
+#: netops/core/messages.py:32
+msgid "Link {id}: no connectivity"
+msgstr "Канал {id}: відсутній зв'язок"
+
+#: netops/core/messages.py:33
+msgid "Node {name} appeared on the network"
+msgstr "Вузол {name} з'явився в мережі"
+
+#: netops/core/messages.py:34
+msgid "Node {name} is unreachable"
+msgstr "Вузол {name} недоступний"
+
+#: netops/core/messages.py:35
+msgid "Node {name}: state unknown"
+msgstr "Вузол {name}: стан невідомий"
+
+#: netops/gui/dashboard.py:100
+#: netops/gui/dashboard.py:1202
+msgid "Bottom half"
+msgstr "Нижня половина"
+
+#: netops/gui/dashboard.py:101
+msgid "Left half"
+msgstr "Ліва половина"
+
+#: netops/gui/dashboard.py:102
+msgid "Right half"
+msgstr "Права половина"
+
+#: netops/gui/dashboard.py:103
+msgid "Top-left quarter"
+msgstr "Верхній лівий кут"
+
+#: netops/gui/dashboard.py:104
+msgid "Top-right quarter"
+msgstr "Верхній правий кут"
+
+#: netops/gui/dashboard.py:105
+msgid "Bottom-left quarter"
+msgstr "Нижній лівий кут"
+
+#: netops/gui/dashboard.py:106
+msgid "Bottom-right quarter"
+msgstr "Нижній правий кут"
+
+#: netops/gui/dashboard.py:1122
+msgid "RTT"
+msgstr "RTT"
+
+#: netops/gui/dashboard.py:1200
+msgid "Full chart workspace"
+msgstr "Увесь простір графіків"
+
+#: netops/gui/dashboard.py:1299
+msgid "Choose a chart to fill the remaining area"
+msgstr "Виберіть графік для заповнення вільної області"
+
+#: netops/gui/dashboard.py:138
+#: netops/gui/dashboard.py:264
+msgid "s"
+msgstr "с"
+
+#: netops/gui/dashboard.py:1444
+msgid "Select Time Period"
+msgstr "Вибір періоду"
+
+#: netops/gui/dashboard.py:1480
+msgid "Start:"
+msgstr "Початок:"
+
+#: netops/gui/dashboard.py:1484
+msgid "End:"
+msgstr "Кінець:"
+
+#: netops/gui/dashboard.py:1495
+#: netops/gui/recommendations.py:537
+#: netops/gui/settings_tab.py:386
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: netops/gui/dashboard.py:1753
+msgid "avg {avg}"
+msgstr "сер. {avg}"
+
+#: netops/gui/dashboard.py:1768
+#: netops/gui/dashboard.py:1709
+#: netops/gui/dashboard.py:1713
+msgid "avg {avg} · max {max}"
+msgstr "сер. {avg} · макс. {max}"
+
+#: netops/gui/dashboard.py:207
+msgid "Gateway"
+msgstr "Шлюз"
+
+#: netops/gui/dashboard.py:251
+msgid "Gbps"
+msgstr "Гбіт/с"
+
+#: netops/gui/dashboard.py:255
+msgid "Kbps"
+msgstr "Кбіт/с"
+
+#: netops/gui/dashboard.py:256
+#: netops/gui/dashboard.py:444
+#: netops/gui/dashboard.py:488
+msgid "bps"
+msgstr "біт/с"
+
+#: netops/gui/dashboard.py:265
+#: netops/gui/dashboard.py:620
+#: netops/gui/dashboard.py:651
+msgid "ms"
+msgstr "мс"
+
+#: netops/gui/dashboard.py:357
+#: netops/gui/dashboard.py:545
+#: netops/gui/dashboard.py:581
+msgid "Utilization"
+msgstr "Утилізація"
+
+#: netops/gui/dashboard.py:444
+#: netops/gui/dashboard.py:488
+msgid "Speed"
+msgstr "Швидкість"
+
+#: netops/gui/dashboard.py:460
+#: netops/gui/dashboard.py:483
+msgid "Download (Rx)"
+msgstr "Прийом (Rx)"
+
+#: netops/gui/dashboard.py:464
+#: netops/gui/dashboard.py:484
+msgid "Upload (Tx)"
+msgstr "Передача (Tx)"
+
+#: netops/gui/dashboard.py:61
+msgid "Real-time"
+msgstr "Реальний час"
+
+#: netops/gui/dashboard.py:62
+msgid "1 minute"
+msgstr "1 хвилина"
+
+#: netops/gui/dashboard.py:620
+#: netops/gui/dashboard.py:651
+msgid "Latency"
+msgstr "Затримка"
+
+#: netops/gui/dashboard.py:63
+msgid "15 minutes"
+msgstr "15 хвилин"
+
+#: netops/gui/dashboard.py:64
+msgid "1 hour"
+msgstr "1 година"
+
+#: netops/gui/dashboard.py:65
+msgid "1 day"
+msgstr "1 доба"
+
+#: netops/gui/dashboard.py:66
+msgid "Custom..."
+msgstr "Довільний..."
+
+#: netops/gui/dashboard.py:67
+msgid "All time"
+msgstr "Увесь час"
+
+#: netops/gui/dashboard.py:695
+#: netops/gui/dashboard.py:726
+#: netops/gui/dashboard.py:903
+msgid "Jitter"
+msgstr "Jitter"
+
+#: netops/gui/dashboard.py:74
+msgid "Traffic Speed"
+msgstr "Швидкість трафіку"
+
+#: netops/gui/dashboard.py:75
+msgid "Channel Utilization"
+msgstr "Утилізація каналу"
+
+#: netops/gui/dashboard.py:76
+msgid "Latency (RTT)"
+msgstr "Затримка (RTT)"
+
+#: netops/gui/dashboard.py:77
+msgctxt "chart title"
+msgid "Jitter"
+msgstr "Джитер (Jitter)"
+
+#: netops/gui/dashboard.py:771
+#: netops/gui/dashboard.py:804
+msgid "Loss"
+msgstr "Втрати"
+
+#: netops/gui/dashboard.py:78
+msgctxt "chart title"
+msgid "Packet Loss"
+msgstr "Втрати пакетів"
+
+#: netops/gui/dashboard.py:85
+msgid "Auto arrange"
+msgstr "Автоматично"
+
+#: netops/gui/dashboard.py:86
+msgid "Side by side, 2 columns"
+msgstr "Поруч, 2 колонки"
+
+#: netops/gui/dashboard.py:87
+msgid "3 columns"
+msgstr "3 колонки"
+
+#: netops/gui/dashboard.py:88
+msgid "2 top + 1 bottom centered"
+msgstr "2 зверху + 1 знизу по центру"
+
+#: netops/gui/dashboard.py:89
+msgid "2×2 — four windows"
+msgstr "2×2 — чотири вікна"
+
+#: netops/gui/dashboard.py:90
+msgid "Focus + side windows"
+msgstr "Основне вікно + бічні"
+
+#: netops/gui/dashboard.py:900
+#: netops/gui/dashboard.py:1120
+msgid "Download"
+msgstr "Прийом"
+
+#: netops/gui/dashboard.py:901
+#: netops/gui/dashboard.py:1121
+msgid "Upload"
+msgstr "Передача"
+
+#: netops/gui/dashboard.py:904
+#: netops/gui/dashboard.py:1124
+msgid "Packet Loss"
+msgstr "Втрати"
+
+#: netops/gui/dashboard.py:905
+#: netops/gui/dashboard.py:1125
+msgid "Devices"
+msgstr "Пристроїв"
+
+#: netops/gui/dashboard.py:91
+msgid "Cascade"
+msgstr "Каскадом"
+
+#: netops/gui/dashboard.py:920
+#: netops/gui/dashboard.py:1127
+msgid "Traffic Source:"
+msgstr "Джерело трафіку:"
+
+#: netops/gui/dashboard.py:925
+#: netops/gui/dashboard.py:1143
+msgid "Local PC"
+msgstr "Локальний ПК"
+
+#: netops/gui/dashboard.py:926
+#: netops/gui/dashboard.py:1144
+msgid "Router WAN"
+msgstr "WAN роутера"
+
+#: netops/gui/dashboard.py:937
+#: netops/gui/dashboard.py:1128
+msgid "Period:"
+msgstr "Період:"
+
+#: netops/gui/dashboard.py:950
+#: netops/gui/dashboard.py:1129
+msgid "Chart Windows"
+msgstr "Вікна графіків"
+
+#: netops/gui/dashboard.py:953
+#: netops/gui/dashboard.py:1130
+msgid "Open or close chart windows"
+msgstr "Відкрийте або закрийте вікна графіків"
+
+#: netops/gui/dashboard.py:975
+#: netops/gui/dashboard.py:1131
+msgid "Layout"
+msgstr "Макет"
+
+#: netops/gui/dashboard.py:978
+#: netops/gui/dashboard.py:1132
+msgid "Arrange open chart windows"
+msgstr "Розкласти відкриті вікна графіків"
+
+#: netops/gui/dashboard.py:98
+msgid "Full area"
+msgstr "Увесь простір"
+
+#: netops/gui/dashboard.py:99
+#: netops/gui/dashboard.py:1201
+msgid "Top half"
+msgstr "Верхня половина"
+
+#: netops/gui/events.py:105
+msgid "Description"
+msgstr "Опис події"
+
+#: netops/gui/events.py:51
+#: netops/gui/events.py:109
+msgid " Event Log"
+msgstr " Журнал подій"
+
+#: netops/gui/events.py:56
+#: netops/gui/events.py:110
+msgid " Clear Log"
+msgstr " Очистити журнал"
+
+#: netops/gui/instal.py:113
+msgid "Cancelled"
+msgstr "Скасовано"
+
+#: netops/gui/instal.py:120
+msgid "File is corrupted: hash mismatch"
+msgstr "Файл пошкоджено: хеш не збігається"
+
+#: netops/gui/instal.py:229
+#: netops/gui/loading_screen.py:21
+msgid "Preparing the network dashboard"
+msgstr "Підготовка мережевої панелі"
+
+#: netops/gui/instal.py:243
+msgid "RETRY"
+msgstr "ПОВТОРИТИ"
+
+#: netops/gui/instal.py:289
+msgid "Installation complete"
+msgstr "Встановлення завершено"
+
+#: netops/gui/instal.py:294
+msgid "Components installed, you can start the dashboard"
+msgstr "Компоненти встановлено, можна запускати панель"
+
+#: netops/gui/instal.py:299
+msgid "CLOSE"
+msgstr "ЗАКРИТИ"
+
+#: netops/gui/instal.py:299
+msgid "LAUNCH"
+msgstr "ЗАПУСТИТИ"
+
+#: netops/gui/instal.py:406
+msgid "Connecting to the server…"
+msgstr "Підключення до сервера…"
+
+#: netops/gui/instal.py:420
+msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
+msgstr "Завантаження компонентів… {percent}% · {done:.1f} / {total:.1f} МБ"
+
+#: netops/gui/instal.py:423
+msgid "Downloading components… {done:.1f} MB"
+msgstr "Завантаження компонентів… {done:.1f} МБ"
+
+#: netops/gui/instal.py:427
+msgid "Finishing installation…"
+msgstr "Завершення встановлення…"
+
+#: netops/gui/instal.py:433
+msgid "Error: {message}"
+msgstr "Помилка: {message}"
+
+#: netops/gui/loading_screen.py:23
+msgid "Preparing charts and network services…"
+msgstr "Підготовка графіків і мережевих служб…"
+
+#: netops/gui/main_window.py:1058
+msgid "Packet capture disabled"
+msgstr "Захоплення пакетів вимкнено"
+
+#: netops/gui/main_window.py:108
+msgid "Collecting network traffic data…"
+msgstr "Збір даних про мережевий трафік…"
+
+#: netops/gui/main_window.py:109
+msgid "Measuring RTT, jitter and packet loss…"
+msgstr "Вимірювання RTT, jitter і втрат пакетів…"
+
+#: netops/gui/main_window.py:110
+msgid "Scanning the local network and building the topology…"
+msgstr "Сканування локальної мережі та побудова топології…"
+
+#: netops/gui/main_window.py:111
+msgid "Building the route to the internet…"
+msgstr "Побудова маршруту до інтернету…"
+
+#: netops/gui/main_window.py:112
+msgid "Probing the router…"
+msgstr "Зондування роутера…"
+
+#: netops/gui/main_window.py:113
+msgid "Starting and arranging charts…"
+msgstr "Запуск і компонування графіків…"
+
+#: netops/gui/main_window.py:1223
+msgid "Found {n} devices on the LAN"
+msgstr "Знайдено {n} пристроїв у LAN"
+
+#: netops/gui/main_window.py:1224
+msgid " (+{n} new)"
+msgstr " (+{n} нових)"
+
+#: netops/gui/main_window.py:1225
+msgid " ({n} offline)"
+msgstr " ({n} офлайн)"
+
+#: netops/gui/main_window.py:1239
+msgid "Router (SNMP): {n} clients with ports"
+msgstr "Роутер (SNMP): {n} клієнтів із портами"
+
+#: netops/gui/main_window.py:1261
+msgid "Traceroute: {paths} targets, {hops} nodes"
+msgstr "Traceroute: {paths} цілей, {hops} вузлів"
+
+#: netops/gui/main_window.py:1301
+msgid "Collectors running"
+msgstr "Колектори запущені"
+
+#: netops/gui/main_window.py:278
+#: netops/gui/main_window.py:630
+msgid " Dashboard"
+msgstr " Дашборд"
+
+#: netops/gui/main_window.py:279
+#: netops/gui/main_window.py:631
+msgid " Topology"
+msgstr " Топологія"
+
+#: netops/gui/main_window.py:280
+#: netops/gui/main_window.py:632
+msgid " Events"
+msgstr " Події"
+
+#: netops/gui/main_window.py:281
+#: netops/gui/main_window.py:633
+msgid " Recommendations"
+msgstr " Рекомендації"
+
+#: netops/gui/main_window.py:288
+#: netops/gui/main_window.py:634
+msgid " Settings"
+msgstr " Налаштування"
+
+#: netops/gui/main_window.py:298
+#: netops/gui/main_window.py:638
+msgid " Initializing"
+msgstr " Ініціалізація"
+
+#: netops/gui/main_window.py:335
+#: netops/gui/main_window.py:640
+msgid " Probe Router"
+msgstr " Зондувати роутер"
+
+#: netops/gui/main_window.py:454
+msgid "Gateway:"
+msgstr "Шлюз:"
+
+#: netops/gui/main_window.py:455
+msgid "Method:"
+msgstr "Метод:"
+
+#: netops/gui/main_window.py:456
+msgid "Interface:"
+msgstr "Інтерфейс:"
+
+#: netops/gui/main_window.py:457
+msgid "Uptime:"
+msgstr "Аптайм:"
+
+#: netops/gui/main_window.py:458
+msgid "Devices:"
+msgstr "Пристроїв:"
+
+#: netops/gui/main_window.py:483
+#: netops/gui/main_window.py:625
+msgid "Open navigation menu"
+msgstr "Відкрити меню навігації"
+
+#: netops/gui/main_window.py:507
+#: netops/gui/main_window.py:627
+msgid "Settings"
+msgstr "Налаштування"
+
+#: netops/gui/main_window.py:868
+msgid "Scanning network…"
+msgstr "Сканування мережі…"
+
+#: netops/gui/main_window.py:899
+#: netops/gui/main_window.py:889
+msgid "Loading complete"
+msgstr "Завантаження завершено"
+
+#: netops/gui/main_window.py:922
+msgid "Gateway not found"
+msgstr "Шлюз не знайдено"
+
+#: netops/gui/main_window.py:925
+#: netops/gui/main_window.py:934
+msgid "Probing…"
+msgstr "Зондування…"
+
+#: netops/gui/main_window.py:947
+msgid "Method not found"
+msgstr "Метод не знайдено"
+
+#: netops/gui/main_window.py:983
+msgid "Router collector active"
+msgstr "Колектор роутера запущений"
+
+#: netops/gui/recommendations.py:100
+msgid "Secure the network perimeter"
+msgstr "Захистіть периметр мережі"
+
+#: netops/gui/recommendations.py:101
+msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
+msgstr "Увімкніть SPI Firewall на роутері. Деактивуйте UPnP, якщо він не потрібен. Змініть стандартні облікові дані адміністратора. Регулярно оновлюйте прошивку. Увімкніть Network Address Translation (NAT) і при можливості — IDS/IPS (Intrusion Detection/Prevention System)."
+
+#: netops/gui/recommendations.py:112
+msgid "AI recommendations"
+msgstr "AI-рекомендації"
+
+#: netops/gui/recommendations.py:112
+msgid "Free"
+msgstr "Безкоштовно"
+
+#: netops/gui/recommendations.py:112
+msgid "QoS Wizard"
+msgstr "QoS Wizard"
+
+#: netops/gui/recommendations.py:112
+msgid "Traffic analysis"
+msgstr "Аналіз трафіку"
+
+#: netops/gui/recommendations.py:113
+msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
+msgstr "Натисніть «Аналізувати мережу» для запуску автоматичної перевірки топології. Система виявить точки відмови, вузькі місця та нестабільні вузли."
+
+#: netops/gui/recommendations.py:174
+#: netops/gui/recommendations.py:186
+msgid "Source: {source}"
+msgstr "Джерело: {source}"
+
+#: netops/gui/recommendations.py:225
+#: netops/gui/recommendations.py:296
+msgid "Automatic network analyzer and optimizer"
+msgstr "Автоматичний аналізатор та оптимізатор мережі"
+
+#: netops/gui/recommendations.py:233
+#: netops/gui/recommendations.py:297
+msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
+msgstr "Глибокий аналіз топології, виявлення вузьких місць, точок відмови, автоматичне налаштування QoS та персональні рекомендації на основі реальних даних вашої мережі."
+
+#: netops/gui/recommendations.py:261
+#: netops/gui/recommendations.py:300
+msgid "Download\nOptimizer"
+msgstr "Завантажити\nOptimizer"
+
+#: netops/gui/recommendations.py:282
+#: netops/gui/recommendations.py:301
+msgid "Coming soon — Dead Zone Optimizer download"
+msgstr "Незабаром — завантаження Dead Zone Optimizer"
+
+#: netops/gui/recommendations.py:33
+msgid "Minimize RTT between client and server"
+msgstr "Мінімізуйте RTT між клієнтом і сервером"
+
+#: netops/gui/recommendations.py:34
+msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
+msgstr "Розташовуйте серверні ресурси якомога ближче до користувачів. Використовуйте CDN (Content Delivery Network) для статичних активів. Кожні 10 мс RTT знижують TCP-throughput на ~1–2% через обмеження вікна закладення."
+
+#: netops/gui/recommendations.py:353
+#: netops/gui/recommendations.py:469
+msgid "Network Optimization Recommendations"
+msgstr "Рекомендації щодо оптимізації мережі"
+
+#: netops/gui/recommendations.py:361
+#: netops/gui/recommendations.py:470
+msgid "Analyze Network"
+msgstr "Аналізувати мережу"
+
+#: netops/gui/recommendations.py:388
+#: netops/gui/recommendations.py:471
+msgid "What if…"
+msgstr "Що, якби…"
+
+#: netops/gui/recommendations.py:394
+#: netops/gui/recommendations.py:472
+#: netops/gui/recommendations.py:533
+msgid "Export report"
+msgstr "Експорт звіту"
+
+#: netops/gui/recommendations.py:413
+#: netops/gui/recommendations.py:473
+msgid "Your network analysis"
+msgstr "Аналіз вашої мережі"
+
+#: netops/gui/recommendations.py:431
+#: netops/gui/recommendations.py:480
+msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
+msgstr "ЗАГАЛЬНІ РЕКОМЕНДАЦІЇ (BEST PRACTICES)"
+
+#: netops/gui/recommendations.py:44
+msgid "Enable QoS / Traffic Shaping"
+msgstr "Увімкніть QoS / Traffic Shaping"
+
+#: netops/gui/recommendations.py:45
+msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
+msgstr "Пріоритезуйте критичний трафік (VoIP, відеоконференції) над масовими завантаженнями. Використовуйте DSCP-маркування та WMM на точках доступу Wi-Fi. Cisco рекомендує 5 черг: EF (голос), AF41 (відео), AF21 (бізнес-дані), BE (звичайний), CS1 (фоновий)."
+
+#: netops/gui/recommendations.py:453
+#: netops/gui/recommendations.py:481
+msgid "DEAD ZONE TOOLS"
+msgstr "ІНСТРУМЕНТИ DEAD ZONE"
+
+#: netops/gui/recommendations.py:501
+#: netops/gui/recommendations.py:477
+msgid "No problems found. The network is operating normally."
+msgstr "Проблем не виявлено. Мережа працює в нормальному режимі."
+
+#: netops/gui/recommendations.py:512
+msgid "No links with known capacity."
+msgstr "Немає каналів з відомою ємністю."
+
+#: netops/gui/recommendations.py:517
+#: netops/gui/recommendations.py:512
+msgid "What if"
+msgstr "Що, якби"
+
+#: netops/gui/recommendations.py:518
+msgid "Capacity of the additional link {src} → {dst}, Mbps:"
+msgstr "Ємність додаткового каналу {src} → {dst}, Мбіт/с:"
+
+#: netops/gui/recommendations.py:534
+msgid "Choose the report format."
+msgstr "Оберіть формат звіту."
+
+#: netops/gui/recommendations.py:535
+msgid "HTML report"
+msgstr "HTML-звіт"
+
+#: netops/gui/recommendations.py:536
+msgid "CSV files"
+msgstr "CSV-файли"
+
+#: netops/gui/recommendations.py:545
+msgid "Database is unavailable."
+msgstr "База даних недоступна."
+
+#: netops/gui/recommendations.py:545
+#: netops/gui/recommendations.py:562
+#: netops/gui/recommendations.py:554
+msgid "Export"
+msgstr "Експорт"
+
+#: netops/gui/recommendations.py:55
+msgid "Optimize Wi-Fi settings"
+msgstr "Оптимізуйте налаштування Wi-Fi"
+
+#: netops/gui/recommendations.py:551
+msgid "Save report"
+msgstr "Зберегти звіт"
+
+#: netops/gui/recommendations.py:554
+msgid "Report saved:\n{path}"
+msgstr "Звіт збережено:\n{path}"
+
+#: netops/gui/recommendations.py:556
+msgid "CSV folder"
+msgstr "Папка для CSV"
+
+#: netops/gui/recommendations.py:56
+msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
+msgstr "Переключіться на діапазон 5 ГГц або 6 ГГц (Wi-Fi 6E) для меншого перевантаження каналів. Встановіть ширину каналу 80 МГц (або 160 МГц для Wi-Fi 6). Увімкніть MU-MIMO та BSS Coloring. Розмістіть точку доступу у центрі приміщення на висоті 2–3 м без перешкод."
+
+#: netops/gui/recommendations.py:560
+msgid "Saved:\n{files}"
+msgstr "Збережено:\n{files}"
+
+#: netops/gui/recommendations.py:562
+msgid "Could not write the file: {exc}"
+msgstr "Не вдалося записати файл: {exc}"
+
+#: netops/gui/recommendations.py:67
+msgid "Use modern transport protocols"
+msgstr "Використовуйте сучасні протоколи транспортного рівня"
+
+#: netops/gui/recommendations.py:68
+msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
+msgstr "Увімкніть HTTP/3 (QUIC) на серверах — він краще переносить втрати пакетів порівняно з TCP. Активуйте BBR (Bottleneck Bandwidth and RTT) як алгоритм контролю перевантажень замість CUBIC для підвищення пропускної здатності на довгих або втратних каналах."
+
+#: netops/gui/recommendations.py:78
+msgid "Consider SD-WAN or a VPN with split tunneling"
+msgstr "Розгляньте SD-WAN або VPN зі split tunneling"
+
+#: netops/gui/recommendations.py:79
+msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
+msgstr "SD-WAN дозволяє динамічно маршрутизувати трафік по найкращому каналу. Split tunneling у VPN зменшує латентність для локального трафіку. Для гомереж: налаштуйте DNS-over-HTTPS (DoH) або DNS-over-TLS (DoT) замість незашифрованого DNS для конфіденційності та захисту від спуфінгу."
+
+#: netops/gui/recommendations.py:89
+msgid "Monitor and analyze metrics regularly"
+msgstr "Регулярно моніторте та аналізуйте метрики"
+
+#: netops/gui/recommendations.py:90
+msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
+msgstr "Відстежуйте: RTT < 50 мс (локал), < 150 мс (міжнародний), Jitter < 10 мс (VoIP), Packet Loss < 0.1% (критично). Використовуйте SNMP v3 або gNMI для збору метрик з мережевого обладнання. Налаштуйте алерти при перевищенні порогів — рання реакція зменшує downtime."
+
+#: netops/gui/settings_tab.py:124
+msgid "SYSTEM SETTINGS"
+msgstr "НАЛАШТУВАННЯ СИСТЕМИ"
+
+#: netops/gui/settings_tab.py:130
+msgid "Interface language"
+msgstr "Мова інтерфейсу"
+
+#: netops/gui/settings_tab.py:140
+msgid "Gateway / Router"
+msgstr "Шлюз / Роутер"
+
+#: netops/gui/settings_tab.py:146
+msgid "Router IP:"
+msgstr "IP роутера:"
+
+#: netops/gui/settings_tab.py:165
+msgid "Probe now"
+msgstr "Зондувати зараз"
+
+#: netops/gui/settings_tab.py:177
+msgid "Polling intervals (seconds)"
+msgstr "Інтервали опитування (секунди)"
+
+#: netops/gui/settings_tab.py:181
+msgid "Traffic:"
+msgstr "Трафік:"
+
+#: netops/gui/settings_tab.py:186
+msgid "Ping:"
+msgstr "Пінг:"
+
+#: netops/gui/settings_tab.py:194
+msgid "Alerts and links"
+msgstr "Сповіщення та канали"
+
+#: netops/gui/settings_tab.py:200
+msgid "Warning, %:"
+msgstr "Попередження, %:"
+
+#: netops/gui/settings_tab.py:204
+msgid "Critical, %:"
+msgstr "Критично, %:"
+
+#: netops/gui/settings_tab.py:208
+msgid "After N samples:"
+msgstr "Після N вимірів:"
+
+#: netops/gui/settings_tab.py:216
+msgid "WAN capacity, Mbps (0 = measure):"
+msgstr "Ємність WAN, Мбіт/с (0 = виміряти):"
+
+#: netops/gui/settings_tab.py:223
+msgid "Measure link capacity (test download once an hour)"
+msgstr "Вимірювати ємність каналу (тестове завантаження раз на годину)"
+
+#: netops/gui/settings_tab.py:228
+msgid "Real packet capture on this PC for the animation (requires Npcap)"
+msgstr "Справжнє захоплення пакетів цього ПК для анімації (потрібен Npcap)"
+
+#: netops/gui/settings_tab.py:229
+msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
+msgstr "Читаються лише заголовки пакетів цього ПК (адреси, протокол, розмір), вміст не читається.\nПотрібні scapy і драйвер Npcap; може знадобитися запуск від імені адміністратора."
+
+#: netops/gui/settings_tab.py:235
+msgid "Packets shown on the topology:"
+msgstr "Пакетів на топології:"
+
+#: netops/gui/settings_tab.py:236
+msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
+msgstr "Частка пакетів в анімації топології. Зменшіть значення, коли мережа завантажена і схема гальмує."
+
+#: netops/gui/settings_tab.py:247
+#: netops/gui/topology.py:871
+#: netops/gui/topology.py:959
+msgid "Auto"
+msgstr "Авто"
+
+#: netops/gui/settings_tab.py:248
+#: netops/gui/topology.py:875
+#: netops/gui/topology.py:960
+msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
+msgstr "Автоматично підбирати частку пакетів, щоб схема йшла з частотою 45 кадрів/с"
+
+#: netops/gui/settings_tab.py:257
+msgid "Router SNMP community:"
+msgstr "SNMP community роутера:"
+
+#: netops/gui/settings_tab.py:275
+msgid "×  Reset settings"
+msgstr "×  Скинути налаштування"
+
+#: netops/gui/settings_tab.py:276
+msgid "Restore the default settings. The language menu appears again at the next start."
+msgstr "Повернути початкові налаштування. Меню вибору мови знову з’явиться при наступному запуску."
+
+#: netops/gui/settings_tab.py:283
+msgid "Save"
+msgstr "Зберегти"
+
+#: netops/gui/settings_tab.py:366
+msgid "Thresholds"
+msgstr "Пороги"
+
+#: netops/gui/settings_tab.py:367
+msgid "The critical threshold must be higher than the warning one."
+msgstr "Критичний поріг має бути більшим за попередній."
+
+#: netops/gui/settings_tab.py:382
+msgid "Reset settings"
+msgstr "Скидання налаштувань"
+
+#: netops/gui/settings_tab.py:383
+msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
+msgstr "Повернути всі налаштування до початкових? Меню вибору мови знову з’явиться при наступному запуску."
+
+#: netops/gui/settings_tab.py:385
+msgid "Reset"
+msgstr "Скинути"
+
+#: netops/gui/settings_tab.py:400
+#: netops/gui/settings_tab.py:82
+msgid "Settings were reset. The language menu will appear at the next start."
+msgstr "Налаштування скинуто. Меню вибору мови з’явиться при наступному запуску."
+
+#: netops/gui/settings_tab.py:406
+#: netops/gui/settings_tab.py:83
+msgid "Settings saved"
+msgstr "Налаштування збережено"
+
+#: netops/gui/settings_tab.py:87
+msgid "⟳ Probing…"
+msgstr "⟳ Зондування…"
+
+#: netops/gui/settings_tab.py:89
+msgid "not detected"
+msgstr "не визначено"
+
+#: netops/gui/settings_tab.py:90
+msgid "Method: {method}"
+msgstr "Метод: {method}"
+
+#: netops/gui/setup_screen.py:133
+#: netops/gui/setup_screen.py:194
+msgid "Choose the interface language"
+msgstr "Оберіть мову інтерфейсу"
+
+#: netops/gui/setup_screen.py:136
+#: netops/gui/setup_screen.py:195
+msgid "You can change it later in the settings"
+msgstr "Мову можна змінити пізніше в налаштуваннях"
+
+#: netops/gui/setup_screen.py:145
+#: netops/gui/setup_screen.py:196
+msgid "Other languages…"
+msgstr "Інші мови…"
+
+#: netops/gui/setup_screen.py:198
+msgid "{language} will be added in a future version"
+msgstr "{language} буде додано в наступній версії"
+
+#: netops/gui/setup_screen.py:200
+msgid "Packet traffic on the topology"
+msgstr "Трафік пакетів на топології"
+
+#: netops/gui/setup_screen.py:201
+msgid "Auto (recommended)"
+msgstr "Авто (рекомендовано)"
+
+#: netops/gui/setup_screen.py:202
+msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
+msgstr "«Авто» саме підбирає частку пакетів, щоб схема лишалась плавною. Вимкніть, щоб задати частку вручну."
+
+#: netops/gui/setup_screen.py:204
+msgid "Continue"
+msgstr "Продовжити"
+
+#: netops/gui/setup_screen.py:258
+msgid "Welcome"
+msgstr "Ласкаво просимо"
+
+#: netops/gui/topology.py:1001
+msgid "Scanning topology…"
+msgstr "Сканування топології…"
+
+#: netops/gui/topology.py:1007
+msgid "Updating topology…"
+msgstr "Оновлення топології…"
+
+#: netops/gui/topology.py:1115
+#: netops/gui/topology.py:968
+msgid "Saved: {name}"
+msgstr "Збережене: {name}"
+
+#: netops/gui/topology.py:1206
+msgid "Layout name:"
+msgstr "Назва розміщення:"
+
+#: netops/gui/topology.py:1206
+msgctxt "dialog title"
+msgid "Save layout"
+msgstr "Збереження розміщення"
+
+#: netops/gui/topology.py:1340
+msgid "Name (leave empty to use the detected one):"
+msgstr "Назва (залиште порожньою, щоб повернути виявлену):"
+
+#: netops/gui/topology.py:1340
+msgctxt "dialog title"
+msgid "Device name"
+msgstr "Назва пристрою"
+
+#: netops/gui/topology.py:1359
+msgid "Tiered"
+msgstr "Ярусне"
+
+#: netops/gui/topology.py:1360
+msgid "Force-directed (Kamada-Kawai)"
+msgstr "Силове (Kamada-Kawai)"
+
+#: netops/gui/topology.py:1361
+msgid "Circular"
+msgstr "Кругове"
+
+#: netops/gui/topology.py:1362
+msgid "Concentric (shells)"
+msgstr "Концентричне (шари)"
+
+#: netops/gui/topology.py:1363
+msgid "Spring"
+msgstr "Пружинне (Spring)"
+
+#: netops/gui/topology.py:1418
 msgctxt "short unit"
 msgid "Gbit"
 msgstr "Гбіт"
 
-msgctxt "short unit"
-msgid "Kbit"
-msgstr "Кбіт"
-
+#: netops/gui/topology.py:1420
 msgctxt "short unit"
 msgid "Mbit"
 msgstr "Мбіт"
 
+#: netops/gui/topology.py:1422
+msgctxt "short unit"
+msgid "Kbit"
+msgstr "Кбіт"
+
+#: netops/gui/topology.py:1423
 msgctxt "short unit"
 msgid "b"
 msgstr "б"
 
-msgctxt "summary count"
-msgid "Links"
-msgstr "Каналів"
+#: netops/gui/topology.py:165
+msgid "The device uses a random MAC address, so its vendor cannot be determined"
+msgstr "Пристрій використовує випадкову MAC-адресу, тому виробника визначити неможливо"
+
+#: netops/gui/topology.py:273
+msgid "inferred"
+msgstr "припущено"
+
+#: netops/gui/topology.py:276
+msgid "router"
+msgstr "роутер"
+
+#: netops/gui/topology.py:276
+msgid "router: {port}"
+msgstr "роутер: {port}"
+
+#: netops/gui/topology.py:572
+#: netops/gui/topology.py:604
+msgid "Node Details"
+msgstr "Деталі вузла"
+
+#: netops/gui/topology.py:592
+#: netops/gui/topology.py:605
+msgid "Rename…"
+msgstr "Перейменувати…"
+
+#: netops/gui/topology.py:614
+msgid "Click on any node\nto view details."
+msgstr "Натисніть на вузол\nдля перегляду деталей."
+
+#: netops/gui/topology.py:630
+msgid "Hostname"
+msgstr "Hostname"
+
+#: netops/gui/topology.py:635
+#: netops/gui/topology.py:162
+msgid "Model"
+msgstr "Модель"
+
+#: netops/gui/topology.py:639
+msgid "Hop #"
+msgstr "Хоп №"
+
+#: netops/gui/topology.py:639
+msgid "OS (guess)"
+msgstr "ОС (оцінка)"
+
+#: netops/gui/topology.py:639
+msgid "Target"
+msgstr "Ціль"
+
+#: netops/gui/topology.py:650
+msgid "Last Active"
+msgstr "Остання акт"
+
+#: netops/gui/topology.py:750
+#: netops/gui/topology.py:1328
+msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
+msgstr "Пристроїв: {dev}  |  Хопів: {hops}  |  Всього: {total}"
+
+#: netops/gui/topology.py:784
+#: netops/gui/topology.py:948
+msgid "Network Topology"
+msgstr "Топологія мережі"
+
+#: netops/gui/topology.py:789
+#: netops/gui/topology.py:949
+msgid "Fit View"
+msgstr "Вписати"
+
+#: netops/gui/topology.py:795
+#: netops/gui/topology.py:950
+msgctxt "button"
+msgid "Layout"
+msgstr "Розмістити"
+
+#: netops/gui/topology.py:801
+#: netops/gui/topology.py:951
+msgid "Refresh"
+msgstr "Оновити"
+
+#: netops/gui/topology.py:812
+#: netops/gui/topology.py:962
+msgid "Node layout"
+msgstr "Варіант розміщення вузлів"
+
+#: netops/gui/topology.py:816
+#: netops/gui/topology.py:952
+msgid "Save layout"
+msgstr "Зберегти розміщення"
+
+#: netops/gui/topology.py:824
+#: netops/gui/topology.py:953
+msgid "Packets"
+msgstr "Пакети"
+
+#: netops/gui/topology.py:826
+#: netops/gui/topology.py:954
+msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
+msgstr "Анімація пакетів по схемі.\nЗаповнена крапка - справжній пакет, порожнє коло - оцінка потоку за лічильниками.\nКольори: ARP жовтий, ICMP синій, DNS фіолетовий, TCP/HTTPS зелений, UDP помаранчевий."
+
+#: netops/gui/topology.py:830
+#: netops/gui/topology.py:955
+msgid "Background dots"
+msgstr "Фонові точки"
+
+#: netops/gui/topology.py:831
+#: netops/gui/topology.py:956
+msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
+msgstr "Точки, що течуть по каналах від джерела до цілі (стиль amCharts).\nНе відображають реальні пакети: це оформлення потоку."
+
+#: netops/gui/topology.py:855
+#: netops/gui/topology.py:957
+#: netops/gui/topology.py:1082
+msgid "packets/s: {n}"
+msgstr "пакетів/с: {n}"
+
+#: netops/gui/topology.py:860
+#: netops/gui/topology.py:958
+msgid "Show"
+msgstr "Показ"
+
+#: netops/gui/topology.py:865
+#: netops/gui/topology.py:961
+msgid "Share of packets shown on the diagram (100% - all packets)"
+msgstr "Частка пакетів, що показуються на схемі (100 % - усі пакети)"

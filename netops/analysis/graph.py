@@ -24,7 +24,7 @@ import networkx as nx
 
 from netops.core.database import Database
 from netops.core.models import (
-    INTERNET_NAME, ISP_ROUTER_CGNAT, ISP_ROUTER_DOUBLE_NAT, VENDOR_UNKNOWN,
+    INTERNET_NAME, ISP_ROUTER_CGNAT, ISP_ROUTER_DOUBLE_NAT, VENDOR_PRIVATE, VENDOR_UNKNOWN,
     Link, LinkState, LinkType, Node, NodeState, NodeType,
 )
 
@@ -50,7 +50,7 @@ def _clone(node: Node, **changes: Any) -> Node:
 
 
 def _label(node: Node) -> str:
-    return node.hostname or node.ip or node.id
+    return node.display_name()
 
 
 class ClientSource:
@@ -206,6 +206,31 @@ class NetworkGraph:
         })
         return is_new
 
+    def can_rename(self, node_id: str) -> bool:
+        """Власну назву можна дати лише пристрою LAN (не хопу, не «Інтернету», не віртуальному)."""
+        node = self._nodes.get(node_id)
+        return node is not None and self._is_lan_node(node)
+
+    def set_custom_name(self, node_id: str, name: str) -> Optional[Node]:
+        """
+        Задати назву пристрою (порожня - повернути виявлену) і зберегти в БД.
+        Ключ вузла - MAC, тому назва переживає зміну IP і перезапуск програми.
+        """
+        if not self.can_rename(node_id):
+            return None
+        node = self._nodes[node_id]
+        extra = dict(node.extra or {})
+        name = " ".join(name.split())[:40]
+        if name:
+            extra["custom_name"] = name
+        else:
+            extra.pop("custom_name", None)
+        updated = _clone(node, extra=extra)
+        self.update_node(updated)
+        if self._db is not None:
+            self._db.upsert_node(updated)
+        return updated
+
     def update_link(self, link: Link) -> None:
         """Додати або оновити канал (ребро)."""
         ex = link.extra or {}
@@ -260,14 +285,23 @@ class NetworkGraph:
                 and not node.is_virtual)
 
     def _merge_lan_node(self, old: Optional[Node], new: Node) -> Node:
-        """Нове сканування не стирає раніше відоме ім'я/виробника/тип."""
+        """Нове сканування не стирає раніше відоме ім'я/виробника/тип/модель."""
         if old is None:
             return new
+        vague = (None, "", VENDOR_UNKNOWN)
+        # «Приватна адреса» не витісняє виробника, якого пристрій колись повідомив сам
+        keep_vendor = new.vendor in vague or (new.vendor == VENDOR_PRIVATE and old.vendor not in vague)
+        extra = dict(new.extra or {})
+        # швидкий скан ще не має mDNS/UPnP, а назву користувача сканер не знає взагалі
+        for key in ("model", "model_source", "custom_name"):
+            if key not in extra and key in (old.extra or {}):
+                extra[key] = old.extra[key]
         return _clone(
             new,
             hostname=new.hostname or old.hostname,
-            vendor=new.vendor if new.vendor not in (None, "", VENDOR_UNKNOWN) else (old.vendor or new.vendor),
+            vendor=(old.vendor or new.vendor) if keep_vendor else new.vendor,
             node_type=new.node_type if new.node_type != NodeType.UNKNOWN else old.node_type,
+            extra=extra,
         )
 
     def _release_ip(self, dev: Node) -> None:

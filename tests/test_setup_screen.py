@@ -5,7 +5,8 @@ import pytest
 from PySide6.QtWidgets import QApplication
 
 from netops.config.settings import Settings
-from netops.gui.setup_screen import PLANNED_LANGUAGES, LanguageMorph, SetupScreen
+from netops.gui.animations import LiquidToggle
+from netops.gui.setup_screen import PLANNED_LANGUAGES, PRIMARY_LANGUAGES, SetupScreen
 from netops.i18n import current_language
 
 
@@ -76,7 +77,7 @@ def test_auto_is_default_and_locks_slider_then_choice_is_saved(qapp, fake):
 
 
 def test_blob_moves_from_one_language_to_the_other(qapp):
-    morph = LanguageMorph("uk")
+    morph = LiquidToggle(PRIMARY_LANGUAGES, "uk")
     morph.resize(560, 62)
     left, right = morph._slots()
     start = morph.blob_span()

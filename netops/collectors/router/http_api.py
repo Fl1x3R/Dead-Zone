@@ -100,6 +100,20 @@ class HttpApiCollector(BaseCollector):
         self.data_ready.emit(metric)
         logger.debug("HTTP API [%s] metric: rx=%.0f, tx=%.0f", self._firmware, rx_bps, tx_bps)
 
+    @property
+    def firmware(self) -> str:
+        return self._firmware
+
+    def read_once(self) -> tuple[Optional[int], Optional[int]]:
+        """Разова перевірка для зонду: розпізнати прошивку і прочитати лічильники WAN.
+        Повертає (None, None), якщо прошивку не розпізнано або лічильників немає - такий роутер
+        зонд не має обирати як робочий."""
+        if self._firmware == "unknown":
+            self._detect_firmware()
+        if self._firmware == "generic":
+            return None, None
+        return self._get_wan_bytes()
+
     # ------------------------------------------------------------------
     # Firmware detection
     # ------------------------------------------------------------------

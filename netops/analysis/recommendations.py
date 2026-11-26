@@ -38,7 +38,7 @@ class RecommendationEngine:
         node = self.graph.get_node(node_id)
         if node is None:
             return node_id
-        return node.hostname or node.ip or node_id
+        return node.display_name()
 
     def get_recommendations(self) -> List[str]:
         """Список рекомендацій (рядків) для поточного стану мережі активною мовою."""

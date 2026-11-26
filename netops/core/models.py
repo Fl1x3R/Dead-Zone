@@ -116,9 +116,13 @@ class Node:
     is_virtual:  bool      = False
     extra:       dict      = field(default_factory=dict)
 
+    def known_name(self) -> Optional[str]:
+        """Назва, задана користувачем, інакше виявлене ім'я; None - немає жодної."""
+        return (self.extra or {}).get("custom_name") or self.hostname
+
     def display_name(self) -> str:
         """Зрозуміле для людини ім'я вузла."""
-        return self.hostname or self.ip or self.mac or self.id
+        return self.known_name() or self.ip or self.mac or self.id
 
 
 # ---------------------------------------------------------------------------

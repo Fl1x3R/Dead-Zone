@@ -57,9 +57,11 @@ class ProbeResult:
                 lines.append(f"    • {e}")
         return "\n".join(lines)
 
-    def make_collector(self):
+    def make_collector(self, interval_s: float = 1.0):
         """
         Повернути налаштований колектор для знайденого методу.
+        interval_s - період опитування лічильників роутера (1 с: перший графік з'являється
+        після двох вимірів, тобто за секунду, а не за п'ять).
         Повертає None, якщо метод не знайдено.
         """
         if self.method == "snmp":
@@ -73,6 +75,7 @@ class ProbeResult:
             return UpnpCollector(
                 control_url=self.details.get("control_url", ""),
                 host=self.gateway_ip,
+                interval_s=interval_s,
             )
         if self.method == "http_api":
             from netops.collectors.router.http_api import HttpApiCollector
@@ -80,6 +83,7 @@ class ProbeResult:
                 base_url=self.details.get("base_url", f"http://{self.gateway_ip}"),
                 username=self.details.get("username", "admin"),
                 password=self.details.get("password", ""),
+                interval_s=interval_s,
             )
         return None
 
@@ -117,53 +121,43 @@ class RouterProbe:
         self.http_password  = http_password
         self.timeout        = timeout
 
-    def run(self) -> ProbeResult:
+    # Порядок перевірки: UPnP (швидкий і перевірений на Tenda), потім SNMP (повільний тайм-аут, якщо
+    # роутер його не відповідає), потім HTTP API (лише якщо прочитано лічильники WAN).
+    _ORDER = ("upnp", "snmp", "http_api")
+    _LABELS = {"upnp": "UPnP", "snmp": "SNMP", "http_api": "HTTP API"}
+
+    def run(self, saved_method: Optional[str] = None) -> ProbeResult:
         """
         Запустити зондування.
 
-        Порядок перевірки:
-        1. SNMP GET (OID sysDescr  1.3.6.1.2.1.1.1.0)
-        2. UPnP IGD SSDP + WANIPConnection control
-        3. HTTP API (ряд відомих URL роутерів)
-
-        Повертає перший успішний метод.
+        saved_method - метод, що працював минулого разу (з налаштувань). Його перевіряємо першим, і
+        якщо він досі працює, повний зонд не потрібен. Інакше - повний зонд у порядку _ORDER.
+        Повертає перший успішний метод; якщо жоден не працює - method == "none".
         """
         t0 = time.monotonic()
         result = ProbeResult(gateway_ip=self.gateway_ip)
-
-        # 1. SNMP
-        snmp_ok, snmp_info, snmp_err = self._probe_snmp()
-        if snmp_ok:
-            result.method  = "snmp"
-            result.details = snmp_info
-            result.duration_s = time.monotonic() - t0
-            logger.info("RouterProbe: SNMP OK → %s", snmp_info)
-            return result
-        result.errors.append(f"SNMP: {snmp_err}")
-
-        # 2. UPnP IGD
-        upnp_ok, upnp_info, upnp_err = self._probe_upnp()
-        if upnp_ok:
-            result.method  = "upnp"
-            result.details = upnp_info
-            result.duration_s = time.monotonic() - t0
-            logger.info("RouterProbe: UPnP OK → %s", upnp_info)
-            return result
-        result.errors.append(f"UPnP: {upnp_err}")
-
-        # 3. HTTP API
-        http_ok, http_info, http_err = self._probe_http_api()
-        if http_ok:
-            result.method  = "http_api"
-            result.details = http_info
-            result.duration_s = time.monotonic() - t0
-            logger.info("RouterProbe: HTTP API OK → %s", http_info)
-            return result
-        result.errors.append(f"HTTP API: {http_err}")
-
+        if saved_method in self._ORDER:
+            if self._finish(result, saved_method, t0, first=True):
+                return result
+        for method in self._ORDER:
+            if method != saved_method and self._finish(result, method, t0):
+                return result
         result.duration_s = time.monotonic() - t0
         logger.warning("RouterProbe: no method found for %s", self.gateway_ip)
         return result
+
+    def _finish(self, result: ProbeResult, method: str, t0: float, first: bool = False) -> bool:
+        """Перевірити один метод і записати результат; True, якщо він працює."""
+        check = {"upnp": self._probe_upnp, "snmp": self._probe_snmp, "http_api": self._probe_http_api}[method]
+        ok, info, err = check()
+        if ok:
+            result.method, result.details = method, info
+            result.duration_s = time.monotonic() - t0
+            logger.info("RouterProbe: %s OK%s → %s", self._LABELS[method], " (saved)" if first else "", info)
+            return True
+        prefix = "saved " if first else ""     # журнал/summary - технічні рядки, не інтерфейс
+        result.errors.append(f"{prefix}{self._LABELS[method]}: {err}")
+        return False
 
     # ------------------------------------------------------------------
     # Внутрішні зонди
@@ -174,113 +168,120 @@ class RouterProbe:
         Перевірка SNMP через pysnmp.
         GET OID: sysDescr (1.3.6.1.2.1.1.1.0)
         """
+        # Імпорт окремо від запиту: інакше помилка API (наприклад, старі назви у pysnmp 7)
+        # виглядала б як «pysnmp не встановлено».
         try:
             from pysnmp.hlapi.v3arch.asyncio import (  # type: ignore
                 CommunityData, ContextData, ObjectIdentity, ObjectType,
-                SnmpEngine, UdpTransportTarget, getCmd,
+                SnmpEngine, UdpTransportTarget, get_cmd,
             )
-            import asyncio
+        except ImportError:
+            return False, {}, "pysnmp is not installed"
 
-            async def _get():
-                engine = SnmpEngine()
+        import asyncio
+
+        async def _get():
+            engine = SnmpEngine()
+            try:
                 target = await UdpTransportTarget.create(
                     (self.gateway_ip, self.snmp_port),
-                    timeout=self.timeout,
-                    retries=1,
+                    timeout=min(self.timeout, 1.5),   # роутер без SNMP не має затримувати зонд
+                    retries=0,
                 )
-                error_indication, error_status, error_index, var_binds = await getCmd(
+                return await get_cmd(
                     engine,
                     CommunityData(self.snmp_community),
                     target,
                     ContextData(),
                     ObjectType(ObjectIdentity("1.3.6.1.2.1.1.1.0")),
                 )
-                engine.closeDispatcher()
-                return error_indication, error_status, var_binds
-
-            loop = asyncio.new_event_loop()
-            try:
-                err_ind, err_stat, var_binds = loop.run_until_complete(_get())
             finally:
-                loop.close()
+                engine.close_dispatcher()
 
-            if err_ind:
-                return False, {}, str(err_ind)
-            if err_stat:
-                return False, {}, str(err_stat)
-
-            sys_descr = str(var_binds[0][1]) if var_binds else ""
-            return True, {
-                "community": self.snmp_community,
-                "port":      self.snmp_port,
-                "sysDescr":  sys_descr,
-            }, ""
-
-        except ImportError:
-            return False, {}, "pysnmp is not installed"
+        loop = asyncio.new_event_loop()
+        try:
+            err_ind, err_stat, _err_index, var_binds = loop.run_until_complete(_get())
         except Exception as exc:  # noqa: BLE001
-            return False, {}, str(exc)
+            return False, {}, f"{exc.__class__.__name__}: {exc}"
+        finally:
+            loop.close()
+
+        if err_ind:
+            return False, {}, str(err_ind)
+        if err_stat:
+            return False, {}, str(err_stat)
+        sys_descr = str(var_binds[0][1]) if var_binds else ""
+        return True, {
+            "community": self.snmp_community,
+            "port":      self.snmp_port,
+            "sysDescr":  sys_descr,
+        }, ""
 
     def _probe_upnp(self) -> tuple[bool, dict, str]:
         """
         Перевірка UPnP IGD через SSDP (чистий Python/socket).
         Шукає WANIPConnection або WANPPPConnection.
         """
-        SSDP_ADDR = "239.255.255.250"
-        SSDP_PORT = 1900
-        SSDP_MX   = 2
-        SSDP_ST   = "urn:schemas-upnp-org:device:InternetGatewayDevice:1"
-
-        request = (
-            f"M-SEARCH * HTTP/1.1\r\n"
-            f"HOST: {SSDP_ADDR}:{SSDP_PORT}\r\n"
-            f"MAN: \"ssdp:discover\"\r\n"
-            f"MX: {SSDP_MX}\r\n"
-            f"ST: {SSDP_ST}\r\n"
-            f"\r\n"
-        ).encode()
-
+        location = self._ssdp_location()
+        if not location:
+            return False, {}, f"SSDP: no answer from {self.gateway_ip} ({self.timeout:g}s)"
         try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-            sock.settimeout(self.timeout)
-            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
-            sock.sendto(request, (SSDP_ADDR, SSDP_PORT))
-
-            data, addr = sock.recvfrom(65507)
-            sock.close()
-
-            response = data.decode(errors="ignore")
-            location = None
-            for line in response.splitlines():
-                if line.upper().startswith("LOCATION:"):
-                    location = line.split(":", 1)[1].strip()
-                    break
-
-            if not location:
-                return False, {}, "SSDP: no LOCATION in the response"
-
-            # Отримати XML-дескриптор та знайти control URL
+            # Опис пристрою і control URL сервісу WAN
             xml_resp = requests.get(location, timeout=self.timeout)
             xml_resp.raise_for_status()
-
             control_url = self._parse_upnp_control_url(xml_resp.text, location)
             if not control_url:
-                return False, {}, "WANIPConnection/WANPPPConnection not found"
-
-            # Перевірити GetStatusInfo
+                return False, {}, "WANIPConnection/WANCommonInterfaceConfig not found"
+            # Перевірка, що сервіс реально віддає лічильники (а не лише відповідає)
             soap_ok, soap_err = self._upnp_get_status(control_url)
             if not soap_ok:
-                return False, {}, f"SOAP GetStatusInfo: {soap_err}"
-
-            return True, {
-                "location":    location,
-                "control_url": control_url,
-            }, ""
-
-        except socket.timeout:
-            return False, {}, f"SSDP timeout ({self.timeout}s)"
+                return False, {}, f"SOAP: {soap_err}"
+            return True, {"location": location, "control_url": control_url}, ""
         except Exception as exc:  # noqa: BLE001
             return False, {}, str(exc)
+
+    def _ssdp_location(self) -> Optional[str]:
+        """LOCATION з відповіді саме шлюзу.
+
+        Багато роутерів (у т.ч. Tenda) не відповідають на мультикаст 239.255.255.250, але відповідають
+        на unicast на свій IP. Тому шлемо обидва варіанти, повторюємо unicast і приймаємо відповідь
+        лише з адреси шлюзу (інші пристрої мережі на M-SEARCH теж відповідають)."""
+        st = "urn:schemas-upnp-org:device:InternetGatewayDevice:1"
+        payload = (
+            f"M-SEARCH * HTTP/1.1\r\n"
+            f"HOST: 239.255.255.250:1900\r\n"
+            f"MAN: \"ssdp:discover\"\r\n"
+            f"MX: 1\r\n"
+            f"ST: {st}\r\n"
+            f"\r\n"
+        ).encode()
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+        try:
+            sock.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+            sock.settimeout(0.2)
+            start = time.monotonic()
+            sock.sendto(payload, ("239.255.255.250", 1900))
+            sock.sendto(payload, (self.gateway_ip, 1900))
+            resent = False
+            while time.monotonic() - start < self.timeout:
+                if not resent and time.monotonic() - start >= 0.5:
+                    sock.sendto(payload, (self.gateway_ip, 1900))
+                    resent = True
+                try:
+                    data, addr = sock.recvfrom(65507)
+                except socket.timeout:
+                    continue
+                if addr[0] != self.gateway_ip:
+                    continue
+                for line in data.decode(errors="ignore").splitlines():
+                    if line.upper().startswith("LOCATION:"):
+                        return line.split(":", 1)[1].strip()
+            return None
+        except OSError as exc:
+            logger.debug("SSDP %s: %s", self.gateway_ip, exc)
+            return None
+        finally:
+            sock.close()
 
     def _parse_upnp_control_url(self, xml_text: str, location: str) -> Optional[str]:
         """Витягти control URL з UPnP XML-дескриптора."""
@@ -364,38 +365,25 @@ class RouterProbe:
         Спроба доступу до HTTP-адмінки роутера.
         Перевіряє відомі URL для популярних моделей (TP-Link, ASUS, MikroTik, Keenetic).
         """
-        candidates = [
-            # Keenetic
-            f"http://{self.gateway_ip}/rci/",
-            # TP-Link Archer (старий)
-            f"http://{self.gateway_ip}/",
-            # ASUS
-            f"http://{self.gateway_ip}/appGet.cgi",
-            # MikroTik REST
-            f"http://{self.gateway_ip}/rest/",
-            # OpenWrt / LuCI
-            f"http://{self.gateway_ip}/cgi-bin/luci/",
-        ]
-        session = requests.Session()
-        if self.http_username and self.http_password:
-            session.auth = (self.http_username, self.http_password)
+        # Відповідь веб-адмінки (HTTP 200) ще не означає API: багато роутерів віддають ту саму
+        # сторінку на будь-який шлях. Метод приймаємо, лише якщо колектор прочитав лічильники WAN.
+        from netops.collectors.router.http_api import HttpApiCollector
 
-        for url in candidates:
-            try:
-                resp = session.get(url, timeout=self.timeout, allow_redirects=True)
-                if resp.status_code in (200, 401, 403):
-                    # 401/403 означає, що сервер відповідає (потрібні креди)
-                    return True, {
-                        "base_url": f"http://{self.gateway_ip}",
-                        "probe_url": url,
-                        "status_code": resp.status_code,
-                        "username": self.http_username,
-                        "password": self.http_password,
-                    }, ""
-            except requests.exceptions.ConnectionError:
-                continue
-            except Exception as exc:  # noqa: BLE001
-                logger.debug("HTTP probe %s: %s", url, exc)
-                continue
-
-        return False, {}, "None of the known HTTP API URLs responded"
+        base_url = f"http://{self.gateway_ip}"
+        collector = HttpApiCollector(
+            base_url=base_url,
+            username=self.http_username,
+            password=self.http_password,
+        )
+        try:
+            rx, tx = collector.read_once()
+        except Exception as exc:  # noqa: BLE001
+            return False, {}, str(exc)
+        if rx is None or tx is None:
+            return False, {}, f"no WAN counters (firmware: {collector.firmware})"
+        return True, {
+            "base_url": base_url,
+            "firmware": collector.firmware,
+            "username": self.http_username,
+            "password": self.http_password,
+        }, ""

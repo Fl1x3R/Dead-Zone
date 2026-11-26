@@ -1,4 +1,4 @@
-# Команди для Dead Zone 0.4.0
+# Команди для Dead Zone 0.4.1
 
 Команди розраховані на PowerShell, запущений у корені репозиторію.
 
@@ -79,7 +79,13 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_interface_collector.py` | Метрики адаптерів |
 | `tests/test_ping_collector.py` | Парсинг ping, jitter, шлюз |
 | `tests/test_upnp_collector.py` | UPnP WAN-лічильники |
+| `tests/test_dashboard_legend.py` | Легенди графіків під графіком і вісь часу без SI-префікса |
+| `tests/test_router_probe.py` | Зонд роутера: unicast UPnP, HTTP API лише з лічильниками, збережений метод, SNMP, запис налаштувань |
+| `tests/test_animations.py` | Спільний модуль анімацій: криві, `tween`, перемикач мов (рівно два варіанти), розмиття у спокої |
+| `tests/test_language_screens.py` | Привітання після «Продовжити» мовою вибору, затухання після нього, перемикач мов у налаштуваннях |
 | `tests/test_lan_scan.py` | Виявлення пристроїв LAN |
+| `tests/test_device_identity.py` | Виробник за MAC, модель із mDNS / UPnP, підписи й підказки вузлів топології |
+| `tests/test_device_rename.py` | Власні назви пристроїв: збереження за MAC, перейменування з панелі топології |
 | `tests/test_traceroute.py` | Traceroute та вузли маршруту |
 | `tests/test_graph.py` | Граф мережі та алгоритми |
 | `tests/test_analysis.py` | Навантаження, min-cut, «Що, якби», рекомендації |
@@ -126,10 +132,22 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -c "from netops.collectors.ping import PingCollector; print(PingCollector()._ping('8.8.8.8'))"
 ```
 
-Зондувати роутер (підставте адресу свого шлюзу):
+Зондувати роутер (підставте адресу свого шлюзу). Повний зонд без збереженого методу:
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from netops.collectors.router.probe import RouterProbe; print(RouterProbe('192.168.0.1').run().summary)"
+```
+
+Перевірка швидкого шляху, як при запуску застосунку (збережений метод першим):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.config.settings import Settings; from netops.collectors.router.probe import RouterProbe; s=Settings.instance(); print(RouterProbe(s.get('router_ip') or '192.168.0.1').run(saved_method=s.get('router_method')).summary)"
+```
+
+Чи віддає UPnP-роутер відповідь на unicast M-SEARCH (мультикаст може бути заблокований):
+
+```powershell
+.\.venv\Scripts\python.exe -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(2); s.sendto(b'M-SEARCH * HTTP/1.1\r\nHOST: 192.168.0.1:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: urn:schemas-upnp-org:device:InternetGatewayDevice:1\r\n\r\n', ('192.168.0.1', 1900)); print(s.recvfrom(4096)[0].decode(errors='ignore'))"
 ```
 
 Traceroute:

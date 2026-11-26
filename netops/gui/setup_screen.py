@@ -6,11 +6,11 @@ gui/setup_screen.py
 """
 from __future__ import annotations
 
-import random
 from typing import Optional
 
 from PySide6.QtCore import (
-    QEasingCurve, QEvent, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QVariantAnimation, Signal,
+    QEasingCurve, QEvent, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, QVariantAnimation,
+    Signal,
 )
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from netops.config.settings import Settings
+from netops.gui.animations import MORPH_MS, LiquidToggle, MorphText, fade_out
 from netops.gui.theme import Colors, Fonts
 from netops.gui.topology import MAX_PERCENT, MIN_PERCENT, initial_percent
 from netops.i18n import _, current_language, set_language
@@ -28,271 +29,16 @@ _ACCENT_FILL = "#8A0F0F"
 # Дві доступні мови (код, назва рідною мовою): зліва та справа
 PRIMARY_LANGUAGES = (("uk", "Українська (UK)"), ("en", "English (GB)"))
 
+# Після «Продовжити»: заголовок перетікає у привітання (600 мс), трохи тримається, потім екран зникає
+_GREET_HOLD_MS = 900
+_FADE_MS = 450
+
 # Інші популярні мови - поки заглушки (перекладів ще немає). Назви - рідними мовами.
 PLANNED_LANGUAGES = (
     ("zh", "中文"), ("hi", "हिन्दी"), ("es", "Español"), ("ar", "العربية"), ("fr", "Français"), ("bn", "বাংলা"),
     ("pt", "Português"), ("ur", "اردو"), ("id", "Bahasa Indonesia"), ("de", "Deutsch"), ("ja", "日本語"),
     ("tr", "Türkçe"), ("ko", "한국어"), ("vi", "Tiếng Việt"), ("it", "Italiano"), ("pl", "Polski"),
 )
-
-
-def _ease_out(t: float) -> float:
-    return 1.0 - (1.0 - t) ** 3
-
-
-def _ease_in(t: float) -> float:
-    return t ** 3 if t < 0.5 else 1.0 - (-2.0 * t + 2.0) ** 3 / 2.0
-
-
-_MORPH_MS = 600          # тривалість переходу між мовами
-_TITLE_MS = 540          # тривалість перетікання літер заголовка
-_SPLASH_ROOM = 56        # місце над і під кнопками для крапель, що розлітаються
-_DROPLETS = 30
-
-
-def _droplet_specs() -> tuple:
-    """Параметри крапель (сталі між запусками): більшість відривається від хвоста, решта бризкає вперед."""
-    rng = random.Random(11)
-    specs = []
-    for i in range(_DROPLETS):
-        splash = i % 4 == 3                                    # кожна четверта - бризка переднього краю
-        birth = rng.uniform(0.40, 0.66) if splash else rng.uniform(0.04, 0.60)
-        specs.append((
-            splash,
-            birth,
-            min(rng.uniform(0.28, 0.46), 1.0 - birth),         # життя: усі зникають до кінця переходу
-            rng.uniform(0.80, 1.0) if splash else rng.uniform(0.02, 0.62),   # місце вздовж краплі від хвоста
-            -1.0 if i % 2 else 1.0,                            # вгору чи вниз
-            rng.uniform(8.0, 28.0),                            # розтікання по вертикалі
-            rng.uniform(6.0, 42.0),                            # знесення по горизонталі
-            rng.uniform(1.8, 5.6),                             # радіус
-        ))
-    return tuple(specs)
-
-
-_DROPLET_SPECS = _droplet_specs()
-
-
-class MorphText(QWidget):
-    """Текст, літери якого «перетікають» зі старого напису в новий (хвиля зліва направо)."""
-
-    def __init__(self, text: str, font: QFont, color: str, parent=None) -> None:
-        super().__init__(parent)
-        self._old = text
-        self._text = text
-        self._t = 1.0
-        self._color = QColor(color)
-        self._font = QFont(font)   # окремо: таблиця стилів діалогу перебиває setFont віджета
-        self.setMinimumHeight(int(QFontMetricsF(font).height() * 1.9))
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self._anim = QVariantAnimation(self)
-        self._anim.setDuration(_TITLE_MS)
-        self._anim.setStartValue(0.0)
-        self._anim.setEndValue(1.0)
-        self._anim.valueChanged.connect(self._set_t)
-
-    def text(self) -> str:
-        return self._text
-
-    def setText(self, text: str, animate: bool = True) -> None:
-        if text == self._text:
-            return
-        self._old, self._text = self._text, text
-        self._anim.stop()
-        if animate and self.isVisible():
-            self._t = 0.0
-            self._anim.start()
-        else:
-            self._t = 1.0
-        self.update()
-
-    def _set_t(self, value) -> None:
-        self._t = float(value)
-        self.update()
-
-    def paintEvent(self, event) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        painter.setFont(self._font)
-        if self._t >= 1.0:
-            painter.setPen(self._color)
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self._text)
-            return
-        self._draw_letters(painter, self._old, outgoing=True)
-        self._draw_letters(painter, self._text, outgoing=False)
-
-    def _draw_letters(self, painter: QPainter, text: str, outgoing: bool) -> None:
-        metrics = QFontMetricsF(self._font)
-        total = metrics.horizontalAdvance(text)
-        x = (self.width() - total) / 2
-        baseline = self.height() / 2 + (metrics.ascent() - metrics.descent()) / 2
-        count = max(1, len(text) - 1)
-        for i, char in enumerate(text):
-            local = max(0.0, min(1.0, self._t * 1.6 - 0.6 * i / count))   # хвиля по літерах
-            eased = _ease_out(local)
-            color = QColor(self._color)
-            color.setAlphaF((1.0 - eased) if outgoing else eased)
-            painter.setPen(color)
-            dy = -14.0 * eased if outgoing else 14.0 * (1.0 - eased)
-            painter.drawText(QPoint(int(x), int(baseline + dy)), char)
-            x += metrics.horizontalAdvance(char)
-
-
-class LanguageMorph(QWidget):
-    """Дві мови ліворуч і праворуч; вибір «перетікає» з однієї в іншу, як крапля рідини."""
-
-    selected = Signal(str)
-
-    _GAP = 86.0          # простір між кнопками, де тягнеться «рідина»
-    _HEIGHT = 54.0
-
-    def __init__(self, current: str, parent=None) -> None:
-        super().__init__(parent)
-        self._code = current if current in dict(PRIMARY_LANGUAGES) else PRIMARY_LANGUAGES[0][0]
-        self._to_right = self._code == PRIMARY_LANGUAGES[1][0]
-        self._t = 1.0     # 1.0 - крапля стоїть на вибраній мові
-        self.setMinimumSize(QSize(460, int(self._HEIGHT) + _SPLASH_ROOM))
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-        self._anim = QVariantAnimation(self)
-        self._anim.setDuration(_MORPH_MS)
-        self._anim.setStartValue(0.0)
-        self._anim.setEndValue(1.0)
-        self._anim.setEasingCurve(QEasingCurve.Type.Linear)
-        self._anim.valueChanged.connect(self._set_t)
-
-    def code(self) -> str:
-        return self._code
-
-    def select(self, code: str, animate: bool = True) -> None:
-        """Вибрати мову (без сигналу)."""
-        if code == self._code or code not in dict(PRIMARY_LANGUAGES):
-            return
-        self._code = code
-        self._to_right = code == PRIMARY_LANGUAGES[1][0]
-        self._anim.stop()
-        if animate and self.isVisible():
-            self._t = 0.0
-            self._anim.start()
-        else:
-            self._t = 1.0
-        self.update()
-
-    def _set_t(self, value) -> None:
-        self._t = float(value)
-        self.update()
-
-    def _slots(self) -> tuple:
-        width = (self.width() - self._GAP) / 2
-        top = (self.height() - self._HEIGHT) / 2
-        left = QRectF(1, top, width - 2, self._HEIGHT)
-        right = QRectF(width + self._GAP + 1, top, width - 2, self._HEIGHT)
-        return left, right
-
-    def blob_span(self, t: Optional[float] = None) -> tuple:
-        """Лівий і правий краї краплі: передній край випереджає, задній наздоганяє (звідси розтягування)."""
-        left, right = self._slots()
-        t = self._t if t is None else t
-        lead, trail = _ease_out(t), _ease_in(t)
-        if self._to_right:
-            x1 = left.left() + (right.left() - left.left()) * trail
-            x2 = left.right() + (right.right() - left.right()) * lead
-        else:
-            x1 = right.left() + (left.left() - right.left()) * lead
-            x2 = right.right() + (left.right() - right.right()) * trail
-        return x1, x2
-
-    def _blob_path(self) -> QPainterPath:
-        left, _right = self._slots()
-        x1, x2 = self.blob_span()
-        top, bottom, r = left.top(), left.bottom(), 14.0
-        stretch = max(0.0, min(1.0, ((x2 - x1) - left.width()) / (left.width() + self._GAP)))
-        neck = self._HEIGHT * 0.40 * stretch            # що довша крапля, то тонша «шийка»
-        path = QPainterPath()
-        path.moveTo(x1 + r, top)
-        span = x2 - x1
-        path.cubicTo(x1 + span * 0.36, top + neck, x1 + span * 0.64, top + neck, x2 - r, top)
-        path.quadTo(x2, top, x2, top + r)
-        path.lineTo(x2, bottom - r)
-        path.quadTo(x2, bottom, x2 - r, bottom)
-        path.cubicTo(x1 + span * 0.64, bottom - neck, x1 + span * 0.36, bottom - neck, x1 + r, bottom)
-        path.quadTo(x1, bottom, x1, bottom - r)
-        path.lineTo(x1, top + r)
-        path.quadTo(x1, top, x1 + r, top)
-        path.closeSubpath()
-        return path
-
-    def paintEvent(self, event) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        left, right = self._slots()
-        painter.setPen(QPen(QColor(Colors.BORDER), 1))
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(left, 14, 14)
-        painter.drawRoundedRect(right, 14, 14)
-
-        blob = self._blob_path()
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(_ACCENT_FILL))
-        painter.drawPath(blob)
-        self._paint_droplets(painter)
-
-        # Назви: приглушені поза краплею, яскраві всередині (колір «перетікає» разом із нею)
-        font = QFont(Fonts.BODY, 12, QFont.Weight.Bold)
-        painter.setFont(font)
-        for rect, (_code, name) in zip((left, right), PRIMARY_LANGUAGES):
-            painter.setClipping(False)
-            painter.setPen(QColor(Colors.TEXT_DIM))
-            painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, name)
-            painter.setClipPath(blob)
-            painter.setPen(QColor("#ffffff"))
-            painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, name)
-        painter.setClipping(False)
-
-    def droplets(self) -> list:
-        """Видимі зараз краплі: (x, y, радіус, непрозорість). Кожна відривається від краю й розтікається."""
-        direction = 1.0 if self._to_right else -1.0
-        center_y = self.height() / 2
-        edge = self._HEIGHT / 2 - 6
-        result = []
-        for splash, birth, life, along, side, spread, drift, size in _DROPLET_SPECS:
-            age = (self._t - birth) / life
-            if not 0.0 < age < 1.0:
-                continue
-            x1, x2 = self.blob_span(birth)              # звідки крапля відірвалась
-            tail, head = (x1, x2) if self._to_right else (x2, x1)
-            moved = _ease_out(age)
-            x = tail + (head - tail) * along + (direction if splash else -direction) * drift * moved
-            y = center_y + side * (edge + spread * moved)
-            radius = size * (1.0 - 0.7 * age)
-            x = min(max(x, radius), self.width() - radius)
-            result.append((x, y, radius, 1.0 - age * age))
-        return result
-
-    def _paint_droplets(self, painter: QPainter) -> None:
-        for x, y, radius, opacity in self.droplets():
-            color = QColor(_ACCENT_FILL)
-            color.setAlphaF(opacity)
-            painter.setBrush(color)
-            painter.drawEllipse(QRectF(x - radius, y - radius, 2 * radius, 2 * radius))
-
-    def mousePressEvent(self, event) -> None:
-        code = PRIMARY_LANGUAGES[0 if event.position().x() < self.width() / 2 else 1][0]
-        self._choose(code)
-
-    def keyPressEvent(self, event) -> None:
-        if event.key() == Qt.Key.Key_Left:
-            self._choose(PRIMARY_LANGUAGES[0][0])
-        elif event.key() == Qt.Key.Key_Right:
-            self._choose(PRIMARY_LANGUAGES[1][0])
-        else:
-            super().keyPressEvent(event)
-
-    def _choose(self, code: str) -> None:
-        if code != self._code:
-            self.select(code)
-            self.selected.emit(code)
 
 
 class _ArrowCombo(QComboBox):
@@ -391,7 +137,7 @@ class SetupScreen(QWidget):
                                    QFont(Fonts.BODY, 9, QFont.Weight.Medium), Colors.TEXT_DIM)
         lyt.addWidget(self._subtitle)
 
-        self._morph = LanguageMorph(current_language())
+        self._morph = LiquidToggle(PRIMARY_LANGUAGES, current_language())
         self._morph.selected.connect(self._on_language_selected)
         lyt.addWidget(self._morph)
 
@@ -505,14 +251,16 @@ class SetupScreen(QWidget):
         if not self.isVisible():
             self._finish()
             return
-        effect = QGraphicsOpacityEffect(self)
-        self.setGraphicsEffect(effect)
-        self._fade = QPropertyAnimation(effect, b"opacity", self)
-        self._fade.setDuration(450)
-        self._fade.setStartValue(1.0)
-        self._fade.setEndValue(0.0)
-        self._fade.finished.connect(self._finish)
-        self._fade.start()
+        self._greet()
+
+    def _greet(self) -> None:
+        """Привітання мовою вибору: заголовок морфом переходить у «Welcome», далі екран плавно зникає."""
+        self._title.setText(_("Welcome"))
+        self._subtitle.setText("")
+        QTimer.singleShot(MORPH_MS + _GREET_HOLD_MS, self._start_fade)
+
+    def _start_fade(self) -> None:
+        self._fade = fade_out(self, _FADE_MS, self._finish)
 
     def _finish(self) -> None:
         self.hide()

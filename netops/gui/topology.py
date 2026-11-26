@@ -13,6 +13,7 @@ gui/topology.py
 """
 from __future__ import annotations
 
+import html
 import ipaddress
 import json
 import logging
@@ -35,7 +36,9 @@ from netops.analysis.graph import NetworkGraph
 from netops.config.settings import Settings
 from netops.core.packet_bus import bus
 from netops.core.models import Node, Link, NodeState, LinkState, NodeType, LinkType
-from netops.core.labels import node_name_label, node_state_label, node_type_label, vendor_label
+from netops.core.labels import (
+    device_caption, is_private_vendor, node_name_label, node_state_label, node_type_label, vendor_label,
+)
 from netops.gui.loading_screen import LoadingScreen
 from netops.gui.theme import Colors, Fonts, Icons, NODE_ICONS, themed_pixmap, themed_icon
 from netops.i18n import N_, _, pgettext
@@ -88,6 +91,10 @@ class NodeItem(QGraphicsEllipseItem):
         self._label = QGraphicsTextItem(self)
         self._label.setDefaultTextColor(_TEXT_COLOR)
         self._label.setFont(QFont(Fonts.BODY, 8, QFont.Weight.Bold))
+        # Другий рядок: виробник і модель
+        self._sublabel = QGraphicsTextItem(self)
+        self._sublabel.setDefaultTextColor(QColor(Colors.TEXT_DIM))
+        self._sublabel.setFont(QFont(Fonts.BODY, 7))
         self._update_label()
 
         # Іконка всередині вузла
@@ -125,7 +132,7 @@ class NodeItem(QGraphicsEllipseItem):
 
     def _update_label(self) -> None:
         node = self._node
-        name = node_name_label(node.hostname) or node.ip or node.id
+        name = node_name_label(node.known_name()) or node.ip or node.id
         # Обрізати довгі імена
         if len(name) > 18:
             name = name[:15] + "…"
@@ -133,6 +140,31 @@ class NodeItem(QGraphicsEllipseItem):
         # Центрувати підпис
         bw = self._label.boundingRect().width()
         self._label.setPos(-bw / 2, _NODE_RADIUS + 2)
+
+        model = (node.extra or {}).get("model", "")
+        caption = device_caption(node.vendor, model)
+        if caption == node.hostname:          # ім'я вже містить те саме - не дублюємо
+            caption = ""
+        if len(caption) > 24:
+            caption = caption[:23] + "…"
+        self._sublabel.setPlainText(caption)
+        sw = self._sublabel.boundingRect().width()
+        self._sublabel.setPos(-sw / 2, _NODE_RADIUS + 15)
+        self._update_tooltip(model)
+
+    def _update_tooltip(self, model: str) -> None:
+        node = self._node
+        rows = [node_name_label(node.known_name()) or node.ip or node.id,
+                "{}: {}".format(_("Type"), node_type_label(node.node_type))]
+        if node.vendor:
+            rows.append("{}: {}".format(_("Vendor"), vendor_label(node.vendor)))
+        if model:
+            rows.append("{}: {}".format(_("Model"), model))
+        rows += [f"{key}: {value}" for key, value in (("IP", node.ip), ("MAC", node.mac)) if value]
+        if is_private_vendor(node.vendor):
+            rows.append(_("The device uses a random MAC address, so its vendor cannot be determined"))
+        # Назви приходять від пристроїв мережі: екрануємо, щоб Qt не показав їх як HTML
+        self.setToolTip("<qt>" + "<br>".join(html.escape(row) for row in rows) + "</qt>")
 
     # ------------------------------------------------------------------
     # Hover / Selection
@@ -518,6 +550,8 @@ class TopologyView(QGraphicsView):
 class NodeDetailPanel(QFrame):
     """Бічна панель з деталями вибраного вузла."""
 
+    rename_requested = Signal(object)  # Node
+
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self._current_node: Optional[Node] = None
@@ -555,10 +589,20 @@ class NodeDetailPanel(QFrame):
         """)
         lyt.addWidget(self._detail_text, stretch=1)
 
+        self._btn_rename = QPushButton(_("Rename…"))
+        self._btn_rename.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_rename.setStyleSheet(
+            f"QPushButton {{ background: {Colors.PANEL_DARK}; color: {Colors.TEXT_PRIMARY}; "
+            f"border: 1px solid {Colors.BORDER}; border-radius: 6px; padding: 6px 12px; font-weight: 700; }}"
+            f"QPushButton:hover {{ border-color: {Colors.ACCENT}; }}")
+        self._btn_rename.clicked.connect(lambda: self.rename_requested.emit(self._current_node))
+        lyt.addWidget(self._btn_rename)
+
         self.show_empty()
 
     def retranslate_ui(self) -> None:
         self._title.setText(_("Node Details"))
+        self._btn_rename.setText(_("Rename…"))
         if self._current_node:
             self.show_node(self._current_node)
         else:
@@ -566,10 +610,14 @@ class NodeDetailPanel(QFrame):
 
     def show_empty(self) -> None:
         self._current_node = None
+        self._btn_rename.setVisible(False)
         self._detail_text.setPlainText(_("Click on any node\nto view details."))
 
     def show_node(self, node: Node) -> None:
         self._current_node = node
+        # Хопам, «Інтернету» й віртуальним вузлам назву не задають
+        self._btn_rename.setVisible(
+            node.node_type not in (NodeType.HOP, NodeType.INTERNET) and not node.is_virtual)
         dash = "—"
         lines = [
             node_name_label(node.display_name()),
@@ -581,12 +629,16 @@ class NodeDetailPanel(QFrame):
             "{}:   {}".format(_("Vendor"), vendor_label(node.vendor) or dash),
             "{}:   {}".format(_("Hostname"), node.hostname or dash),
         ]
+        extra = node.extra or {}
+        model = extra.get("model")
+        lines.insert(-1, "{}:   {}".format(
+            _("Model"), "{} ({})".format(model, extra.get("model_source", "")) if model else dash))
 
         if node.extra:
             lines.append("─" * 28)
             labels = {"hop": _("Hop #"), "rtt_ms": "RTT", "target": _("Target"), "os_guess": _("OS (guess)")}
             for k, v in node.extra.items():
-                if v is not None:
+                if v is not None and k not in ("model", "model_source", "custom_name"):   # показано вище
                     if k == "rtt_ms" and isinstance(v, float):
                         val_str = "{:.1f} {}".format(v, _("ms"))
                     else:
@@ -704,6 +756,7 @@ class TopologyTab(QWidget):
 
         # Права частина: деталі вузла
         self._detail_panel = NodeDetailPanel()
+        self._detail_panel.rename_requested.connect(self._on_rename_node)
 
         root.addWidget(left, stretch=1)
         root.addWidget(self._detail_panel)
@@ -1277,6 +1330,24 @@ class TopologyTab(QWidget):
     @Slot(object)
     def _on_node_clicked(self, node: Node) -> None:
         self._detail_panel.show_node(node)
+
+    @Slot(object)
+    def _on_rename_node(self, node: Node) -> None:
+        """Запитати назву пристрою й одразу показати її на схемі та в панелі."""
+        if node is None or not self._graph.can_rename(node.id):
+            return
+        name, ok = QInputDialog.getText(
+            self, pgettext("dialog title", "Device name"), _("Name (leave empty to use the detected one):"),
+            text=(self._graph.get_node(node.id).extra or {}).get("custom_name", ""))
+        if not ok:
+            return
+        updated = self._graph.set_custom_name(node.id, name)
+        if updated is None:
+            return
+        item = self._scene._node_items.get(updated.id)
+        if item is not None:
+            item.update_node(updated)
+        self._detail_panel.show_node(updated)
 
 
 # ---------------------------------------------------------------------------

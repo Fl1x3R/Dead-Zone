@@ -98,6 +98,41 @@ def vendor_label(vendor: Optional[str]) -> str:
     return _label(_VENDOR, vendor) if vendor else ""
 
 
+_LEGAL_WORDS = re.compile(
+    r"[\s.,]+(inc|incorporated|ltd|limited|llc|corp|corporation|corporate|co|company|gmbh|ag|bv|sa|srl|"
+    r"technologies|technology|electronics)\.?$", re.IGNORECASE)
+
+
+def is_private_vendor(vendor: Optional[str]) -> bool:
+    """Службове значення «приватна адреса» (включно зі старими українськими записами)."""
+    return _VENDOR.get(vendor or "") == "Private address"
+
+
+def short_vendor(vendor: Optional[str]) -> str:
+    """Виробник без юридичних хвостів («Apple, Inc.» -> «Apple»); службові значення -> ""."""
+    if not vendor or vendor in _VENDOR:
+        return ""
+    name = vendor.split(",")[0].strip()
+    while True:
+        cut = _LEGAL_WORDS.sub("", name).strip(" .,")
+        if not cut or cut == name:
+            return name
+        name = cut
+
+
+def device_caption(vendor: Optional[str], model: Optional[str]) -> str:
+    """
+    Короткий опис пристрою під вузлом: «виробник модель», лише виробник або "".
+    Для приватного MAC без моделі - «Приватна адреса», щоб було видно, чому виробника немає.
+    """
+    maker = short_vendor(vendor)
+    if not model:
+        return maker or (vendor_label(vendor) if is_private_vendor(vendor) else "")
+    if not maker or model.lower().startswith(maker.split()[0].lower()):
+        return model
+    return f"{maker} {model}"
+
+
 def node_name_label(name: Optional[str]) -> str:
     """Ім'я вузла для показу; службові імена («Інтернет», роутер провайдера, хоп без відповіді) перекладаються."""
     if not name:

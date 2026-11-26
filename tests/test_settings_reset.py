@@ -8,7 +8,8 @@ from PySide6.QtWidgets import QApplication
 import netops.config.settings as settings_module
 from netops.config.settings import Settings
 from netops.gui.settings_tab import SettingsTab
-from netops.gui.setup_screen import LanguageMorph, SetupScreen
+from netops.gui.animations import LiquidToggle
+from netops.gui.setup_screen import PRIMARY_LANGUAGES, SetupScreen
 from netops.i18n import current_language
 
 
@@ -81,7 +82,7 @@ def test_reset_can_be_cancelled(qapp, isolated, monkeypatch):
 
 
 def test_droplets_spread_during_transition_and_vanish_at_ends(qapp):
-    morph = LanguageMorph("uk")
+    morph = LiquidToggle(PRIMARY_LANGUAGES, "uk")
     morph.resize(560, morph.minimumHeight())
     assert morph.droplets() == []
     morph.select("en", animate=False)

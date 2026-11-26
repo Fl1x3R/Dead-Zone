@@ -20,12 +20,13 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
-    QGraphicsBlurEffect,
     QLabel,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
+
+from netops.gui.animations import BlurFadeEffect, tween
 
 
 class BurgerButton(QPushButton):
@@ -51,10 +52,8 @@ class BurgerButton(QPushButton):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setStyleSheet("background: transparent; border: none;")
 
-        self._anim = QVariantAnimation(self)
-        self._anim.setDuration(self.MORPH_MS)
-        self._anim.setEasingCurve(QEasingCurve.Type.OutBack)   # легке «пружинення»
-        self._anim.valueChanged.connect(self._on_value)
+        # легке «пружинення» (OutBack)
+        self._anim = tween(self, self.MORPH_MS, self._on_value, QEasingCurve.Type.OutBack)
 
     def set_open(self, on: bool) -> None:
         self._anim.stop()
@@ -107,27 +106,6 @@ class BurgerButton(QPushButton):
         p.restore()
 
 
-class BlurFadeEffect(QGraphicsBlurEffect):
-    """Розмиття + прозорість: і для появи меню, і для приглушення сусідів."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self._opacity = 1.0
-        self.setBlurHints(QGraphicsBlurEffect.BlurHint.AnimationHint)
-
-    def set_state(self, radius: float, opacity: float) -> None:
-        self._opacity = opacity
-        self.setBlurRadius(radius)
-        self.setEnabled(radius > 0.05 or opacity < 0.999)  # у спокої ефект вимкнений
-        self.update()
-
-    def draw(self, painter: QPainter) -> None:
-        painter.save()
-        painter.setOpacity(self._opacity)
-        super().draw(painter)
-        painter.restore()
-
-
 class MenuItem(QPushButton):
     """Пункт меню: hover-збільшення + розмиття, коли наведено на інший пункт."""
 
@@ -162,17 +140,12 @@ class MenuItem(QPushButton):
 
 
     def _make_anim(self, attr: str, repaint: bool) -> QVariantAnimation:
-        a = QVariantAnimation(self)
-        a.setDuration(self.HOVER_MS)
-        a.setEasingCurve(QEasingCurve.Type.OutCubic)
-
-        def on_value(v) -> None:
-            setattr(self, attr, float(v))
+        def on_value(v: float) -> None:
+            setattr(self, attr, v)
             self._update_effect()
             if repaint:
                 self.update()
-        a.valueChanged.connect(on_value)
-        return a
+        return tween(self, self.HOVER_MS, on_value, QEasingCurve.Type.OutCubic)
 
     @staticmethod
     def _go(anim: QVariantAnimation, current: float, target: float) -> None:
@@ -283,18 +256,12 @@ class SideMenu(QWidget):
         self._elastic.setPeriod(0.5)       # менше/більше пружинних коливань
         self._elastic.setAmplitude(1.0)
 
-        # анімація шухляди
-        self._anim = QVariantAnimation(self)
-        self._anim.valueChanged.connect(self._apply)
-        self._anim.finished.connect(self._on_finished)
+        # анімація шухляди (тривалість і межі задає _run)
+        self._anim = tween(self, 1, self._apply, on_finished=self._on_finished)
 
-        # анімація появи пунктів
+        # анімація появи пунктів: час у мс, від 0 до total
         total = self.START_DELAY + self.STAGGER * (len(self._items) - 1) + self.ITEM_DUR
-        self._reveal = QVariantAnimation(self)
-        self._reveal.setStartValue(0.0)
-        self._reveal.setEndValue(float(total))
-        self._reveal.setDuration(total)
-        self._reveal.valueChanged.connect(self._apply_reveal)
+        self._reveal = tween(self, total, self._apply_reveal, end=float(total))
         self._apply_reveal(0.0)
 
         parent.installEventFilter(self)

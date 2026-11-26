@@ -24,6 +24,8 @@ from PySide6.QtWidgets import (
 )
 
 from netops.config.settings import Settings
+from netops.gui.animations import LiquidToggle
+from netops.gui.setup_screen import PRIMARY_LANGUAGES
 from netops.gui.theme import Fonts
 from netops.i18n import N_, _, current_language, set_language
 
@@ -129,18 +131,10 @@ class SettingsTab(QWidget):
         grp_lang.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
         lyt_lang = QHBoxLayout(grp_lang)
 
-        self._btn_lang_uk = QPushButton("Українська (UK)")
-        self._btn_lang_uk.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_lang_uk.clicked.connect(lambda: self._select_lang("uk"))
-
-        self._btn_lang_en = QPushButton("English (GB)")
-        self._btn_lang_en.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_lang_en.clicked.connect(lambda: self._select_lang("en"))
-
-        lyt_lang.addWidget(self._btn_lang_uk)
-        lyt_lang.addWidget(self._btn_lang_en)
+        self._lang_toggle = LiquidToggle(PRIMARY_LANGUAGES, current_language())
+        self._lang_toggle.selected.connect(self._select_lang)
+        lyt_lang.addWidget(self._lang_toggle)
         layout.addWidget(grp_lang)
-        self._update_lang_buttons()
 
         # ── Розділ: Зондування роутера ────────────────────────────────────
         grp_router = self._reg(QGroupBox(), N_("Gateway / Router"))
@@ -415,6 +409,8 @@ class SettingsTab(QWidget):
         super().showEvent(event)
         self._lbl_saved.setText("")
         self._load_values()
+        self._update_lang_buttons()
+        self._lang_toggle.play_in()          # морф при відкритті сторінки
 
     def hideEvent(self, event) -> None:
         """Користувач залишив сторінку: коректні зміни зберігаються автоматично, некоректні відкидаються."""
@@ -434,20 +430,8 @@ class SettingsTab(QWidget):
         self.language_changed.emit(lang)
 
     def _update_lang_buttons(self) -> None:
-        active = (
-            "background-color: #8A0F0F; color: #CAC9C9; font-weight: bold; "
-            "border: none; border-radius: 6px; padding: 6px 12px;"
-        )
-        inactive = (
-            "background-color: #252627; color: #CAC9C9; "
-            "border: 1px solid #969696; border-radius: 6px; padding: 6px 12px;"
-        )
-        if current_language() == "uk":
-            self._btn_lang_uk.setStyleSheet(active)
-            self._btn_lang_en.setStyleSheet(inactive)
-        else:
-            self._btn_lang_uk.setStyleSheet(inactive)
-            self._btn_lang_en.setStyleSheet(active)
+        """Перемикач показує активну мову без анімації; морф при відкритті сторінки - у showEvent."""
+        self._lang_toggle.select(current_language(), animate=False)
 
     def _on_probe_click(self) -> None:
         ip = self._txt_gw.text().strip()

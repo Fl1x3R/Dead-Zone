@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import ctypes
+import html
 import ipaddress
 import logging
 import os
@@ -114,13 +115,40 @@ _FALLBACK_OUI: Dict[str, str] = {
 }
 
 
+_scapy_table: Optional[Dict[str, str]] = None
+
+
+def _scapy_oui() -> Dict[str, str]:
+    """
+    Офлайн-база виробників, вшита в scapy (формат Wireshark manuf). Ключ - hex-префікс:
+    6 знаків (/24), 7 (/28) або 9 (/36). Порожня, якщо у версії scapy її немає.
+    """
+    global _scapy_table
+    if _scapy_table is None:
+        table: Dict[str, str] = {}
+        try:
+            from scapy.libs.manuf import DATA
+        except ImportError:
+            DATA = ""
+        for line in DATA.splitlines():
+            cols = [c.strip() for c in line.split("\t")]
+            if len(cols) < 3 or not cols[2]:
+                continue
+            prefix, _sep, bits = cols[0].partition("/")
+            size = int(bits) // 4 if bits.isdigit() else 6
+            table[prefix.replace(":", "").lower()[:size]] = cols[2]
+        _scapy_table = table
+    return _scapy_table
+
+
 class OuiDatabase:
     """
     База виробників за OUI.
 
     Читає %APPDATA%/NetOpsDashboard/oui.csv (формат IEEE MA-L). Якщо файла
     немає або він старший за max_age_days - у фоні завантажує свіжий. Файл
-    можна покласти вручну (offline). Поки бази немає, працює fallback-таблиця.
+    можна покласти вручну (offline). Чого немає в ній (або поки її немає, тоді
+    працює fallback-таблиця) - шукається в офлайн-базі scapy.
     """
 
     URL = "https://standards-oui.ieee.org/oui/oui.csv"
@@ -149,7 +177,15 @@ class OuiDatabase:
 
     def lookup(self, mac: str) -> str:
         """Назва виробника або "" якщо невідомо."""
-        return self._table.get(mac.replace(":", "").lower()[:6], "")
+        digits = mac.replace(":", "").lower()
+        vendor = self._table.get(digits[:6], "")
+        if vendor and vendor != "IEEE Registration Authority":   # блок поділено між дрібними виробниками
+            return vendor
+        extra = _scapy_oui()
+        for size in (9, 7, 6):
+            if digits[:size] in extra:
+                return extra[digits[:size]]
+        return vendor
 
     def _load_file(self) -> None:
         table: Dict[str, str] = {}
@@ -464,8 +500,36 @@ _MDNS_SERVICES = [
 ]
 
 
+# Які TXT-поля mDNS-сервісу містять модель пристрою; порядок - пріоритет сервісів
+_MDNS_MODEL_KEYS = (
+    ("_device-info._tcp.local.", b"model"),
+    ("_googlecast._tcp.local.", b"md"),
+    ("_ipp._tcp.local.", b"ty"),
+    ("_printer._tcp.local.", b"ty"),
+    ("_airplay._tcp.local.", b"model"),
+    ("_hap._tcp.local.", b"md"),
+    ("_companion-link._tcp.local.", b"rpMd"),
+)
+
+
+def _clean_device_text(value: Any) -> str:
+    """Рядок від пристрою мережі (недовірені дані): без керівних символів і не довший за 60."""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "ignore")
+    text = "".join(ch if ch.isprintable() else " " for ch in str(value or ""))
+    return " ".join(text.split())[:60]
+
+
+def _mdns_model(service: str, props: Dict) -> tuple:
+    """(пріоритет, модель) з TXT-записів сервісу; ("" - модель не повідомлена)."""
+    for rank, (type_, key) in enumerate(_MDNS_MODEL_KEYS):
+        if type_ == service:
+            return rank, _clean_device_text(props.get(key))
+    return len(_MDNS_MODEL_KEYS), ""
+
+
 def _mdns_scan(local_ip: str, listen_s: float = 2.5, resolve_s: float = 2.0) -> Dict[str, Dict[str, Any]]:
-    """mDNS-пошук сервісів. Повертає {ip: {"name": str, "services": set[str]}}."""
+    """mDNS-пошук сервісів. Повертає {ip: {"name", "services", "model", "maker"}}."""
     try:
         from zeroconf import ServiceBrowser, Zeroconf
     except ImportError:
@@ -504,6 +568,8 @@ def _mdns_scan(local_ip: str, listen_s: float = 2.5, resolve_s: float = 2.0) -> 
             friendly = props.get(b"fn")
             label = friendly.decode("utf-8", "ignore") if friendly else name.split("._")[0]
             label = re.sub(r"\s*\[[0-9a-fA-F:]+\]$", "", label).strip()
+            rank, model = _mdns_model(type_, props)
+            maker = _clean_device_text(props.get(b"usb_MFG"))
             for addr in info.parsed_addresses():
                 if "." not in addr or ":" in addr:
                     continue  # лише IPv4
@@ -511,6 +577,10 @@ def _mdns_scan(local_ip: str, listen_s: float = 2.5, resolve_s: float = 2.0) -> 
                 entry["services"].add(type_)
                 if label and not entry["name"]:
                     entry["name"] = label
+                if model and rank < entry.get("model_rank", len(_MDNS_MODEL_KEYS)):
+                    entry["model"], entry["model_rank"] = model, rank
+                if maker:
+                    entry["maker"] = maker
         browser.cancel()
     except Exception as exc:
         logger.warning("mDNS помилка: %s", exc)
@@ -534,7 +604,7 @@ _SSDP_REQUEST = (
 
 
 def _fetch_ssdp_description(ip: str, location: str) -> Dict[str, str]:
-    """Прочитати friendlyName/deviceType з UPnP-опису (лише з хоста, що відповів)."""
+    """Прочитати назву, тип, виробника й модель з UPnP-опису (лише з хоста, що відповів)."""
     parsed = urlparse(location)
     if parsed.scheme != "http" or parsed.hostname != ip:
         return {}
@@ -545,15 +615,15 @@ def _fetch_ssdp_description(ip: str, location: str) -> Dict[str, str]:
         return {}
     out: Dict[str, str] = {}
     for key, tag in (("friendly", "friendlyName"), ("type", "deviceType"),
-                     ("manufacturer", "manufacturer")):
+                     ("manufacturer", "manufacturer"), ("model", "modelName")):
         m = re.search(rf"<{tag}>(.*?)</{tag}>", body, re.S | re.I)
         if m:
-            out[key] = m.group(1).strip()
+            out[key] = _clean_device_text(html.unescape(m.group(1)))
     return out
 
 
 def _ssdp_scan(local_ip: str, timeout: float = 2.0) -> Dict[str, Dict[str, str]]:
-    """SSDP M-SEARCH. Повертає {ip: {"server","location","friendly","type","manufacturer"}}."""
+    """SSDP M-SEARCH. Повертає {ip: {"server","location","friendly","type","manufacturer","model"}}."""
     found: Dict[str, Dict[str, str]] = {}
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
     try:
@@ -875,6 +945,14 @@ def _build_node(rec: Dict[str, Any], gateway_ip: Optional[str], names: Dict[str,
         m.get("name") or s.get("friendly") or names.get(ip) or netbios.get(ip)
         or (socket.gethostname() if is_self else "")
     )
+    # Модель пристрій повідомляє сам (за MAC її не визначити). UPnP власного ПК описує
+    # програму (напр. медіасервер), а не комп'ютер, тому для нього не береться.
+    model, model_source = m.get("model", ""), "mDNS"
+    if not model and not is_self:
+        model, model_source = s.get("model", ""), "UPnP"
+    maker = m.get("maker") or ("" if is_self else s.get("manufacturer", ""))
+    if maker and vendor in (VENDOR_UNKNOWN, VENDOR_PRIVATE):
+        vendor = maker
     services: Set[str] = set(m.get("services", ()))
     open_ports = ports.get(ip, set())
     is_gateway = bool(gateway_ip) and ip == gateway_ip
@@ -883,7 +961,7 @@ def _build_node(rec: Dict[str, Any], gateway_ip: Optional[str], names: Dict[str,
         vendor=vendor, hostname=hostname or "", ports=open_ports, services=services,
         ssdp_type=s.get("type", ""), is_gateway=is_gateway,
     )
-    return Node(
+    node = Node(
         id=mac or f"ip:{ip}",
         node_type=node_type,
         ip=ip,
@@ -903,6 +981,9 @@ def _build_node(rec: Dict[str, Any], gateway_ip: Optional[str], names: Dict[str,
             "iface": iface_name if is_self else None,
         },
     )
+    if model:
+        node.extra.update(model=model, model_source=model_source)
+    return node
 
 
 # ---------------------------------------------------------------------------

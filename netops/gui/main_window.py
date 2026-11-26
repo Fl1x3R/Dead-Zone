@@ -72,11 +72,13 @@ class _ProbeThread(QThread):
     """Фоновий потік для зондування роутера."""
     probe_finished = Signal(object)  # ProbeResult або None
 
-    def __init__(self, gateway_ip: str, parent=None) -> None:
+    def __init__(self, gateway_ip: str, saved_method: Optional[str] = None, parent=None) -> None:
         super().__init__(parent)
         self._gw = gateway_ip
+        self._saved = saved_method   # метод, що працював раніше: перевіряється першим
 
     def run(self) -> None:
+        # Лише читання налаштувань. Запис router_method робить головний потік у _on_probe_finished.
         result = None
         try:
             from netops.collectors.router.probe import RouterProbe
@@ -87,10 +89,8 @@ class _ProbeThread(QThread):
                 http_username=settings.get_secret("router_username", "admin"),
                 http_password=settings.get_secret("router_password", ""),
             )
-            result = probe.run()
+            result = probe.run(saved_method=self._saved)
             logger.info("Probe result:\n%s", result.summary)
-            settings.set("router_method", result.method)
-            settings.save()
         except Exception:
             logger.exception("Router probe failed")
         finally:
@@ -924,20 +924,22 @@ class MainWindow(QMainWindow):
 
         self._set_conn_status(N_("Probing…"))
 
-        self._probe_thread = _ProbeThread(gw, self)
+        # Ручний запуск - повний зонд (без збереженого методу): користувач хоче перевірити все заново
+        self._probe_thread = _ProbeThread(gw, None, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
         self._probe_thread.start()
 
     def _auto_probe_router(self) -> None:
-        """Автоматичне зондування роутера при запуску."""
+        """Автоматичне зондування роутера при запуску: спершу збережений метод (швидкий шлях)."""
         self._set_conn_status(N_("Probing…"))
-        self._probe_thread = _ProbeThread(self._gateway_ip, self)
+        saved = self._settings.get("router_method", None)
+        self._probe_thread = _ProbeThread(self._gateway_ip, saved, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
         self._probe_thread.start()
 
     @Slot(object)
     def _on_probe_finished(self, result) -> None:
-        """Обробка результату зондування роутера."""
+        """Обробка результату зондування роутера (у головному потоці)."""
         self._mark_startup_stage("probe")
         # результат видно на сторінці налаштувань
         self._tab_settings.set_probe_result("none" if result is None else result.method)
@@ -946,6 +948,10 @@ class MainWindow(QMainWindow):
             logger.warning("Router probe: no method found")
             return
 
+        # Запам'ятати метод, що працює (наступний запуск спробує його першим)
+        self._settings.set("router_method", result.method)
+        self._settings.save()
+
         method = result.method.upper()
         self._conn_msgid = None   # далі показується назва методу, а не перекладений статус
         self._update_conn_labels(f".{method}")
@@ -953,8 +959,9 @@ class MainWindow(QMainWindow):
         if hasattr(self, "_info_method"):
             self._info_method.setText(method)
 
-        # Створити та запустити колектор роутера
-        collector = result.make_collector()
+        # Створити та запустити колектор роутера (період - як у трафіку ПК)
+        collector = result.make_collector(
+            interval_s=float(self._settings.get("interval_traffic_s", 1.0)))
         if collector:
             self._start_router_collector(collector)
             logger.info(
@@ -1160,9 +1167,9 @@ class MainWindow(QMainWindow):
             nodes, gateway_ip=self._gateway_ip
         )
 
-        # Зберегти у БД
+        # Зберегти у БД об'єднані вузли графа: сирий скан не знає власної назви й давнішої моделі
         for node in nodes:
-            self._db.upsert_node(node)
+            self._db.upsert_node(self._graph.get_node(node.id) or node)
 
         # Report recovery transitions separately from first discovery.
         current_ids = {node.id for node in nodes}
@@ -1173,14 +1180,14 @@ class MainWindow(QMainWindow):
                     level=EventLevel.INFO,
                     event_type=EventType.NODE_ONLINE,
                     obj_id=node_id,
-                    description=encode_msg("ev_device_back", name=node.hostname or node.ip or node.id),
+                    description=encode_msg("ev_device_back", name=node.display_name()),
                 ))
 
         # Генерувати події для нових пристроїв
         for node_id in new_ids:
             node = self._graph.get_node(node_id)
             if node:
-                name = node.hostname or node.ip or node.id
+                name = node.display_name()
                 evt = Event(
                     level=EventLevel.INFO,
                     event_type=EventType.NODE_DISCOVERED,
@@ -1196,7 +1203,7 @@ class MainWindow(QMainWindow):
                 # Persist the state transition as well as the event so the
                 # database does not keep showing this node as online.
                 self._db.upsert_node(node)
-                name = node.hostname or node.ip or node.id
+                name = node.display_name()
                 evt = Event(
                     level=EventLevel.WARNING,
                     event_type=EventType.NODE_OFFLINE,

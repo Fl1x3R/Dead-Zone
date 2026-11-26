@@ -3,10 +3,11 @@
 import time
 from typing import Optional
 
-from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, Qt, QTimer, QVariantAnimation
+from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QRegion
 from PySide6.QtWidgets import QApplication, QDialog
 
+from netops.gui.animations import smoothstep, tween
 from netops.gui.theme import Colors, Fonts
 from netops.i18n import _
 
@@ -36,20 +37,10 @@ class LoadingScreen(QDialog):
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._advance)
         self._timer.start(16)
-        self._welcome_animation = QVariantAnimation(self)
-        self._welcome_animation.setDuration(950)
-        self._welcome_animation.setStartValue(0.0)
-        self._welcome_animation.setEndValue(1.0)
-        self._welcome_animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
-        self._welcome_animation.valueChanged.connect(self._set_transition_progress)
-        self._welcome_animation.finished.connect(self._hold_welcome)
-        self._reveal_animation = QVariantAnimation(self)
-        self._reveal_animation.setDuration(900)
-        self._reveal_animation.setStartValue(0.0)
-        self._reveal_animation.setEndValue(1.0)
-        self._reveal_animation.setEasingCurve(QEasingCurve.Type.InOutCubic)
-        self._reveal_animation.valueChanged.connect(self._set_transition_progress)
-        self._reveal_animation.finished.connect(self._finish_reveal)
+        self._welcome_animation = tween(self, 950, self._set_transition_progress,
+                                        QEasingCurve.Type.InOutCubic, on_finished=self._hold_welcome)
+        self._reveal_animation = tween(self, 900, self._set_transition_progress,
+                                       QEasingCurve.Type.InOutCubic, on_finished=self._finish_reveal)
         if parent is None:
             self.resize(1400, 850)
             screen = QApplication.primaryScreen()
@@ -198,17 +189,14 @@ class LoadingScreen(QDialog):
         duration = 1.0
         t = ((time.perf_counter() - self._start_time) % duration) / duration
 
-        def ease_in_out(val: float) -> float:
-            return val * val * (3.0 - 2.0 * val)
-
         if t < 0.5:
             # 0% -> 50%: ріст зліва, ширина 0 -> 100%
-            p = ease_in_out(t / 0.5)
+            p = smoothstep(t / 0.5)
             x1 = 0.0
             x2 = loader_w * p
         else:
             # 50% -> 100%: зменшення до правого краю, ширина 100% -> 0
-            p = ease_in_out((t - 0.5) / 0.5)
+            p = smoothstep((t - 0.5) / 0.5)
             x1 = loader_w * p
             x2 = loader_w
 

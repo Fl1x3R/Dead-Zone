@@ -60,7 +60,7 @@ def export_csv(directory: Path, graph: NetworkGraph, db: Database) -> List[Path]
         w.writerow(_columns("id", "type", "ip", "mac", "vendor", "name", "state", "last_seen"))
         for n in graph.get_all_nodes():
             w.writerow([n.id, node_type_label(n.node_type), n.ip or "", n.mac or "", vendor_label(n.vendor),
-                        node_name_label(n.hostname), node_state_label(n.state), _ts(n.last_seen)])
+                        node_name_label(n.known_name()), node_state_label(n.state), _ts(n.last_seen)])
     written.append(p)
 
     p = directory / "links.csv"
@@ -107,7 +107,7 @@ def export_html(path: Path, graph: NetworkGraph, db: Database, recommendations: 
         return "<tr>" + "".join(f"<th>{e(c)}</th>" for c in _columns(*names)) + "</tr>"
 
     recs_html = "".join(f"<li>{e(r)}</li>" for r in recommendations) or f"<li>{e(_('No problems found.'))}</li>"
-    node_rows = "".join(row([node_name_label(n.hostname), n.ip or "", n.mac or "", vendor_label(n.vendor),
+    node_rows = "".join(row([node_name_label(n.known_name()), n.ip or "", n.mac or "", vendor_label(n.vendor),
                              node_type_label(n.node_type), node_state_label(n.state), _ts(n.last_seen)])
                         for n in nodes)
     link_rows = "".join(row([lk.src_id, lk.dst_id, link_type_label(lk.link_type),

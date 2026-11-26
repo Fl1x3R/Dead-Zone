@@ -32,7 +32,7 @@ msgid "unknown"
 msgstr ""
 
 #: netops/analysis/recommendations.py:22
-#: netops/gui/dashboard.py:206
+#: netops/gui/dashboard.py:253
 msgid "Mbps"
 msgstr ""
 
@@ -125,12 +125,13 @@ msgstr ""
 
 #: netops/analysis/report.py:41
 #: netops/gui/events.py:105
-#: netops/gui/topology.py:577
+#: netops/gui/topology.py:158
 msgid "Type"
 msgstr ""
 
 #: netops/analysis/report.py:41
-#: netops/gui/topology.py:581
+#: netops/gui/topology.py:629
+#: netops/gui/topology.py:160
 msgid "Vendor"
 msgstr ""
 
@@ -151,7 +152,7 @@ msgid "Name"
 msgstr ""
 
 #: netops/analysis/report.py:42
-#: netops/gui/topology.py:578
+#: netops/gui/topology.py:626
 msgid "State"
 msgstr ""
 
@@ -191,7 +192,7 @@ msgid "Object"
 msgstr ""
 
 #: netops/analysis/report.py:45
-#: netops/gui/dashboard.py:137
+#: netops/gui/dashboard.py:138
 #: netops/gui/events.py:105
 msgid "Time"
 msgstr ""
@@ -225,15 +226,15 @@ msgstr ""
 msgid "Packet capture available"
 msgstr ""
 
-#: netops/collectors/lan_scan.py:653
+#: netops/collectors/lan_scan.py:723
 msgid "Network equipment (TTL>128)"
 msgstr ""
 
-#: netops/collectors/lan_scan.py:655
+#: netops/collectors/lan_scan.py:725
 msgid "Windows (TTL>64)"
 msgstr ""
 
-#: netops/collectors/lan_scan.py:656
+#: netops/collectors/lan_scan.py:726
 msgid "Linux / Android / Apple (TTL≤64)"
 msgstr ""
 
@@ -254,7 +255,7 @@ msgstr ""
 msgid "Speed test: empty response"
 msgstr ""
 
-#: netops/core/labels.py:107
+#: netops/core/labels.py:142
 msgid "Hop {n}: no response"
 msgstr ""
 
@@ -383,7 +384,7 @@ msgid "Down"
 msgstr ""
 
 #: netops/core/labels.py:43
-#: netops/gui/dashboard.py:1425
+#: netops/gui/dashboard.py:1494
 msgid "OK"
 msgstr ""
 
@@ -457,7 +458,7 @@ msgid "Node {name}: state unknown"
 msgstr ""
 
 #: netops/gui/dashboard.py:100
-#: netops/gui/dashboard.py:1133
+#: netops/gui/dashboard.py:1202
 msgid "Bottom half"
 msgstr ""
 
@@ -481,103 +482,98 @@ msgstr ""
 msgid "Bottom-left quarter"
 msgstr ""
 
-#: netops/gui/dashboard.py:1053
-msgid "RTT"
-msgstr ""
-
 #: netops/gui/dashboard.py:106
 msgid "Bottom-right quarter"
 msgstr ""
 
-#: netops/gui/dashboard.py:1131
+#: netops/gui/dashboard.py:1122
+msgid "RTT"
+msgstr ""
+
+#: netops/gui/dashboard.py:1200
 msgid "Full chart workspace"
 msgstr ""
 
-#: netops/gui/dashboard.py:1230
+#: netops/gui/dashboard.py:1299
 msgid "Choose a chart to fill the remaining area"
 msgstr ""
 
-#: netops/gui/dashboard.py:137
-#: netops/gui/dashboard.py:217
+#: netops/gui/dashboard.py:138
+#: netops/gui/dashboard.py:264
 msgid "s"
 msgstr ""
 
-#: netops/gui/dashboard.py:1375
+#: netops/gui/dashboard.py:1444
 msgid "Select Time Period"
 msgstr ""
 
-#: netops/gui/dashboard.py:1411
+#: netops/gui/dashboard.py:1480
 msgid "Start:"
 msgstr ""
 
-#: netops/gui/dashboard.py:1415
+#: netops/gui/dashboard.py:1484
 msgid "End:"
 msgstr ""
 
-#: netops/gui/dashboard.py:142
-msgid "Gateway"
-msgstr ""
-
-#: netops/gui/dashboard.py:1426
+#: netops/gui/dashboard.py:1495
 #: netops/gui/recommendations.py:537
-#: netops/gui/settings_tab.py:392
+#: netops/gui/settings_tab.py:386
 msgid "Cancel"
 msgstr ""
 
-#: netops/gui/dashboard.py:1684
+#: netops/gui/dashboard.py:1753
 msgid "avg {avg}"
 msgstr ""
 
-#: netops/gui/dashboard.py:1699
-#: netops/gui/dashboard.py:1640
-#: netops/gui/dashboard.py:1644
+#: netops/gui/dashboard.py:1768
+#: netops/gui/dashboard.py:1709
+#: netops/gui/dashboard.py:1713
 msgid "avg {avg} · max {max}"
 msgstr ""
 
-#: netops/gui/dashboard.py:204
+#: netops/gui/dashboard.py:207
+msgid "Gateway"
+msgstr ""
+
+#: netops/gui/dashboard.py:251
 msgid "Gbps"
 msgstr ""
 
-#: netops/gui/dashboard.py:208
+#: netops/gui/dashboard.py:255
 msgid "Kbps"
 msgstr ""
 
-#: netops/gui/dashboard.py:209
-#: netops/gui/dashboard.py:397
-#: netops/gui/dashboard.py:433
+#: netops/gui/dashboard.py:256
+#: netops/gui/dashboard.py:444
+#: netops/gui/dashboard.py:488
 msgid "bps"
 msgstr ""
 
-#: netops/gui/dashboard.py:218
-#: netops/gui/dashboard.py:566
-#: netops/gui/dashboard.py:592
+#: netops/gui/dashboard.py:265
+#: netops/gui/dashboard.py:620
+#: netops/gui/dashboard.py:651
 msgid "ms"
 msgstr ""
 
-#: netops/gui/dashboard.py:310
-#: netops/gui/dashboard.py:491
-#: netops/gui/dashboard.py:527
+#: netops/gui/dashboard.py:357
+#: netops/gui/dashboard.py:545
+#: netops/gui/dashboard.py:581
 msgid "Utilization"
 msgstr ""
 
-#: netops/gui/dashboard.py:397
-#: netops/gui/dashboard.py:433
+#: netops/gui/dashboard.py:444
+#: netops/gui/dashboard.py:488
 msgid "Speed"
 msgstr ""
 
-#: netops/gui/dashboard.py:434
-#: netops/gui/dashboard.py:414
+#: netops/gui/dashboard.py:460
+#: netops/gui/dashboard.py:483
 msgid "Download (Rx)"
 msgstr ""
 
-#: netops/gui/dashboard.py:435
-#: netops/gui/dashboard.py:418
+#: netops/gui/dashboard.py:464
+#: netops/gui/dashboard.py:484
 msgid "Upload (Tx)"
-msgstr ""
-
-#: netops/gui/dashboard.py:566
-#: netops/gui/dashboard.py:592
-msgid "Latency"
 msgstr ""
 
 #: netops/gui/dashboard.py:61
@@ -588,14 +584,13 @@ msgstr ""
 msgid "1 minute"
 msgstr ""
 
-#: netops/gui/dashboard.py:63
-msgid "15 minutes"
+#: netops/gui/dashboard.py:620
+#: netops/gui/dashboard.py:651
+msgid "Latency"
 msgstr ""
 
-#: netops/gui/dashboard.py:636
-#: netops/gui/dashboard.py:662
-#: netops/gui/dashboard.py:834
-msgid "Jitter"
+#: netops/gui/dashboard.py:63
+msgid "15 minutes"
 msgstr ""
 
 #: netops/gui/dashboard.py:64
@@ -614,9 +609,10 @@ msgstr ""
 msgid "All time"
 msgstr ""
 
-#: netops/gui/dashboard.py:707
-#: netops/gui/dashboard.py:735
-msgid "Loss"
+#: netops/gui/dashboard.py:695
+#: netops/gui/dashboard.py:726
+#: netops/gui/dashboard.py:903
+msgid "Jitter"
 msgstr ""
 
 #: netops/gui/dashboard.py:74
@@ -636,57 +632,22 @@ msgctxt "chart title"
 msgid "Jitter"
 msgstr ""
 
+#: netops/gui/dashboard.py:771
+#: netops/gui/dashboard.py:804
+msgid "Loss"
+msgstr ""
+
 #: netops/gui/dashboard.py:78
 msgctxt "chart title"
 msgid "Packet Loss"
-msgstr ""
-
-#: netops/gui/dashboard.py:831
-#: netops/gui/dashboard.py:1051
-msgid "Download"
-msgstr ""
-
-#: netops/gui/dashboard.py:832
-#: netops/gui/dashboard.py:1052
-msgid "Upload"
-msgstr ""
-
-#: netops/gui/dashboard.py:835
-#: netops/gui/dashboard.py:1055
-msgid "Packet Loss"
-msgstr ""
-
-#: netops/gui/dashboard.py:836
-#: netops/gui/dashboard.py:1056
-msgid "Devices"
 msgstr ""
 
 #: netops/gui/dashboard.py:85
 msgid "Auto arrange"
 msgstr ""
 
-#: netops/gui/dashboard.py:851
-#: netops/gui/dashboard.py:1058
-msgid "Traffic Source:"
-msgstr ""
-
-#: netops/gui/dashboard.py:856
-#: netops/gui/dashboard.py:1074
-msgid "Local PC"
-msgstr ""
-
-#: netops/gui/dashboard.py:857
-#: netops/gui/dashboard.py:1075
-msgid "Router WAN"
-msgstr ""
-
 #: netops/gui/dashboard.py:86
 msgid "Side by side, 2 columns"
-msgstr ""
-
-#: netops/gui/dashboard.py:868
-#: netops/gui/dashboard.py:1059
-msgid "Period:"
 msgstr ""
 
 #: netops/gui/dashboard.py:87
@@ -697,16 +658,6 @@ msgstr ""
 msgid "2 top + 1 bottom centered"
 msgstr ""
 
-#: netops/gui/dashboard.py:881
-#: netops/gui/dashboard.py:1060
-msgid "Chart Windows"
-msgstr ""
-
-#: netops/gui/dashboard.py:884
-#: netops/gui/dashboard.py:1061
-msgid "Open or close chart windows"
-msgstr ""
-
 #: netops/gui/dashboard.py:89
 msgid "2×2 — four windows"
 msgstr ""
@@ -715,18 +666,68 @@ msgstr ""
 msgid "Focus + side windows"
 msgstr ""
 
-#: netops/gui/dashboard.py:906
-#: netops/gui/dashboard.py:1062
-msgid "Layout"
+#: netops/gui/dashboard.py:900
+#: netops/gui/dashboard.py:1120
+msgid "Download"
 msgstr ""
 
-#: netops/gui/dashboard.py:909
-#: netops/gui/dashboard.py:1063
-msgid "Arrange open chart windows"
+#: netops/gui/dashboard.py:901
+#: netops/gui/dashboard.py:1121
+msgid "Upload"
+msgstr ""
+
+#: netops/gui/dashboard.py:904
+#: netops/gui/dashboard.py:1124
+msgid "Packet Loss"
+msgstr ""
+
+#: netops/gui/dashboard.py:905
+#: netops/gui/dashboard.py:1125
+msgid "Devices"
 msgstr ""
 
 #: netops/gui/dashboard.py:91
 msgid "Cascade"
+msgstr ""
+
+#: netops/gui/dashboard.py:920
+#: netops/gui/dashboard.py:1127
+msgid "Traffic Source:"
+msgstr ""
+
+#: netops/gui/dashboard.py:925
+#: netops/gui/dashboard.py:1143
+msgid "Local PC"
+msgstr ""
+
+#: netops/gui/dashboard.py:926
+#: netops/gui/dashboard.py:1144
+msgid "Router WAN"
+msgstr ""
+
+#: netops/gui/dashboard.py:937
+#: netops/gui/dashboard.py:1128
+msgid "Period:"
+msgstr ""
+
+#: netops/gui/dashboard.py:950
+#: netops/gui/dashboard.py:1129
+msgid "Chart Windows"
+msgstr ""
+
+#: netops/gui/dashboard.py:953
+#: netops/gui/dashboard.py:1130
+msgid "Open or close chart windows"
+msgstr ""
+
+#: netops/gui/dashboard.py:975
+#: netops/gui/dashboard.py:1131
+msgid "Layout"
+msgstr ""
+
+#: netops/gui/dashboard.py:978
+#: netops/gui/dashboard.py:1132
+msgid "Arrange open chart windows"
 msgstr ""
 
 #: netops/gui/dashboard.py:98
@@ -734,7 +735,7 @@ msgid "Full area"
 msgstr ""
 
 #: netops/gui/dashboard.py:99
-#: netops/gui/dashboard.py:1132
+#: netops/gui/dashboard.py:1201
 msgid "Top half"
 msgstr ""
 
@@ -752,64 +753,64 @@ msgstr ""
 msgid " Clear Log"
 msgstr ""
 
-#: netops/gui/instal.py:112
+#: netops/gui/instal.py:113
 msgid "Cancelled"
 msgstr ""
 
-#: netops/gui/instal.py:119
+#: netops/gui/instal.py:120
 msgid "File is corrupted: hash mismatch"
 msgstr ""
 
-#: netops/gui/instal.py:228
-#: netops/gui/loading_screen.py:20
+#: netops/gui/instal.py:229
+#: netops/gui/loading_screen.py:21
 msgid "Preparing the network dashboard"
 msgstr ""
 
-#: netops/gui/instal.py:242
+#: netops/gui/instal.py:243
 msgid "RETRY"
 msgstr ""
 
-#: netops/gui/instal.py:288
+#: netops/gui/instal.py:289
 msgid "Installation complete"
 msgstr ""
 
-#: netops/gui/instal.py:293
+#: netops/gui/instal.py:294
 msgid "Components installed, you can start the dashboard"
 msgstr ""
 
-#: netops/gui/instal.py:298
+#: netops/gui/instal.py:299
 msgid "CLOSE"
 msgstr ""
 
-#: netops/gui/instal.py:298
+#: netops/gui/instal.py:299
 msgid "LAUNCH"
 msgstr ""
 
-#: netops/gui/instal.py:431
+#: netops/gui/instal.py:406
 msgid "Connecting to the server…"
 msgstr ""
 
-#: netops/gui/instal.py:445
+#: netops/gui/instal.py:420
 msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
 msgstr ""
 
-#: netops/gui/instal.py:448
+#: netops/gui/instal.py:423
 msgid "Downloading components… {done:.1f} MB"
 msgstr ""
 
-#: netops/gui/instal.py:452
+#: netops/gui/instal.py:427
 msgid "Finishing installation…"
 msgstr ""
 
-#: netops/gui/instal.py:458
+#: netops/gui/instal.py:433
 msgid "Error: {message}"
 msgstr ""
 
-#: netops/gui/loading_screen.py:22
+#: netops/gui/loading_screen.py:23
 msgid "Preparing charts and network services…"
 msgstr ""
 
-#: netops/gui/main_window.py:1048
+#: netops/gui/main_window.py:1058
 msgid "Packet capture disabled"
 msgstr ""
 
@@ -837,62 +838,62 @@ msgstr ""
 msgid "Starting and arranging charts…"
 msgstr ""
 
-#: netops/gui/main_window.py:1213
+#: netops/gui/main_window.py:1223
 msgid "Found {n} devices on the LAN"
 msgstr ""
 
-#: netops/gui/main_window.py:1214
+#: netops/gui/main_window.py:1224
 msgid " (+{n} new)"
 msgstr ""
 
-#: netops/gui/main_window.py:1215
+#: netops/gui/main_window.py:1225
 msgid " ({n} offline)"
 msgstr ""
 
-#: netops/gui/main_window.py:1229
+#: netops/gui/main_window.py:1239
 msgid "Router (SNMP): {n} clients with ports"
 msgstr ""
 
-#: netops/gui/main_window.py:1251
+#: netops/gui/main_window.py:1261
 msgid "Traceroute: {paths} targets, {hops} nodes"
 msgstr ""
 
-#: netops/gui/main_window.py:1291
+#: netops/gui/main_window.py:1301
 msgid "Collectors running"
 msgstr ""
 
 #: netops/gui/main_window.py:278
-#: netops/gui/main_window.py:627
+#: netops/gui/main_window.py:630
 msgid " Dashboard"
 msgstr ""
 
 #: netops/gui/main_window.py:279
-#: netops/gui/main_window.py:628
+#: netops/gui/main_window.py:631
 msgid " Topology"
 msgstr ""
 
 #: netops/gui/main_window.py:280
-#: netops/gui/main_window.py:629
+#: netops/gui/main_window.py:632
 msgid " Events"
 msgstr ""
 
 #: netops/gui/main_window.py:281
-#: netops/gui/main_window.py:630
+#: netops/gui/main_window.py:633
 msgid " Recommendations"
 msgstr ""
 
 #: netops/gui/main_window.py:288
-#: netops/gui/main_window.py:631
+#: netops/gui/main_window.py:634
 msgid " Settings"
 msgstr ""
 
 #: netops/gui/main_window.py:298
-#: netops/gui/main_window.py:635
+#: netops/gui/main_window.py:638
 msgid " Initializing"
 msgstr ""
 
 #: netops/gui/main_window.py:335
-#: netops/gui/main_window.py:637
+#: netops/gui/main_window.py:640
 msgid " Probe Router"
 msgstr ""
 
@@ -917,38 +918,38 @@ msgid "Devices:"
 msgstr ""
 
 #: netops/gui/main_window.py:483
-#: netops/gui/main_window.py:622
+#: netops/gui/main_window.py:625
 msgid "Open navigation menu"
 msgstr ""
 
 #: netops/gui/main_window.py:507
-#: netops/gui/main_window.py:624
+#: netops/gui/main_window.py:627
 msgid "Settings"
 msgstr ""
 
-#: netops/gui/main_window.py:865
+#: netops/gui/main_window.py:868
 msgid "Scanning network…"
 msgstr ""
 
-#: netops/gui/main_window.py:896
-#: netops/gui/main_window.py:886
+#: netops/gui/main_window.py:899
+#: netops/gui/main_window.py:889
 msgid "Loading complete"
 msgstr ""
 
-#: netops/gui/main_window.py:919
+#: netops/gui/main_window.py:922
 msgid "Gateway not found"
 msgstr ""
 
-#: netops/gui/main_window.py:922
-#: netops/gui/main_window.py:930
+#: netops/gui/main_window.py:925
+#: netops/gui/main_window.py:934
 msgid "Probing…"
 msgstr ""
 
-#: netops/gui/main_window.py:942
+#: netops/gui/main_window.py:947
 msgid "Method not found"
 msgstr ""
 
-#: netops/gui/main_window.py:973
+#: netops/gui/main_window.py:983
 msgid "Router collector active"
 msgstr ""
 
@@ -1149,354 +1150,381 @@ msgstr ""
 msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
 msgstr ""
 
-#: netops/gui/settings_tab.py:122
+#: netops/gui/settings_tab.py:124
 msgid "SYSTEM SETTINGS"
 msgstr ""
 
-#: netops/gui/settings_tab.py:128
+#: netops/gui/settings_tab.py:130
 msgid "Interface language"
 msgstr ""
 
-#: netops/gui/settings_tab.py:146
+#: netops/gui/settings_tab.py:140
 msgid "Gateway / Router"
 msgstr ""
 
-#: netops/gui/settings_tab.py:152
+#: netops/gui/settings_tab.py:146
 msgid "Router IP:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:171
+#: netops/gui/settings_tab.py:165
 msgid "Probe now"
 msgstr ""
 
-#: netops/gui/settings_tab.py:183
+#: netops/gui/settings_tab.py:177
 msgid "Polling intervals (seconds)"
 msgstr ""
 
-#: netops/gui/settings_tab.py:187
+#: netops/gui/settings_tab.py:181
 msgid "Traffic:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:192
+#: netops/gui/settings_tab.py:186
 msgid "Ping:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:200
+#: netops/gui/settings_tab.py:194
 msgid "Alerts and links"
 msgstr ""
 
-#: netops/gui/settings_tab.py:206
+#: netops/gui/settings_tab.py:200
 msgid "Warning, %:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:210
+#: netops/gui/settings_tab.py:204
 msgid "Critical, %:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:214
+#: netops/gui/settings_tab.py:208
 msgid "After N samples:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:222
+#: netops/gui/settings_tab.py:216
 msgid "WAN capacity, Mbps (0 = measure):"
 msgstr ""
 
-#: netops/gui/settings_tab.py:229
+#: netops/gui/settings_tab.py:223
 msgid "Measure link capacity (test download once an hour)"
 msgstr ""
 
-#: netops/gui/settings_tab.py:234
+#: netops/gui/settings_tab.py:228
 msgid "Real packet capture on this PC for the animation (requires Npcap)"
 msgstr ""
 
-#: netops/gui/settings_tab.py:235
+#: netops/gui/settings_tab.py:229
 msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
 msgstr ""
 
-#: netops/gui/settings_tab.py:241
+#: netops/gui/settings_tab.py:235
 msgid "Packets shown on the topology:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:242
+#: netops/gui/settings_tab.py:236
 msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
 msgstr ""
 
-#: netops/gui/settings_tab.py:253
-#: netops/gui/topology.py:818
-#: netops/gui/topology.py:906
+#: netops/gui/settings_tab.py:247
+#: netops/gui/topology.py:871
+#: netops/gui/topology.py:959
 msgid "Auto"
 msgstr ""
 
-#: netops/gui/settings_tab.py:254
-#: netops/gui/topology.py:822
-#: netops/gui/topology.py:907
+#: netops/gui/settings_tab.py:248
+#: netops/gui/topology.py:875
+#: netops/gui/topology.py:960
 msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
 msgstr ""
 
-#: netops/gui/settings_tab.py:263
+#: netops/gui/settings_tab.py:257
 msgid "Router SNMP community:"
 msgstr ""
 
-#: netops/gui/settings_tab.py:281
+#: netops/gui/settings_tab.py:275
 msgid "×  Reset settings"
 msgstr ""
 
-#: netops/gui/settings_tab.py:282
+#: netops/gui/settings_tab.py:276
 msgid "Restore the default settings. The language menu appears again at the next start."
 msgstr ""
 
-#: netops/gui/settings_tab.py:289
+#: netops/gui/settings_tab.py:283
 msgid "Save"
 msgstr ""
 
-#: netops/gui/settings_tab.py:372
+#: netops/gui/settings_tab.py:366
 msgid "Thresholds"
 msgstr ""
 
-#: netops/gui/settings_tab.py:373
+#: netops/gui/settings_tab.py:367
 msgid "The critical threshold must be higher than the warning one."
 msgstr ""
 
-#: netops/gui/settings_tab.py:388
+#: netops/gui/settings_tab.py:382
 msgid "Reset settings"
 msgstr ""
 
-#: netops/gui/settings_tab.py:389
+#: netops/gui/settings_tab.py:383
 msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
 msgstr ""
 
-#: netops/gui/settings_tab.py:391
+#: netops/gui/settings_tab.py:385
 msgid "Reset"
 msgstr ""
 
-#: netops/gui/settings_tab.py:406
-#: netops/gui/settings_tab.py:80
+#: netops/gui/settings_tab.py:400
+#: netops/gui/settings_tab.py:82
 msgid "Settings were reset. The language menu will appear at the next start."
 msgstr ""
 
-#: netops/gui/settings_tab.py:412
-#: netops/gui/settings_tab.py:81
+#: netops/gui/settings_tab.py:406
+#: netops/gui/settings_tab.py:83
 msgid "Settings saved"
 msgstr ""
 
-#: netops/gui/settings_tab.py:85
+#: netops/gui/settings_tab.py:87
 msgid "⟳ Probing…"
 msgstr ""
 
-#: netops/gui/settings_tab.py:87
+#: netops/gui/settings_tab.py:89
 msgid "not detected"
 msgstr ""
 
-#: netops/gui/settings_tab.py:88
+#: netops/gui/settings_tab.py:90
 msgid "Method: {method}"
 msgstr ""
 
-#: netops/gui/setup_screen.py:361
-#: netops/gui/setup_screen.py:423
+#: netops/gui/setup_screen.py:133
+#: netops/gui/setup_screen.py:194
 msgid "Choose the interface language"
 msgstr ""
 
-#: netops/gui/setup_screen.py:364
-#: netops/gui/setup_screen.py:424
+#: netops/gui/setup_screen.py:136
+#: netops/gui/setup_screen.py:195
 msgid "You can change it later in the settings"
 msgstr ""
 
-#: netops/gui/setup_screen.py:373
-#: netops/gui/setup_screen.py:425
+#: netops/gui/setup_screen.py:145
+#: netops/gui/setup_screen.py:196
 msgid "Other languages…"
 msgstr ""
 
-#: netops/gui/setup_screen.py:427
+#: netops/gui/setup_screen.py:198
 msgid "{language} will be added in a future version"
 msgstr ""
 
-#: netops/gui/setup_screen.py:429
+#: netops/gui/setup_screen.py:200
 msgid "Packet traffic on the topology"
 msgstr ""
 
-#: netops/gui/setup_screen.py:430
+#: netops/gui/setup_screen.py:201
 msgid "Auto (recommended)"
 msgstr ""
 
-#: netops/gui/setup_screen.py:431
+#: netops/gui/setup_screen.py:202
 msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
 msgstr ""
 
-#: netops/gui/setup_screen.py:433
+#: netops/gui/setup_screen.py:204
 msgid "Continue"
 msgstr ""
 
-#: netops/gui/topology.py:1062
-#: netops/gui/topology.py:915
+#: netops/gui/setup_screen.py:258
+msgid "Welcome"
+msgstr ""
+
+#: netops/gui/topology.py:1001
+msgid "Scanning topology…"
+msgstr ""
+
+#: netops/gui/topology.py:1007
+msgid "Updating topology…"
+msgstr ""
+
+#: netops/gui/topology.py:1115
+#: netops/gui/topology.py:968
 msgid "Saved: {name}"
 msgstr ""
 
-#: netops/gui/topology.py:1153
+#: netops/gui/topology.py:1206
 msgid "Layout name:"
 msgstr ""
 
-#: netops/gui/topology.py:1153
+#: netops/gui/topology.py:1206
 msgctxt "dialog title"
 msgid "Save layout"
 msgstr ""
 
-#: netops/gui/topology.py:1288
+#: netops/gui/topology.py:1340
+msgid "Name (leave empty to use the detected one):"
+msgstr ""
+
+#: netops/gui/topology.py:1340
+msgctxt "dialog title"
+msgid "Device name"
+msgstr ""
+
+#: netops/gui/topology.py:1359
 msgid "Tiered"
 msgstr ""
 
-#: netops/gui/topology.py:1289
+#: netops/gui/topology.py:1360
 msgid "Force-directed (Kamada-Kawai)"
 msgstr ""
 
-#: netops/gui/topology.py:1290
+#: netops/gui/topology.py:1361
 msgid "Circular"
 msgstr ""
 
-#: netops/gui/topology.py:1291
+#: netops/gui/topology.py:1362
 msgid "Concentric (shells)"
 msgstr ""
 
-#: netops/gui/topology.py:1292
+#: netops/gui/topology.py:1363
 msgid "Spring"
 msgstr ""
 
-#: netops/gui/topology.py:1347
+#: netops/gui/topology.py:1418
 msgctxt "short unit"
 msgid "Gbit"
 msgstr ""
 
-#: netops/gui/topology.py:1349
+#: netops/gui/topology.py:1420
 msgctxt "short unit"
 msgid "Mbit"
 msgstr ""
 
-#: netops/gui/topology.py:1351
+#: netops/gui/topology.py:1422
 msgctxt "short unit"
 msgid "Kbit"
 msgstr ""
 
-#: netops/gui/topology.py:1352
+#: netops/gui/topology.py:1423
 msgctxt "short unit"
 msgid "b"
 msgstr ""
 
-#: netops/gui/topology.py:241
+#: netops/gui/topology.py:165
+msgid "The device uses a random MAC address, so its vendor cannot be determined"
+msgstr ""
+
+#: netops/gui/topology.py:273
 msgid "inferred"
 msgstr ""
 
-#: netops/gui/topology.py:244
+#: netops/gui/topology.py:276
 msgid "router"
 msgstr ""
 
-#: netops/gui/topology.py:244
+#: netops/gui/topology.py:276
 msgid "router: {port}"
 msgstr ""
 
-#: netops/gui/topology.py:538
-#: netops/gui/topology.py:561
+#: netops/gui/topology.py:572
+#: netops/gui/topology.py:604
 msgid "Node Details"
 msgstr ""
 
-#: netops/gui/topology.py:569
+#: netops/gui/topology.py:592
+#: netops/gui/topology.py:605
+msgid "Rename…"
+msgstr ""
+
+#: netops/gui/topology.py:614
 msgid "Click on any node\nto view details."
 msgstr ""
 
-#: netops/gui/topology.py:582
+#: netops/gui/topology.py:630
 msgid "Hostname"
 msgstr ""
 
-#: netops/gui/topology.py:587
+#: netops/gui/topology.py:635
+#: netops/gui/topology.py:162
+msgid "Model"
+msgstr ""
+
+#: netops/gui/topology.py:639
 msgid "Hop #"
 msgstr ""
 
-#: netops/gui/topology.py:587
+#: netops/gui/topology.py:639
 msgid "OS (guess)"
 msgstr ""
 
-#: netops/gui/topology.py:587
+#: netops/gui/topology.py:639
 msgid "Target"
 msgstr ""
 
-#: netops/gui/topology.py:598
+#: netops/gui/topology.py:650
 msgid "Last Active"
 msgstr ""
 
-#: netops/gui/topology.py:698
-#: netops/gui/topology.py:1275
+#: netops/gui/topology.py:750
+#: netops/gui/topology.py:1328
 msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
 msgstr ""
 
-#: netops/gui/topology.py:731
-#: netops/gui/topology.py:895
+#: netops/gui/topology.py:784
+#: netops/gui/topology.py:948
 msgid "Network Topology"
 msgstr ""
 
-#: netops/gui/topology.py:736
-#: netops/gui/topology.py:896
+#: netops/gui/topology.py:789
+#: netops/gui/topology.py:949
 msgid "Fit View"
 msgstr ""
 
-#: netops/gui/topology.py:742
-#: netops/gui/topology.py:897
+#: netops/gui/topology.py:795
+#: netops/gui/topology.py:950
 msgctxt "button"
 msgid "Layout"
 msgstr ""
 
-#: netops/gui/topology.py:748
-#: netops/gui/topology.py:898
+#: netops/gui/topology.py:801
+#: netops/gui/topology.py:951
 msgid "Refresh"
 msgstr ""
 
-#: netops/gui/topology.py:759
-#: netops/gui/topology.py:909
+#: netops/gui/topology.py:812
+#: netops/gui/topology.py:962
 msgid "Node layout"
 msgstr ""
 
-#: netops/gui/topology.py:763
-#: netops/gui/topology.py:899
+#: netops/gui/topology.py:816
+#: netops/gui/topology.py:952
 msgid "Save layout"
 msgstr ""
 
-#: netops/gui/topology.py:771
-#: netops/gui/topology.py:900
+#: netops/gui/topology.py:824
+#: netops/gui/topology.py:953
 msgid "Packets"
 msgstr ""
 
-#: netops/gui/topology.py:773
-#: netops/gui/topology.py:901
+#: netops/gui/topology.py:826
+#: netops/gui/topology.py:954
 msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
 msgstr ""
 
-#: netops/gui/topology.py:777
-#: netops/gui/topology.py:902
+#: netops/gui/topology.py:830
+#: netops/gui/topology.py:955
 msgid "Background dots"
 msgstr ""
 
-#: netops/gui/topology.py:778
-#: netops/gui/topology.py:903
+#: netops/gui/topology.py:831
+#: netops/gui/topology.py:956
 msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
 msgstr ""
 
-#: netops/gui/topology.py:802
-#: netops/gui/topology.py:904
-#: netops/gui/topology.py:1029
+#: netops/gui/topology.py:855
+#: netops/gui/topology.py:957
+#: netops/gui/topology.py:1082
 msgid "packets/s: {n}"
 msgstr ""
 
-#: netops/gui/topology.py:807
-#: netops/gui/topology.py:905
+#: netops/gui/topology.py:860
+#: netops/gui/topology.py:958
 msgid "Show"
 msgstr ""
 
-#: netops/gui/topology.py:812
-#: netops/gui/topology.py:908
+#: netops/gui/topology.py:865
+#: netops/gui/topology.py:961
 msgid "Share of packets shown on the diagram (100% - all packets)"
-msgstr ""
-
-#: netops/gui/topology.py:948
-msgid "Scanning topology…"
-msgstr ""
-
-#: netops/gui/topology.py:954
-msgid "Updating topology…"
 msgstr ""
