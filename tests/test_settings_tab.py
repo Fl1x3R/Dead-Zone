@@ -120,6 +120,24 @@ def test_gear_button_opens_settings_page_and_returns(qapp):
         assert win._btn_settings_topbar.isVisibleTo(win)          # кнопка ⚙ нікуди не зникла
         win._btn_settings_topbar.click()                          # повторне натискання - назад
         assert win._tabs.currentIndex() == 1
-        assert win._tabs.count() == 5 and not win._tabs.tabBar().isVisible()
+        assert win._tabs.count() == 6 and not win._tabs.tabBar().isVisible()
+    finally:
+        win.close()
+
+
+def test_active_title_matches_every_page(qapp):
+    """Заголовок у верхній смузі відповідає сторінці, зокрема після додавання вкладки «Пристрої»."""
+    from netops.gui.main_window import MainWindow
+
+    win = MainWindow()
+    try:
+        expected = {
+            win._tab_dashboard: "DASHBOARD", win._tab_topology: "TOPOLOGY", win._tab_devices: "DEVICES",
+            win._tab_events: "EVENTS", win._tab_recommendations: "RECOMMENDATIONS",
+            win._tab_settings: "SETTINGS",
+        }
+        for widget, title in expected.items():
+            win._tabs.setCurrentWidget(widget)
+            assert win._lbl_active_title.text() == title
     finally:
         win.close()

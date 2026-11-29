@@ -169,8 +169,9 @@ class TestGuiTabs:
         assert current_language() == "en"
         assert win._tabs.tabText(0).strip() == "Dashboard"
         assert win._tabs.tabText(1).strip() == "Topology"
-        assert win._tabs.tabText(2).strip() == "Events"
-        assert win._tabs.tabText(3).strip() == "Recommendations"
+        assert win._tabs.tabText(2).strip() == "Devices"
+        assert win._tabs.tabText(3).strip() == "Events"
+        assert win._tabs.tabText(4).strip() == "Recommendations"
         assert win._btn_probe.text().strip() == "Probe Router"
 
         # Тест перемикання назад на українську
@@ -178,8 +179,9 @@ class TestGuiTabs:
         assert current_language() == "uk"
         assert win._tabs.tabText(0).strip() == "Дашборд"
         assert win._tabs.tabText(1).strip() == "Топологія"
-        assert win._tabs.tabText(2).strip() == "Події"
-        assert win._tabs.tabText(3).strip() == "Рекомендації"
+        assert win._tabs.tabText(2).strip() == "Пристрої"
+        assert win._tabs.tabText(3).strip() == "Події"
+        assert win._tabs.tabText(4).strip() == "Рекомендації"
         assert win._btn_probe.text().strip() == "Зондувати роутер"
 
         win.close()

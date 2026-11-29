@@ -1,10 +1,11 @@
 import hashlib
 import os
-import subprocess
+import re
 import sys
 import tempfile
 import urllib.request
 
+from netops.core.elevate import LaunchError, run_as_admin
 from netops.i18n import _
 from netops.gui.animations import BlurFadeEffect, tween
 
@@ -13,14 +14,16 @@ from PySide6.QtCore import (QEasingCurve, QPointF, QRectF, Qt, QThread, QTimer,
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QGraphicsBlurEffect,
                                QGraphicsPixmapItem, QGraphicsScene,
-                               QGraphicsView, QLabel, QPushButton,
+                               QGraphicsView, QHBoxLayout, QLabel, QPushButton,
                                QVBoxLayout, QWidget)
 
 # ===================== НАЛАШТУВАННЯ =====================
-DOWNLOAD_URL = "https://www.python.org/ftp/python/3.12.7/python-3.12.7-amd64.exe"  # тестовий файл
-SHA256 = None            # хеш для перевірки файлу (рядок) або None
-DEST = os.path.join(tempfile.gettempdir(), "DeadZoneInstaller", "addon.exe")
-LAUNCH_AFTER_INSTALL = False   # True: кнопка на фінальному екрані запустить завантажений .exe
+# Dead Zone Optimizer (версія Pro) - окрема програма. Заповнюється, коли її EXE опубліковано:
+# пряме HTTPS-посилання на файл і його SHA256 (PowerShell: Get-FileHash "файл.exe").
+# Поки щось із двох порожнє, нічого не завантажується й не запускається.
+DOWNLOAD_URL = "https://github.com/Clenly/just-for-fun/releases/download/v2.0.0/gg.exe"
+SHA256 = "d368e0ec460db1223e9064f307ca179d45d4ef92ecacd65ec0b2c0241009ee92"
+EXE_NAME = "DeadZoneOptimizer.exe"
 LOGO_PATH = ""                 # шлях до PNG-логотипу; порожньо = червоний текст DEAD ZONE
 
 ACCENT = "#a31515"
@@ -89,6 +92,22 @@ def clamp01(x):
     return max(0.0, min(1.0, x))
 
 
+def is_published() -> bool:
+    """Чи задано, що саме завантажувати: HTTPS-посилання та коректний SHA256."""
+    return DOWNLOAD_URL.startswith("https://") and bool(re.fullmatch(r"[0-9a-fA-F]{64}", SHA256 or ""))
+
+
+def install_path() -> str:
+    """
+    Шлях для нового завантаження: використовуємо основну теку без створення додаткових папок.
+    EXE з правами адміністратора підхоплює DLL зі своєї теки, тому в ній не повинно бути нічого стороннього.
+    """
+    base = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "Microsoft", "Windows", "Explorer")
+    os.makedirs(base, exist_ok=True)
+    return os.path.join(base, EXE_NAME)
+
+
+
 # ===================== ЗАВАНТАЖЕННЯ =====================
 class DownloadThread(QThread):
     progress = Signal(float, float)   # скачано байт, всього байт (0 якщо невідомо)
@@ -100,6 +119,13 @@ class DownloadThread(QThread):
         self.url, self.dest, self.sha256 = url, dest, sha256
 
     def run(self):
+        if not self.sha256:
+            # Без контрольної суми файл не можна перевірити - не завантажуємо нічого
+            self.failed.emit(_("Download refused: no checksum to verify the file"))
+            return
+        if not self.url.startswith("https://"):
+            self.failed.emit(_("Download refused: the address is not HTTPS"))
+            return
         tmp = self.dest + ".part"
         try:
             os.makedirs(os.path.dirname(self.dest), exist_ok=True)
@@ -226,7 +252,7 @@ class LoadingCard(CardBase):
         lay.addWidget(make_logo())
         lay.addSpacing(20)
 
-        title = make_label(_("Preparing the network dashboard"), 15, TEXT, True)
+        title = make_label("Dead Zone Optimizer", 15, TEXT, True)
         title.setFixedHeight(20)
         lay.addWidget(title)
         lay.addSpacing(36)
@@ -242,7 +268,14 @@ class LoadingCard(CardBase):
 
         self.retry = make_button(_("RETRY"), 150, 30)
         self.retry.hide()
-        lay.addWidget(self.retry, 0, Qt.AlignHCenter)
+        self.close_button = make_button(_("CLOSE"), 150, 30)   # вікно без рамки: інакше лише Esc
+        self.close_button.hide()
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        buttons.addWidget(self.retry)
+        buttons.addWidget(self.close_button)
+        buttons.addStretch()
+        lay.addLayout(buttons)
         lay.addStretch()
 
     def set_status(self, text, error=False):
@@ -291,12 +324,12 @@ class DoneCard(CardBase):
         lay.addWidget(title)
         lay.addSpacing(6)
 
-        sub = make_label(_("Components installed, you can start the dashboard"), 11, MUTED)
+        sub = make_label(_("Dead Zone Optimizer has been started"), 11, MUTED)
         sub.setFixedHeight(16)
         lay.addWidget(sub)
         lay.addSpacing(18)
 
-        self.button = make_button(_("LAUNCH") if LAUNCH_AFTER_INSTALL else _("CLOSE"))
+        self.button = make_button(_("CLOSE"))
         lay.addWidget(self.button, 0, Qt.AlignHCenter)
         lay.addStretch()
 
@@ -387,10 +420,12 @@ class Installer(QWidget):
         self.card = LoadingCard(self)
         self.card.setGeometry(ox, oy, CARD_W, CARD_H)
         self.card.retry.clicked.connect(self.start)
+        self.card.close_button.clicked.connect(self.close)
+        self._downloaded = ""      # перевірений файл: повтор після відмови UAC не качає його знову
 
         self.done_card = DoneCard(self)
         self.done_card.setGeometry(ox, oy, CARD_W, CARD_H)
-        self.done_card.button.clicked.connect(self.finish)
+        self.done_card.button.clicked.connect(self.close)
         self.done_card.hide()
 
         self.overlay = MorphOverlay(self, WIN_W, WIN_H)
@@ -403,10 +438,19 @@ class Installer(QWidget):
     # --- завантаження ---
     def start(self):
         self.card.retry.hide()
+        self.card.close_button.hide()
+        if not is_published():
+            self.card.bar.set_indeterminate(False)
+            self.card.set_status(_("The Optimizer is not published yet"), error=True)
+            self.card.close_button.show()
+            return
+        if self._downloaded and os.path.exists(self._downloaded):
+            self._launch()
+            return
         self.card.set_status(_("Connecting to the server…"))
         self.card.bar.set_indeterminate(True)
 
-        self.dl = DownloadThread(DOWNLOAD_URL, DEST, SHA256)
+        self.dl = DownloadThread(DOWNLOAD_URL, install_path(), SHA256)
         self.dl.progress.connect(self._on_progress)
         self.dl.finished_ok.connect(self._on_ok)
         self.dl.failed.connect(self._on_fail)
@@ -422,16 +466,28 @@ class Installer(QWidget):
         else:
             self.card.set_status(_("Downloading components… {done:.1f} MB").format(done=done / mb))
 
-    def _on_ok(self, _path):
+    def _on_ok(self, path):
+        self._downloaded = path
         self.card.bar.set_progress(1.0)
-        self.card.set_status(_("Finishing installation…"))
-        QTimer.singleShot(700, self.morph)
+        self.card.set_status(_("Starting the Optimizer: confirm administrator rights…"))
+        QTimer.singleShot(700, self._launch)      # напис встигає з'явитися до запиту UAC
+
+    def _launch(self):
+        if not self.isVisible():                  # вікно закрили: нічого не запускаємо
+            return
+        try:
+            run_as_admin(self._downloaded, SHA256)
+        except LaunchError as exc:
+            self._on_fail(str(exc))
+            return
+        self.morph()
 
     def _on_fail(self, msg):
         self.card.bar.set_indeterminate(False)
         self.card.bar.set_progress(0.0)
         self.card.set_status(_("Error: {message}").format(message=msg), error=True)
         self.card.retry.show()
+        self.card.close_button.show()
 
     # --- морф-перехід до екрана завершення ---
     def morph(self):
@@ -448,11 +504,6 @@ class Installer(QWidget):
     def _show_done(self):
         self.done_card.show()
         self.overlay.hide()
-
-    def finish(self):
-        if LAUNCH_AFTER_INSTALL and os.path.exists(DEST):
-            subprocess.Popen([DEST], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        self.close()
 
     # --- вікно без рамки: перетягування, Esc, коректне закриття ---
     def mousePressEvent(self, e):

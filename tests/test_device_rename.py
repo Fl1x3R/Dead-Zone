@@ -1,12 +1,13 @@
-"""Власні назви пристроїв: збереження за MAC і перейменування з панелі топології."""
+"""Власні назви пристроїв: збереження за MAC і редагування з панелі топології."""
 import sys
 
 import pytest
-from PySide6.QtWidgets import QApplication, QInputDialog
+from PySide6.QtWidgets import QApplication, QDialog
 
 from netops.analysis.graph import NetworkGraph
 from netops.core.database import Database
 from netops.core.models import Node, NodeState, NodeType
+from netops.gui.device_edit_dialog import DeviceEditDialog
 
 MAC = "AA:00:00:00:00:01"
 
@@ -48,10 +49,18 @@ def test_empty_name_returns_detected_one_and_virtual_nodes_cannot_be_renamed(db)
     graph.build_topology_from_lan([_scan(hostname="android-123")])
     graph.set_custom_name(MAC, "Телефон")
     assert graph.set_custom_name(MAC, "   ").display_name() == "android-123"
-    assert "custom_name" not in db.get_node(MAC).extra
+    assert graph.get_override(MAC) is None          # порожнє перевизначення не зберігається
+    assert db.get_device_override(MAC) is None
     graph.set_gateway("192.168.0.1")                        # з'являється вузол «Інтернет»
     assert graph.set_custom_name("internet", "x") is None
     assert graph.set_custom_name("missing", "x") is None
+
+
+def _fake_dialog(name="", node_type=None, notes="", trusted=False, accepted=True):
+    """Підмінити DeviceEditDialog: без модального вікна, одразу повертає задані значення форми."""
+    values = {"name": name, "node_type": node_type, "notes": notes, "trusted": trusted}
+    code = QDialog.DialogCode.Accepted if accepted else QDialog.DialogCode.Rejected
+    return (lambda self: code), (lambda self: values)
 
 
 def test_rename_button_updates_diagram_and_panel(qapp, db, monkeypatch):
@@ -65,10 +74,44 @@ def test_rename_button_updates_diagram_and_panel(qapp, db, monkeypatch):
     assert panel._btn_rename.isHidden()
     panel.show_node(graph.get_node(MAC))
     assert not panel._btn_rename.isHidden()
-    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("Планшет", True))
+
+    exec_fn, values_fn = _fake_dialog(name="Планшет")
+    monkeypatch.setattr(DeviceEditDialog, "exec", exec_fn)
+    monkeypatch.setattr(DeviceEditDialog, "values", values_fn)
     panel._btn_rename.click()
     assert tab._scene._node_items[MAC]._label.toPlainText() == "Планшет"
     assert panel._detail_text.toPlainText().startswith("Планшет")
-    monkeypatch.setattr(QInputDialog, "getText", lambda *a, **k: ("інше", False))
+
+    exec_fn, values_fn = _fake_dialog(name="інше", accepted=False)
+    monkeypatch.setattr(DeviceEditDialog, "exec", exec_fn)
+    monkeypatch.setattr(DeviceEditDialog, "values", values_fn)
     panel._btn_rename.click()                               # «Скасувати» нічого не міняє
     assert graph.get_node(MAC).display_name() == "Планшет"
+
+
+def test_edit_dialog_sets_type_notes_and_trust_together(qapp, db, monkeypatch):
+    from netops.gui.topology import TopologyTab
+
+    graph = NetworkGraph(db)
+    graph.build_topology_from_lan([_scan()])
+    tab = TopologyTab(graph)
+    tab._refresh_from_graph()
+    tab._detail_panel.show_node(graph.get_node(MAC))
+
+    exec_fn, values_fn = _fake_dialog(name="Планшет", node_type=NodeType.TV, notes="у вітальні", trusted=True)
+    monkeypatch.setattr(DeviceEditDialog, "exec", exec_fn)
+    monkeypatch.setattr(DeviceEditDialog, "values", values_fn)
+    tab._detail_panel._btn_rename.click()
+
+    node = graph.get_node(MAC)
+    assert node.display_name() == "Планшет" and node.node_type == NodeType.TV
+    assert graph.is_trusted(MAC) is True
+    override = graph.get_override(MAC)
+    assert override.notes == "у вітальні"
+
+    # Скасування типу вручну (node_type=None) повертає тип, визначений сканером
+    exec_fn, values_fn = _fake_dialog(name="Планшет", node_type=None, notes="у вітальні", trusted=True)
+    monkeypatch.setattr(DeviceEditDialog, "exec", exec_fn)
+    monkeypatch.setattr(DeviceEditDialog, "values", values_fn)
+    tab._detail_panel._btn_rename.click()
+    assert graph.get_node(MAC).node_type == NodeType.PHONE

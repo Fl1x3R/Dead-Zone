@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.4.1
+# Архітектура Dead Zone 0.4.3
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.4.1. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.4.3. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 
@@ -102,10 +102,14 @@ flowchart LR
 - `EventEngine.check_link()` викликається для каналу «шлюз → цей ПК» (за найзайнятішим адаптером) і для WAN (за лічильниками роутера): пороги 70/90 %, debounce `debounce_n`.
 - Опис події зберігається як `msg:{код, параметри}` і перекладається під час показу; старі українські записи також розпізнаються.
 - Попередження й критичні події показуються в рядку стану та системним сповіщенням Windows.
+- Кожна подія проходить через `MainWindow._on_event()` → `_notify_tray()`. INFO-події про новий/повернений пристрій спливають лише з `notify_only_unknown_devices` і лише для пристроїв, не позначених «своїми»; запис у журнал не залежить від цього.
+- Для нового пристрою з приватною MAC `NetworkGraph.possible_match()` шукає офлайн-вузол з тим самим ім'ям і типом; збіг потрапляє в опис події (`ev_device_new_hint`), без злиття вузлів.
 
 ## Граф і аналіз
 
-`NetworkGraph` тримає `networkx.DiGraph` і словники `Node`/`Link`. Вузли: MAC для LAN, `hop:<ip>`, `internet`. Зв'язки шлюз → пристрій без підтвердження роутером позначаються як припущені. Власна назва пристрою (`set_custom_name`, `extra["custom_name"]`) зберігається в БД за MAC і має пріоритет у `Node.display_name()`.
+`NetworkGraph` тримає `networkx.DiGraph` і словники `Node`/`Link`. Вузли: MAC для LAN, `hop:<ip>`, `internet`. Зв'язки шлюз → пристрій без підтвердження роутером позначаються як припущені.
+
+Перевизначення користувача (`DeviceOverride`: назва, тип, нотатки, довіра) зберігаються в таблиці `device_overrides` за MAC. Граф тримає два набори вузлів: «сирі» (`_raw_nodes`, дані сканера) і показані (`_nodes`, з накладеним `_apply_override`). У таблицю `nodes` пишеться лише сирий вузол (`get_node_for_storage()`), тому скасування перевизначення повертає виявлені тип і назву і після перезапуску. Пріоритет: користувач → mDNS/UPnP → `classify_node` → OUI. API: `set_overrides`, `set_custom_name`, `set_custom_type`, `set_notes`, `set_trusted`, `mark_all_known_as_trusted`, `is_trusted`, `possible_match`.
 
 `RecommendationEngine` визначає: перевантажені канали з оцінкою паралельного каналу, вузьке місце до інтернету (max-flow/min-cut), точки відмови (articulation points), найзавантаженіші транзитні вузли; режим «Що, якби» перераховує ємність і навантаження. Функції `bridges()` та `alternative_paths()` у графі є, але в рекомендаціях ще не використовуються.
 
@@ -117,6 +121,7 @@ flowchart LR
 
 - `DashboardTab` — KPI, джерело ПК/WAN, період (зокрема довільний), п'ять графіків у вікнах.
 - `TopologyTab` — сцена, деталі вузла, розміщення (зберігаються в `data/layouts.json`), анімація.
+- `DevicesTab` — таблиця пристроїв LAN (`QAbstractTableModel` + `QSortFilterProxyModel`), пошук, фільтри, редагування (`DeviceEditDialog`), масове «Позначити всі як свої» з підтвердженням; оновлюється лише поки видима.
 - `EventsTab` — журнал за 30 днів.
 - `RecommendationsTab` — аналіз, «Що, якби», експорт звіту, довідкові поради.
 - `SettingsTab` — сторінка налаштувань (кнопка ⚙), зберігає лише змінені значення, має скидання.
@@ -126,7 +131,11 @@ flowchart LR
 
 ## Сховище
 
-Таблиці `nodes`, `links`, `metrics`, `events`; індекс метрик за `(id, ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб.
+Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`; індекс метрик за `(id, ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб.
+
+Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 3`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3).
+
+Офлайн-дані: `netops/assets/data/apple_models.json` — торгові назви моделей Apple (`core/model_names.py`), вшиваються в EXE.
 
 ## Конфігурація, пакування й версія
 

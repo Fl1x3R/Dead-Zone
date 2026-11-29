@@ -41,7 +41,7 @@ from PySide6.QtWidgets import (
 from netops.core.database import Database
 from netops.core.netutil import detect_physical_gateway
 from netops.core.event_engine import EventEngine
-from netops.core.models import VENDOR_UNKNOWN, Event, EventLevel
+from netops.core.models import VENDOR_UNKNOWN, Event, EventLevel, EventType
 from netops.config.settings import Settings
 from netops.analysis.graph import NetworkGraph
 from netops.collectors.interfaces import InterfaceCollector
@@ -56,6 +56,7 @@ from netops.collectors.router.clients import RouterClientsCollector
 
 from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
+from netops.gui.devices_tab import DevicesTab
 from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
 from netops.gui.settings_tab import SettingsTab
@@ -270,13 +271,16 @@ class MainWindow(QMainWindow):
 
         self._tab_dashboard       = DashboardTab(self._db, self._graph)
         self._tab_topology        = TopologyTab(self._graph)
+        self._tab_devices         = DevicesTab(self._graph)
         self._tab_events          = EventsTab(self._db)
         self._tab_recommendations = RecommendationsTab(
             self._graph, db=self._db, warn_pct=self._warn_pct, crit_pct=self._crit_pct,
         )
+        self._tab_devices.node_activated.connect(self._on_device_activated)
 
         self._tabs.addTab(self._tab_dashboard,       _(" Dashboard"))
         self._tabs.addTab(self._tab_topology,        _(" Topology"))
+        self._tabs.addTab(self._tab_devices,         _(" Devices"))
         self._tabs.addTab(self._tab_events,          _(" Events"))
         self._tabs.addTab(self._tab_recommendations, _(" Recommendations"))
 
@@ -303,7 +307,7 @@ class MainWindow(QMainWindow):
         # ── Анімоване виїзне меню (SideMenu) ──
         self._side_menu = SideMenu(
             central,
-            ["Dashboard", "Topology", "Events", "Recommendations"],
+            ["Dashboard", "Topology", "Devices", "Events", "Recommendations"],
             top=0,
             bg="#252627",
             accent="#8A0F0F",
@@ -386,8 +390,9 @@ class MainWindow(QMainWindow):
         tab_names = [
             ("DASHBOARD", 0),
             ("TOPOLOGY", 1),
-            ("EVENTS", 2),
-            ("RECOMMENDATIONS", 3),
+            ("DEVICES", 2),
+            ("EVENTS", 3),
+            ("RECOMMENDATIONS", 4),
         ]
         for name, idx in tab_names:
             btn = QPushButton(name)
@@ -529,6 +534,11 @@ class MainWindow(QMainWindow):
         """Обробка вибору вкладки у сайдбарі."""
         self._tabs.setCurrentIndex(idx)
 
+    def _on_device_activated(self, node_id: str) -> None:
+        """Подвійний клік по рядку в «Пристроях» -> показати вузол на топології."""
+        self._tabs.setCurrentWidget(self._tab_topology)
+        self._tab_topology.focus_node(node_id)
+
     def eventFilter(self, watched, event) -> bool:
         """Закриття меню при кліку за його межами (в режимі auto)."""
         if event.type() == QEvent.Type.MouseButtonPress:
@@ -554,9 +564,18 @@ class MainWindow(QMainWindow):
 
     def _on_tab_changed(self, idx: int) -> None:
         """Оновити активний стан кнопок сайдбару та заголовок."""
-        titles = ["DASHBOARD", "TOPOLOGY", "EVENTS", "RECOMMENDATIONS", "SETTINGS"]
-        if 0 <= idx < len(titles):
-            self._lbl_active_title.setText(titles[idx])
+        # Заголовок за віджетом, а не за індексом: нова вкладка не зсуває підписи інших
+        titles = {
+            self._tab_dashboard:       "DASHBOARD",
+            self._tab_topology:        "TOPOLOGY",
+            self._tab_devices:         "DEVICES",
+            self._tab_events:          "EVENTS",
+            self._tab_recommendations: "RECOMMENDATIONS",
+            self._tab_settings:        "SETTINGS",
+        }
+        title = titles.get(self._tabs.widget(idx))
+        if title:
+            self._lbl_active_title.setText(title)
         self._update_sidebar_nav_style(idx)
         if hasattr(self, "_side_menu"):
             self._side_menu.set_active_index(idx)
@@ -629,9 +648,10 @@ class MainWindow(QMainWindow):
         if hasattr(self, "_tabs"):
             self._tabs.setTabText(0, _(" Dashboard"))
             self._tabs.setTabText(1, _(" Topology"))
-            self._tabs.setTabText(2, _(" Events"))
-            self._tabs.setTabText(3, _(" Recommendations"))
-            self._tabs.setTabText(4, _(" Settings"))
+            self._tabs.setTabText(2, _(" Devices"))
+            self._tabs.setTabText(3, _(" Events"))
+            self._tabs.setTabText(4, _(" Recommendations"))
+            self._tabs.setTabText(5, _(" Settings"))
 
         # Оновити статусний рядок
         if hasattr(self, "_lbl_status"):
@@ -640,7 +660,8 @@ class MainWindow(QMainWindow):
             self._btn_probe.setText(_(" Probe Router"))
 
         # Оновити дочірні вкладки
-        for name in ("_tab_dashboard", "_tab_topology", "_tab_events", "_tab_recommendations", "_tab_settings"):
+        for name in ("_tab_dashboard", "_tab_topology", "_tab_devices", "_tab_events",
+                    "_tab_recommendations", "_tab_settings"):
             tab = getattr(self, name, None)
             if tab is not None:
                 tab.retranslate_ui()
@@ -1136,10 +1157,24 @@ class MainWindow(QMainWindow):
 
     def _notify_tray(self, event: Event) -> None:
         tray = getattr(self, "_tray", None)
-        if tray is None or event.level not in (EventLevel.WARNING, EventLevel.CRITICAL):
+        if tray is None:
             return
-        icon = (QSystemTrayIcon.MessageIcon.Critical if event.level == EventLevel.CRITICAL
-                else QSystemTrayIcon.MessageIcon.Warning)
+        # Нові/повернені пристрої - за замовчуванням INFO і без спливаючого вікна (як і раніше).
+        # Налаштування «лише про незнайомі» вмикає його додатково, але тільки для недовірених пристроїв:
+        # подія однаково пишеться в журнал, спливає лише сповіщення.
+        extra_notify = (
+            event.event_type in (EventType.NODE_DISCOVERED, EventType.NODE_ONLINE)
+            and bool(self._settings.get("notify_only_unknown_devices", False))
+            and not self._graph.is_trusted(event.obj_id)
+        )
+        if event.level not in (EventLevel.WARNING, EventLevel.CRITICAL) and not extra_notify:
+            return
+        if event.level == EventLevel.CRITICAL:
+            icon = QSystemTrayIcon.MessageIcon.Critical
+        elif event.level == EventLevel.WARNING:
+            icon = QSystemTrayIcon.MessageIcon.Warning
+        else:
+            icon = QSystemTrayIcon.MessageIcon.Information
         tray.showMessage("Dead Zone", render_msg(event.description), icon, 6000)
 
     def _on_event(self, event: Event) -> None:
@@ -1148,7 +1183,8 @@ class MainWindow(QMainWindow):
         self._tab_events.add_event(event)
         if event.level in (EventLevel.WARNING, EventLevel.CRITICAL):
             self._lbl_status.setText(render_msg(event.description))
-            self._notify_tray(event)
+        # Рішення, чи спливати, - у _notify_tray (у т.ч. INFO-події про незнайомі пристрої)
+        self._notify_tray(event)
 
     @Slot(object)
     def _on_devices_found(self, nodes: list) -> None:
@@ -1167,9 +1203,10 @@ class MainWindow(QMainWindow):
             nodes, gateway_ip=self._gateway_ip
         )
 
-        # Зберегти у БД об'єднані вузли графа: сирий скан не знає власної назви й давнішої моделі
+        # Зберегти у БД об'єднані вузли графа (давніша модель тощо), але без перевизначень користувача:
+        # ті живуть лише в device_overrides
         for node in nodes:
-            self._db.upsert_node(self._graph.get_node(node.id) or node)
+            self._db.upsert_node(self._graph.get_node_for_storage(node.id) or node)
 
         # Report recovery transitions separately from first discovery.
         current_ids = {node.id for node in nodes}
@@ -1188,11 +1225,18 @@ class MainWindow(QMainWindow):
             node = self._graph.get_node(node_id)
             if node:
                 name = node.display_name()
+                match_id = self._graph.possible_match(node_id)
+                match_node = self._graph.get_node(match_id) if match_id else None
+                if match_node is not None:
+                    description = encode_msg("ev_device_new_hint", name=name, vendor=node.vendor or VENDOR_UNKNOWN,
+                                             match=match_node.display_name())
+                else:
+                    description = encode_msg("ev_device_new", name=name, vendor=node.vendor or VENDOR_UNKNOWN)
                 evt = Event(
                     level=EventLevel.INFO,
                     event_type=EventType.NODE_DISCOVERED,
                     obj_id=node_id,
-                    description=encode_msg("ev_device_new", name=name, vendor=node.vendor or VENDOR_UNKNOWN),
+                    description=description,
                 )
                 self._on_event(evt)
 
@@ -1202,7 +1246,7 @@ class MainWindow(QMainWindow):
             if node:
                 # Persist the state transition as well as the event so the
                 # database does not keep showing this node as online.
-                self._db.upsert_node(node)
+                self._db.upsert_node(self._graph.get_node_for_storage(node_id) or node)
                 name = node.display_name()
                 evt = Event(
                     level=EventLevel.WARNING,
@@ -1232,7 +1276,7 @@ class MainWindow(QMainWindow):
         clients = data.get("clients", [])
         self._graph.apply_router_clients(clients, source=data.get("source", "snmp"))
         for c in clients:
-            node = self._graph.get_node(str(c.get("mac", "")).upper())
+            node = self._graph.get_node_for_storage(str(c.get("mac", "")).upper())
             if node is not None:
                 self._db.upsert_node(node)
         self._tab_topology.on_devices_found(self._graph.get_all_nodes())

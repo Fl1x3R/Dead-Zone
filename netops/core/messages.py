@@ -24,6 +24,7 @@ _PREFIX = "msg:"
 CODES = {
     "ev_device_back": N_("Device is back online: {name}"),
     "ev_device_new": N_("New device detected: {name} ({vendor})"),
+    "ev_device_new_hint": N_("New device detected: {name} ({vendor}) - possibly the same as {match}"),
     "ev_device_lost": N_("Device not responding: {name}"),
     "ev_speed": N_("Measured link capacity: {mbps} Mbps"),
     "ev_link_ok": N_("Link {id}: load back to normal ({util}%)"),

@@ -23,9 +23,10 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 import networkx as nx
 
 from netops.core.database import Database
+from netops.core.labels import is_private_vendor
 from netops.core.models import (
     INTERNET_NAME, ISP_ROUTER_CGNAT, ISP_ROUTER_DOUBLE_NAT, VENDOR_PRIVATE, VENDOR_UNKNOWN,
-    Link, LinkState, LinkType, Node, NodeState, NodeType,
+    DeviceOverride, Link, LinkState, LinkType, Node, NodeState, NodeType,
 )
 
 logger = logging.getLogger(__name__)
@@ -34,8 +35,8 @@ _INTERNET_NODE_ID = "internet"
 OFFLINE_AFTER_MISSES = 3                       # скільки невдалих сканів поспіль до Offline
 _CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
 _MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
-
-
+# Поля extra, які накладає _apply_override: у таблицю nodes і в «сирі» вузли вони не потрапляють
+_OVERRIDE_EXTRA_KEYS = frozenset({"custom_name", "notes", "trusted"})
 
 
 def _clone(node: Node, **changes: Any) -> Node:
@@ -112,6 +113,9 @@ class NetworkGraph:
         self._g: nx.DiGraph = nx.DiGraph()
         self._links: Dict[str, Link] = {}
         self._nodes: Dict[str, Node] = {}
+        self._raw_nodes: Dict[str, Node] = {}    # вузли без накладеного device_override (щоб override можна
+                                                  # було скасувати й повернутись до виявленого сканером)
+        self._overrides: Dict[str, DeviceOverride] = db.get_all_device_overrides() if db is not None else {}
         self._gateway_id: Optional[str] = None   # id вузла шлюзу (MAC або "ip:<ip>")
         self._gateway_ip: Optional[str] = None
         self._ip_index: Dict[str, str] = {}      # ip -> id LAN-вузла
@@ -137,7 +141,8 @@ class NetworkGraph:
                 continue
             if row.node_type in (NodeType.HOP, NodeType.INTERNET) or row.id in self._nodes:
                 continue
-            node = _clone(row, state=NodeState.OFFLINE, extra={**(row.extra or {}), "restored": True},
+            extra = {k: v for k, v in (row.extra or {}).items() if k not in _OVERRIDE_EXTRA_KEYS}
+            node = _clone(row, state=NodeState.OFFLINE, extra={**extra, "restored": True},
                           mac=None if row.id.startswith("ip:") else row.id)
             self.update_node(node)
             if node.ip:
@@ -179,6 +184,24 @@ class NetworkGraph:
         self._gateway_id = gw_id
         self._ensure_internet()
 
+    def _apply_override(self, node: Node) -> Node:
+        """
+        Накласти перевизначення користувача (найвищий пріоритет у ланцюжку
+        користувач -> пристрій сам (mDNS/UPnP) -> евристика classify_node -> OUI).
+        Без MAC (хопи, шлюз-заглушка, «Інтернет») перевизначень не буває.
+        """
+        ov = self._overrides.get(node.mac or "") if node.mac else None
+        if ov is None:
+            return node
+        extra = dict(node.extra or {})
+        if ov.custom_name:
+            extra["custom_name"] = ov.custom_name
+        else:
+            extra.pop("custom_name", None)
+        extra["notes"] = ov.notes
+        extra["trusted"] = ov.trusted
+        return _clone(node, node_type=ov.custom_type or node.node_type, extra=extra)
+
     def update_node(self, node: Node) -> bool:
         """
         Додати або оновити вузол.
@@ -186,6 +209,8 @@ class NetworkGraph:
         Returns:
             True якщо вузол новий (щойно виявлений).
         """
+        self._raw_nodes[node.id] = node   # без override: щоб скасування override повертало виявлений тип
+        node = self._apply_override(node)
         is_new = node.id not in self._nodes
         self._nodes[node.id] = node
         ex = node.extra or {}
@@ -207,29 +232,104 @@ class NetworkGraph:
         return is_new
 
     def can_rename(self, node_id: str) -> bool:
-        """Власну назву можна дати лише пристрою LAN (не хопу, не «Інтернету», не віртуальному)."""
+        """Власні назву/тип/нотатки/довіру можна задати лише пристрою LAN (не хопу, «Інтернету», віртуальному)."""
         node = self._nodes.get(node_id)
-        return node is not None and self._is_lan_node(node)
+        return node is not None and self._is_lan_node(node) and bool(node.mac)
+
+    def get_override(self, node_id: str) -> Optional[DeviceOverride]:
+        """Збережене перевизначення пристрою або None, якщо його немає."""
+        node = self._nodes.get(node_id)
+        return self._overrides.get(node.mac) if node and node.mac else None
+
+    def is_trusted(self, node_id: str) -> bool:
+        """True, якщо пристрій позначено як «свій»."""
+        node = self._nodes.get(node_id)
+        ov = self._overrides.get(node.mac) if node and node.mac else None
+        return bool(ov and ov.trusted)
+
+    def _set_override(self, mac: str, **changes: Any) -> None:
+        """Змінити вказані поля перевизначення, зберегти (або прибрати порожній запис) і оновити вузол."""
+        current = self._overrides.get(mac) or DeviceOverride(mac=mac)
+        for key, value in changes.items():
+            setattr(current, key, value)
+        current.updated_at = time.time()
+        if current.is_empty():
+            self._overrides.pop(mac, None)
+            if self._db is not None:
+                self._db.delete_device_override(mac)
+        else:
+            self._overrides[mac] = current
+            if self._db is not None:
+                self._db.upsert_device_override(current)
+        raw = self._raw_nodes.get(mac)   # з сирого вузла: скасований override не лишає чужий тип/назву
+        if raw is not None:
+            self.update_node(raw)
 
     def set_custom_name(self, node_id: str, name: str) -> Optional[Node]:
-        """
-        Задати назву пристрою (порожня - повернути виявлену) і зберегти в БД.
-        Ключ вузла - MAC, тому назва переживає зміну IP і перезапуск програми.
-        """
+        """Задати назву пристрою (порожня - повернути виявлену). Ключ - MAC, переживає зміну IP і рестарт."""
         if not self.can_rename(node_id):
             return None
-        node = self._nodes[node_id]
-        extra = dict(node.extra or {})
         name = " ".join(name.split())[:40]
-        if name:
-            extra["custom_name"] = name
-        else:
-            extra.pop("custom_name", None)
-        updated = _clone(node, extra=extra)
-        self.update_node(updated)
-        if self._db is not None:
-            self._db.upsert_node(updated)
-        return updated
+        self._set_override(self._nodes[node_id].mac, custom_name=(name or None))
+        return self.get_node(node_id)
+
+    def set_custom_type(self, node_id: str, node_type: Optional[NodeType]) -> Optional[Node]:
+        """Задати тип пристрою вручну (None - повернути тип, визначений сканером)."""
+        if not self.can_rename(node_id):
+            return None
+        self._set_override(self._nodes[node_id].mac, custom_type=node_type)
+        return self.get_node(node_id)
+
+    def set_notes(self, node_id: str, notes: str) -> Optional[Node]:
+        """Задати довільні нотатки користувача для пристрою."""
+        if not self.can_rename(node_id):
+            return None
+        self._set_override(self._nodes[node_id].mac, notes=notes.strip()[:500])
+        return self.get_node(node_id)
+
+    def set_trusted(self, node_id: str, trusted: bool) -> Optional[Node]:
+        """Позначити пристрій як «свій» (trusted) або зняти позначку."""
+        if not self.can_rename(node_id):
+            return None
+        self._set_override(self._nodes[node_id].mac, trusted=bool(trusted))
+        return self.get_node(node_id)
+
+    def set_overrides(self, node_id: str, *, name: str, node_type: Optional[NodeType],
+                      notes: str, trusted: bool) -> Optional[Node]:
+        """Зберегти всі поля перевизначення разом (діалог редагування: один запис замість чотирьох)."""
+        if not self.can_rename(node_id):
+            return None
+        name = " ".join(name.split())[:40]
+        self._set_override(
+            self._nodes[node_id].mac,
+            custom_name=(name or None), custom_type=node_type, notes=notes.strip()[:500], trusted=bool(trusted),
+        )
+        return self.get_node(node_id)
+
+    def mark_all_known_as_trusted(self) -> List[str]:
+        """Масова дія «Позначити всі поточні як свої»: усі ще не довірені LAN-пристрої. Повертає їх id."""
+        marked: List[str] = []
+        for node in list(self._nodes.values()):
+            if self._is_lan_node(node) and node.mac and not self.is_trusted(node.id):
+                self._set_override(node.mac, trusted=True)
+                marked.append(node.id)
+        return marked
+
+    def possible_match(self, node_id: str) -> Optional[str]:
+        """
+        М'яка підказка (без автоматичного злиття вузлів): офлайн LAN-пристрій з тим самим виявленим
+        ім'ям і типом, що й новий вузол з випадковою MAC-адресою. Типовий випадок - телефон, що
+        змінив приватну адресу Wi-Fi і тому з'явився як «новий» пристрій.
+        """
+        node = self._nodes.get(node_id)
+        if node is None or not node.hostname or not is_private_vendor(node.vendor):
+            return None
+        for other_id, other in self._nodes.items():
+            if other_id == node_id or not self._is_lan_node(other) or other.state != NodeState.OFFLINE:
+                continue
+            if other.hostname == node.hostname and other.node_type == node.node_type:
+                return other_id
+        return None
 
     def update_link(self, link: Link) -> None:
         """Додати або оновити канал (ребро)."""
@@ -253,6 +353,8 @@ class NetworkGraph:
         """Позначити вузол як офлайн."""
         if node_id in self._nodes:
             self._nodes[node_id] = _clone(self._nodes[node_id], state=NodeState.OFFLINE)
+            if node_id in self._raw_nodes:
+                self._raw_nodes[node_id] = _clone(self._raw_nodes[node_id], state=NodeState.OFFLINE)
             if node_id in self._g:
                 self._g.nodes[node_id]["state"] = NodeState.OFFLINE.value
 
@@ -260,6 +362,7 @@ class NetworkGraph:
         if node_id in self._g:
             self._g.remove_node(node_id)
         self._nodes.pop(node_id, None)
+        self._raw_nodes.pop(node_id, None)
         self._misses.pop(node_id, None)
         self._hop_ids.discard(node_id)
         self._ip_index = {ip: nid for ip, nid in self._ip_index.items() if nid != node_id}
@@ -292,8 +395,8 @@ class NetworkGraph:
         # «Приватна адреса» не витісняє виробника, якого пристрій колись повідомив сам
         keep_vendor = new.vendor in vague or (new.vendor == VENDOR_PRIVATE and old.vendor not in vague)
         extra = dict(new.extra or {})
-        # швидкий скан ще не має mDNS/UPnP, а назву користувача сканер не знає взагалі
-        for key in ("model", "model_source", "custom_name"):
+        # швидкий скан ще не має mDNS/UPnP (власна назва/тип/нотатки - окремо, в device_overrides)
+        for key in ("model", "model_source"):
             if key not in extra and key in (old.extra or {}):
                 extra[key] = old.extra[key]
         return _clone(
@@ -342,7 +445,7 @@ class NetworkGraph:
             if (dev.extra or {}).get("is_gateway") and dev.ip:
                 flagged_gw = dev.ip
             self._release_ip(dev)
-            old = self._nodes.get(dev.id)
+            old = self._raw_nodes.get(dev.id)
             merged = self._merge_lan_node(old, dev)
 
             # Шлюз не є «новим пристроєм» (інакше на першому скані з'являється зайва подія)
@@ -403,8 +506,8 @@ class NetworkGraph:
             confirmed[mac] = c
             port_name = c.get("port_name", "") or ""
             medium = c.get("medium", "unknown") or "unknown"
-            if mac in self._nodes:
-                old = self._nodes[mac]
+            if mac in self._raw_nodes:
+                old = self._raw_nodes[mac]
                 ex = dict(old.extra or {})
                 ex.update({"router_port": port_name, "router_medium": medium})
                 self.update_node(_clone(old, ip=old.ip or (c.get("ip") or None), extra=ex))
@@ -461,8 +564,8 @@ class NetworkGraph:
 
         lan_id = self._ip_index.get(hop.ip) if hop.ip else None
         if lan_id is not None and lan_id in self._nodes:
-            # Хоп збігається з LAN-вузлом (зазвичай шлюз): не перезаписуємо MAC/vendor.
-            old = self._nodes[lan_id]
+            # Хоп збігається з LAN-вузлом (зазвичай шлюз): не перезаписуємо MAC/vendor/override.
+            old = self._raw_nodes.get(lan_id, self._nodes[lan_id])
             merged = dict(old.extra or {})
             merged.update({k: ex.get(k) for k in ("hop", "rtt_ms", "loss_pct", "target") if k in ex})
             self.update_node(_clone(old, extra=merged))
@@ -570,6 +673,18 @@ class NetworkGraph:
 
     def get_node(self, node_id: str) -> Optional[Node]:
         return self._nodes.get(node_id)
+
+    def get_node_for_storage(self, node_id: str) -> Optional[Node]:
+        """
+        Вузол для запису в таблицю nodes: об'єднані дані сканера БЕЗ перевизначень користувача.
+        Назва/тип/нотатки/довіра живуть лише в device_overrides - інакше скасований власний тип
+        «прилипав» би з БД після перезапуску.
+        """
+        node = self._raw_nodes.get(node_id) or self._nodes.get(node_id)
+        if node is None:
+            return None
+        extra = {k: v for k, v in (node.extra or {}).items() if k not in _OVERRIDE_EXTRA_KEYS}
+        return _clone(node, extra=extra)
 
     def get_all_nodes(self) -> List[Node]:
         """Всі вузли графа у вигляді Node-об'єктів."""

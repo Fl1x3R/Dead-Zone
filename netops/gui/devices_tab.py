@@ -1,0 +1,370 @@
+"""
+gui/devices_tab.py
+===================
+Вкладка «Пристрої» (версія 0.4.3): таблиця всіх пристроїв LAN з пошуком, фільтрами,
+масовим позначенням «своїх» і редагуванням (назва/тип/нотатки/довіра).
+
+Оновлюється таймером, поки вкладка відкрита (як і TopologyTab) - без власного опитування мережі,
+дані беруться з уже наявного NetworkGraph.
+"""
+from __future__ import annotations
+
+import time
+from typing import Dict, List, Optional
+
+from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt, QTimer, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu,
+    QPushButton, QTableView, QVBoxLayout, QWidget,
+)
+
+from netops.analysis.graph import NetworkGraph
+from netops.core.labels import is_private_vendor, node_state_label, node_type_label, vendor_label
+from netops.core.models import Node, NodeType
+from netops.gui.theme import Colors
+from netops.i18n import N_, _
+
+_COLUMNS = ("name", "type", "vendor", "model", "ip", "mac", "state", "trusted", "last_seen")
+_HEADERS: Dict[str, str] = {
+    "name": N_("Name"), "type": N_("Type"), "vendor": N_("Vendor"), "model": N_("Model"),
+    "ip": "IP", "mac": "MAC", "state": N_("State"), "trusted": N_("Own"), "last_seen": N_("Last Active"),
+}
+_REFRESH_MS = 3000
+
+
+def _lan_nodes(graph: NetworkGraph) -> List[Node]:
+    """Пристрої LAN з графа: без транзитних хопів, «Інтернету» й віртуальних (what-if) вузлів."""
+    return [n for n in graph.get_all_nodes()
+            if n.node_type not in (NodeType.HOP, NodeType.INTERNET) and not n.is_virtual]
+
+
+class _DevicesModel(QAbstractTableModel):
+    """Таблиця над списком Node; довіра ("свій"/"чужий") передається окремо з графа."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._nodes: List[Node] = []
+        self.trusted: Dict[str, bool] = {}
+
+    def set_rows(self, nodes: List[Node], trusted: Dict[str, bool]) -> None:
+        self.beginResetModel()
+        self._nodes = nodes
+        self.trusted = trusted
+        self.endResetModel()
+
+    def node_at(self, row: int) -> Optional[Node]:
+        return self._nodes[row] if 0 <= row < len(self._nodes) else None
+
+    def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
+        return 0 if parent.isValid() else len(self._nodes)
+
+    def columnCount(self, parent: QModelIndex = QModelIndex()) -> int:
+        return 0 if parent.isValid() else len(_COLUMNS)
+
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+        if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
+            return _(_HEADERS[_COLUMNS[section]])
+        return None
+
+    def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole):
+        if not index.isValid():
+            return None
+        node = self._nodes[index.row()]
+        column = _COLUMNS[index.column()]
+        if role == Qt.ItemDataRole.DisplayRole:
+            return self._text(node, column)
+        if role == Qt.ItemDataRole.ForegroundRole and column == "state":
+            online = node.state.value == "online"
+            return QColor(Colors.TOPOLOGY_ONLINE if online else Colors.TEXT_MUTED)
+        if role == Qt.ItemDataRole.TextAlignmentRole and column in ("trusted", "state"):
+            return Qt.AlignmentFlag.AlignCenter
+        return None
+
+    def _text(self, node: Node, column: str) -> str:
+        dash = "—"
+        if column == "name":
+            return node.display_name()
+        if column == "type":
+            return node_type_label(node.node_type)
+        if column == "vendor":
+            return vendor_label(node.vendor) or dash
+        if column == "model":
+            return (node.extra or {}).get("model", "") or dash
+        if column == "ip":
+            return node.ip or dash
+        if column == "mac":
+            return node.mac or dash
+        if column == "state":
+            return node_state_label(node.state)
+        if column == "trusted":
+            return _("Yes") if self.trusted.get(node.id) else _("No")
+        if column == "last_seen":
+            return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(node.last_seen)) if node.last_seen else dash
+        return ""
+
+
+class _DevicesFilter(QSortFilterProxyModel):
+    """Пошук текстом і фільтри за типом / станом / довірою / приватним MAC понад _DevicesModel."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._text = ""
+        self._node_type: Optional[NodeType] = None
+        self._state: Optional[str] = None
+        self._trust: Optional[bool] = None
+        self._private_only = False
+        self.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+
+    def _set(self, attr: str, value) -> None:
+        """Змінити критерій фільтра (begin/endFilterChange замість застарілого invalidateRowsFilter)."""
+        self.beginFilterChange()
+        setattr(self, attr, value)
+        self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+
+    def set_text(self, text: str) -> None:
+        self._set("_text", text.strip().lower())
+
+    def set_node_type(self, node_type: Optional[NodeType]) -> None:
+        self._set("_node_type", node_type)
+
+    def set_state(self, state: Optional[str]) -> None:
+        self._set("_state", state)
+
+    def set_trust(self, trust: Optional[bool]) -> None:
+        self._set("_trust", trust)
+
+    def set_private_only(self, on: bool) -> None:
+        self._set("_private_only", bool(on))
+
+    def filterAcceptsRow(self, source_row: int, source_parent: QModelIndex) -> bool:
+        model: _DevicesModel = self.sourceModel()
+        node = model.node_at(source_row)
+        if node is None:
+            return False
+        if self._node_type is not None and node.node_type != self._node_type:
+            return False
+        if self._state is not None and node.state.value != self._state:
+            return False
+        if self._trust is not None and bool(model.trusted.get(node.id)) != self._trust:
+            return False
+        if self._private_only and not is_private_vendor(node.vendor):
+            return False
+        if self._text:
+            haystack = " ".join(filter(None, [
+                node.display_name(), node.ip, node.mac, node.vendor, (node.extra or {}).get("model", ""),
+            ])).lower()
+            if self._text not in haystack:
+                return False
+        return True
+
+
+class DevicesTab(QWidget):
+    """Таблиця всіх пристроїв мережі: пошук, фільтри, редагування, масове «позначити своїми»."""
+
+    node_activated = Signal(str)   # подвійний клік по рядку -> показати вузол на топології (node_id)
+
+    def __init__(self, graph: NetworkGraph, parent=None) -> None:
+        super().__init__(parent)
+        self._graph = graph
+        self._model = _DevicesModel()
+        self._proxy = _DevicesFilter()
+        self._proxy.setSourceModel(self._model)
+        self._setup_ui()
+        # Лічильник «Пристроїв: N» - одразу після будь-якої зміни видимих рядків (пошук, фільтри, оновлення)
+        for signal in (self._proxy.rowsInserted, self._proxy.rowsRemoved,
+                       self._proxy.modelReset, self._proxy.layoutChanged):
+            signal.connect(self._update_count)
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self.refresh)
+        self.refresh()
+
+    # ------------------------------------------------------------------
+    # Активність вкладки: оновлення лише поки вона відкрита (як топологія)
+    # ------------------------------------------------------------------
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.refresh()
+        self._timer.start(_REFRESH_MS)
+
+    def hideEvent(self, event) -> None:
+        super().hideEvent(event)
+        self._timer.stop()
+
+    # ------------------------------------------------------------------
+    # Інтерфейс
+    # ------------------------------------------------------------------
+
+    def _setup_ui(self) -> None:
+        root = QVBoxLayout(self)
+        root.setContentsMargins(12, 12, 12, 12)
+        root.setSpacing(8)
+
+        toolbar = QHBoxLayout()
+        toolbar.setSpacing(8)
+
+        self._txt_search = QLineEdit()
+        self._txt_search.textChanged.connect(self._proxy.set_text)
+        toolbar.addWidget(self._txt_search, stretch=1)
+
+        self._cmb_type = QComboBox()
+        self._cmb_type.currentIndexChanged.connect(
+            lambda _i: self._proxy.set_node_type(self._cmb_type.currentData()))
+        toolbar.addWidget(self._cmb_type)
+
+        self._cmb_state = QComboBox()
+        self._cmb_state.currentIndexChanged.connect(
+            lambda _i: self._proxy.set_state(self._cmb_state.currentData()))
+        toolbar.addWidget(self._cmb_state)
+
+        self._cmb_trust = QComboBox()
+        self._cmb_trust.currentIndexChanged.connect(
+            lambda _i: self._proxy.set_trust(self._cmb_trust.currentData()))
+        toolbar.addWidget(self._cmb_trust)
+
+        self._chk_private = QCheckBox()
+        self._chk_private.toggled.connect(self._proxy.set_private_only)
+        toolbar.addWidget(self._chk_private)
+
+        self._btn_trust_all = QPushButton()
+        self._btn_trust_all.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_trust_all.clicked.connect(self._on_trust_all)
+        toolbar.addWidget(self._btn_trust_all)
+        root.addLayout(toolbar)
+
+        self._table = QTableView()
+        self._table.setModel(self._proxy)
+        self._table.setSortingEnabled(True)
+        self._table.setAlternatingRowColors(True)
+        self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self._table.verticalHeader().setVisible(False)
+        header = self._table.horizontalHeader()
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        self._table.doubleClicked.connect(self._on_row_activated)
+        self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._table.customContextMenuRequested.connect(self._on_context_menu)
+        root.addWidget(self._table, stretch=1)
+
+        self._lbl_count = QLabel()
+        self._lbl_count.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
+        root.addWidget(self._lbl_count)
+
+        self.retranslate_ui()
+
+    def retranslate_ui(self) -> None:
+        self._txt_search.setPlaceholderText(_("Search: name, IP, MAC, vendor…"))
+        self._fill_combo(self._cmb_type, [(None, _("All types"))] +
+                         [(t, node_type_label(t)) for t in NodeType if t not in (NodeType.HOP, NodeType.INTERNET)])
+        self._fill_combo(self._cmb_state, [(None, _("Any state")), ("online", _("Online")), ("offline", _("Offline"))])
+        self._fill_combo(self._cmb_trust, [(None, _("Own and unknown")), (True, _("Own only")), (False, _("Unknown only"))])
+        self._chk_private.setText(_("Private MAC only"))
+        self._btn_trust_all.setText(_("Mark all as own"))
+        self._update_count()
+
+    @staticmethod
+    def _fill_combo(combo: QComboBox, items: list) -> None:
+        """Перебудувати пункти combo-боксу новою мовою, зберігши поточний вибір."""
+        current = combo.currentData() if combo.count() else items[0][0]
+        combo.blockSignals(True)
+        combo.clear()
+        for value, label in items:
+            combo.addItem(label, value)
+        idx = combo.findData(current)
+        combo.setCurrentIndex(idx if idx >= 0 else 0)
+        combo.blockSignals(False)
+
+    # ------------------------------------------------------------------
+    # Дані
+    # ------------------------------------------------------------------
+
+    def refresh(self) -> None:
+        nodes = _lan_nodes(self._graph)
+        trusted = {n.id: self._graph.is_trusted(n.id) for n in nodes}
+        selected_id = self._selected_node_id()
+        scroll = self._table.verticalScrollBar().value()   # скидання моделі прокручує вгору - повернути
+        self._model.set_rows(nodes, trusted)
+        if selected_id:
+            self._reselect(selected_id)
+        self._table.verticalScrollBar().setValue(scroll)
+        self._update_count()
+
+    def _update_count(self, *_args) -> None:
+        self._lbl_count.setText(_("Devices: {n}").format(n=self._proxy.rowCount()))
+
+    def _selected_node_id(self) -> Optional[str]:
+        sel = self._table.selectionModel()
+        rows = sel.selectedRows() if sel else []
+        if not rows:
+            return None
+        node = self._model.node_at(self._proxy.mapToSource(rows[0]).row())
+        return node.id if node else None
+
+    def _reselect(self, node_id: str) -> None:
+        for row in range(self._proxy.rowCount()):
+            node = self._model.node_at(self._proxy.mapToSource(self._proxy.index(row, 0)).row())
+            if node is not None and node.id == node_id:
+                self._table.selectRow(row)
+                return
+
+    # ------------------------------------------------------------------
+    # Дії
+    # ------------------------------------------------------------------
+
+    def _on_row_activated(self, index: QModelIndex) -> None:
+        node = self._model.node_at(self._proxy.mapToSource(index).row())
+        if node is not None:
+            self.node_activated.emit(node.id)
+
+    def _on_trust_all(self) -> None:
+        count = sum(1 for n in _lan_nodes(self._graph)
+                    if self._graph.can_rename(n.id) and not self._graph.is_trusted(n.id))
+        if count == 0 or not self._confirm_trust_all(count):
+            return
+        self._graph.mark_all_known_as_trusted()
+        self.refresh()
+
+    def _confirm_trust_all(self, count: int) -> bool:
+        """Масова дія: спершу підтвердження (окремий метод - тести його підмінюють)."""
+        from PySide6.QtWidgets import QMessageBox
+
+        answer = QMessageBox.question(
+            self, _("Mark all as own"),
+            _("Mark {n} unknown devices as your own?").format(n=count),
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _on_context_menu(self, pos) -> None:
+        index = self._table.indexAt(pos)
+        if not index.isValid():
+            return
+        node = self._model.node_at(self._proxy.mapToSource(index).row())
+        if node is None or not self._graph.can_rename(node.id):
+            return
+        menu = QMenu(self)
+        menu.addAction(_("Edit…"), lambda: self.edit_node(node.id))
+        trusted_now = self._graph.is_trusted(node.id)
+        label = _("Mark as unknown") if trusted_now else _("Mark as own")
+        menu.addAction(label, lambda: self._toggle_trust(node.id, not trusted_now))
+        menu.exec(self._table.viewport().mapToGlobal(pos))
+
+    def _toggle_trust(self, node_id: str, trusted: bool) -> None:
+        self._graph.set_trusted(node_id, trusted)
+        self.refresh()
+
+    def edit_node(self, node_id: str) -> None:
+        """Відкрити діалог редагування пристрою (назва/тип/нотатки/довіра)."""
+        node = self._graph.get_node(node_id)
+        if node is None or not self._graph.can_rename(node_id):
+            return
+        from netops.gui.device_edit_dialog import DeviceEditDialog
+        from PySide6.QtWidgets import QDialog
+
+        dlg = DeviceEditDialog(node, self._graph.get_override(node_id), self)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            values = dlg.values()
+            self._graph.set_overrides(node_id, name=values["name"], node_type=values["node_type"],
+                                      notes=values["notes"], trusted=values["trusted"])
+            self.refresh()

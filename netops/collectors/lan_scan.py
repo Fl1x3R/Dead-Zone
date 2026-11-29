@@ -41,6 +41,7 @@ from PySide6.QtCore import Signal
 from netops.collectors.base import BaseCollector
 from netops.collectors.dns_ptr import ptr_lookup
 from netops.core.packet_bus import BROADCAST, SELF, emit_packet
+from netops.core.model_names import friendly_model_name
 from netops.core.models import VENDOR_PRIVATE, VENDOR_UNKNOWN, Node, NodeState, NodeType
 from netops.i18n import N_
 
@@ -950,6 +951,8 @@ def _build_node(rec: Dict[str, Any], gateway_ip: Optional[str], names: Dict[str,
     model, model_source = m.get("model", ""), "mDNS"
     if not model and not is_self:
         model, model_source = s.get("model", ""), "UPnP"
+    if model:
+        model = friendly_model_name(model)   # код моделі (напр. Apple) -> торгова назва, якщо відома
     maker = m.get("maker") or ("" if is_self else s.get("manufacturer", ""))
     if maker and vendor in (VENDOR_UNKNOWN, VENDOR_PRIVATE):
         vendor = maker

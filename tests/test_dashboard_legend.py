@@ -15,13 +15,8 @@ def qapp():
 
 
 def _labels(legend):
-    out = []
-    for i in range(legend._lyt.count()):
-        widget = legend._lyt.itemAt(i).widget()
-        if widget is None:
-            continue
-        out.extend(lbl.text() for lbl in widget.findChildren(d.QLabel))
-    return out
+    widgets = (legend._lyt.itemAt(i).widget() for i in range(legend._lyt.count()))
+    return [widget.text() for widget in widgets if widget is not None]
 
 
 @pytest.mark.parametrize("chart_cls, expected", [

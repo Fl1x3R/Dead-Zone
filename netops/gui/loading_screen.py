@@ -222,10 +222,10 @@ class LoadingScreen(QDialog):
         p = self._transition_progress
         painter.setPen(QColor(Colors.ACCENT))
         painter.setFont(QFont(Fonts.DISPLAY, int(30 + 34 * p), QFont.Weight.ExtraBold))
-        painter.drawText(QRectF(card.left() + 20, card.center().y() - 62, card.width() - 40, 88), Qt.AlignmentFlag.AlignCenter, "WELCOME")
+        painter.drawText(QRectF(card.left() + 20, card.center().y() - 62, card.width() - 40, 88), Qt.AlignmentFlag.AlignCenter, _("WELCOME"))
         painter.setPen(QColor(Colors.TEXT_PRIMARY))
         painter.setFont(QFont(Fonts.BODY, 12, QFont.Weight.DemiBold))
-        painter.drawText(QRectF(card.left() + 24, card.center().y() + 36, card.width() - 48, 34), Qt.AlignmentFlag.AlignCenter, "DEAD ZONE · NETWORK MONITOR")
+        painter.drawText(QRectF(card.left() + 24, card.center().y() + 36, card.width() - 48, 34), Qt.AlignmentFlag.AlignCenter, f"DEAD ZONE · {_('NETWORK MONITOR')}")
 
     def _paint_reveal(self, painter: QPainter) -> None:
         p = self._transition_progress

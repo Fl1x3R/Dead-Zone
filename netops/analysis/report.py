@@ -31,6 +31,11 @@ def _ts(value: float) -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(value)) if value else ""
 
 
+def _model(node) -> str:
+    """Модель з mDNS/UPnP; порожньо, якщо пристрій її не повідомив. Текст від пристрою вже очищено сканером."""
+    return str((node.extra or {}).get("model", "") or "")
+
+
 def _events(db: Database, limit: int) -> list:
     return db.get_events(since_ts=time.time() - _EVENTS_DAYS * 86400, limit=limit)
 
@@ -39,7 +44,7 @@ def _columns(*names: str) -> List[str]:
     """Заголовки таблиць активною мовою (за кодом стовпця)."""
     table = {
         "id": _("id"), "type": _("Type"), "ip": _("IP"), "mac": _("MAC"), "vendor": _("Vendor"),
-        "name": _("Name"), "state": _("State"), "last_seen": _("Last active"), "from": _("From"),
+        "name": _("Name"), "model": _("Model"), "state": _("State"), "last_seen": _("Last active"), "from": _("From"),
         "to": _("To"), "capacity": _("Capacity, Mbps"), "rx": _("Receive, bps"), "tx": _("Transmit, bps"),
         "util": pgettext("report column", "Utilization"), "util_pct": _("Utilization, %"),
         "time": _("Time"), "level": _("Level"), "object": _("Object"),
@@ -57,10 +62,10 @@ def export_csv(directory: Path, graph: NetworkGraph, db: Database) -> List[Path]
     p = directory / "nodes.csv"
     with p.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(_columns("id", "type", "ip", "mac", "vendor", "name", "state", "last_seen"))
+        w.writerow(_columns("id", "type", "ip", "mac", "vendor", "name", "model", "state", "last_seen"))
         for n in graph.get_all_nodes():
             w.writerow([n.id, node_type_label(n.node_type), n.ip or "", n.mac or "", vendor_label(n.vendor),
-                        node_name_label(n.known_name()), node_state_label(n.state), _ts(n.last_seen)])
+                        node_name_label(n.known_name()), _model(n), node_state_label(n.state), _ts(n.last_seen)])
     written.append(p)
 
     p = directory / "links.csv"
@@ -108,7 +113,7 @@ def export_html(path: Path, graph: NetworkGraph, db: Database, recommendations: 
 
     recs_html = "".join(f"<li>{e(r)}</li>" for r in recommendations) or f"<li>{e(_('No problems found.'))}</li>"
     node_rows = "".join(row([node_name_label(n.known_name()), n.ip or "", n.mac or "", vendor_label(n.vendor),
-                             node_type_label(n.node_type), node_state_label(n.state), _ts(n.last_seen)])
+                             _model(n), node_type_label(n.node_type), node_state_label(n.state), _ts(n.last_seen)])
                         for n in nodes)
     link_rows = "".join(row([lk.src_id, lk.dst_id, link_type_label(lk.link_type),
                              f"{(lk.capacity_bps or 0) / 1e6:.1f}" if lk.capacity_bps else "—",
@@ -141,7 +146,7 @@ th {{ background: #f3f3f3; }} .kpi td {{ font-size: 15px; }}
 </table>
 <h2>{e(_("Recommendations"))}</h2><ul>{recs_html}</ul>
 <h2>{e(_("Nodes"))}</h2>
-<table>{head("name", "ip", "mac", "vendor", "type", "state", "last_seen")}{node_rows}</table>
+<table>{head("name", "ip", "mac", "vendor", "model", "type", "state", "last_seen")}{node_rows}</table>
 <h2>{e(_("Links"))}</h2>
 <table>{head("from", "to", "type", "capacity", "util", "state")}{link_rows}</table>
 <h2>{e(events_title)}</h2>

@@ -130,6 +130,36 @@ class Node:
 # ---------------------------------------------------------------------------
 
 @dataclass
+class DeviceOverride:
+    """
+    Налаштування користувача для одного пристрою LAN, окремо від того, що знаходить сканер.
+    Ключ - MAC, тому вони переживають зміну IP пристрою та повторне сканування (версія 0.4.3).
+
+    Attributes:
+        mac:         MAC-адреса пристрою (первинний ключ).
+        custom_name: Назва, задана користувачем; None - показувати виявлене ім'я.
+        custom_type: Тип, заданий користувачем; None - показувати тип, визначений сканером.
+        notes:       Довільні нотатки користувача.
+        trusted:     True - користувач позначив пристрій як «свій».
+        updated_at:  Unix timestamp останньої зміни.
+    """
+    mac:         str
+    custom_name: Optional[str] = None
+    custom_type: Optional[NodeType] = None
+    notes:       str = ""
+    trusted:     bool = False
+    updated_at:  float = field(default_factory=time.time)
+
+    def is_empty(self) -> bool:
+        """True, якщо жодне поле не задано (запис можна не зберігати в БД)."""
+        return not self.custom_name and self.custom_type is None and not self.notes and not self.trusted
+
+
+# ---------------------------------------------------------------------------
+# Link
+# ---------------------------------------------------------------------------
+
+@dataclass
 class Link:
     """
     Канал між двома вузлами.

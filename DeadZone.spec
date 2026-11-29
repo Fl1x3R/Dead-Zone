@@ -24,6 +24,11 @@ datas += [
     (str(icon_path), 'netops/assets/ico')
     for icon_path in list(Path('netops/assets/ico').glob('*.png')) + [Path('netops/assets/ico/icon.ico')]
 ]
+# Офлайн-таблиці моделей пристроїв (напр. apple_models.json): без мережевих запитів під час роботи
+datas += [
+    (str(data_path), 'netops/assets/data')
+    for data_path in Path('netops/assets/data').glob('*.json')
+]
 
 a = Analysis(
     ['run.py'],

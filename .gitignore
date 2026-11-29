@@ -1,3 +1,10 @@
+# Документація: у репозиторії лише ці чотири файли, решта .md - локальні (ТЗ, плани тощо)
+*.md
+!/README.md
+!/COMMANDS.md
+!/TECHNICAL_GUIDE_UK.md
+!/SYSTEM_ARCHITECTURE_REPORT.md
+
 # Python
 __pycache__/
 *.py[cod]
@@ -5,48 +12,55 @@ __pycache__/
 *.so
 *.egg
 *.egg-info/
-dist/
-build/
 .eggs/
 
 # Virtual environment
 .venv/
 venv/
 env/
+.env
 
-# IDE
+# IDE / інструменти
 .vscode/
 .idea/
+.claude/
 *.swp
 *.swo
 
-# Database (local data — не включати в репозиторій)
+# Локальні дані користувача (створюються програмою під час роботи — не для репозиторію)
 data/*.db
 data/*.db-shm
 data/*.db-wal
+# Збережені розміщення топології: містять MAC-адреси пристроїв домашньої мережі
+data/layouts.json
 
-# Config з секретами
+# Налаштування користувача: програма створює їх сама зі значень за замовчуванням (netops/config/settings.py)
+config/settings.json
+# Секрети (SNMP community, логін і пароль роутера)
 config/secrets.json
 
-# PyInstaller
-dist/
-!dist/
+# PyInstaller: у репозиторії лише скрипт збірки
+build/
 dist/*
 !dist/build_exe.bat
-build/
 dist_chart_*/
 build_chart_*/
 
 # OS
 Thumbs.db
+desktop.ini
 .DS_Store
 
-# Logs
+# Logs / тимчасові файли
 logs/
 *.log
+*.tmp
+*.bak
 
 # Tests / лінтер
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 htmlcov/
 .coverage
+.coverage.*

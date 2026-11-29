@@ -53,6 +53,8 @@ _DEFAULTS: dict[str, Any] = {
     "warn_pct":            70.0,
     "crit_pct":            90.0,
     "debounce_n":          3,
+    # Системне сповіщення (трей) лише про нові/повернені пристрої, не позначені як «свої» (F-1.4)
+    "notify_only_unknown_devices": False,
     # Ємність WAN, Мбіт/с (0 = взяти з виміру speedtest)
     "wan_capacity_mbps":   0,
     # Вимір ємності каналу (F-1.6)

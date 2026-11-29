@@ -29,9 +29,9 @@ from typing import Dict, Optional
 
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, Slot, QTimer, QRect, Signal, QEvent, QSize, QDateTime, QPointF, QRectF
-from PySide6.QtGui import QAction, QBrush, QColor, QCursor, QPainter, QPen
+from PySide6.QtGui import QAction, QBrush, QColor, QCursor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QHBoxLayout, QLabel,
+    QAbstractButton, QApplication, QComboBox, QHBoxLayout, QLabel,
     QVBoxLayout, QWidget, QFrame, QProgressBar,
     QMenu, QToolButton, QMdiArea, QMdiSubWindow,
     QDialog, QDateTimeEdit, QDialogButtonBox,
@@ -40,7 +40,7 @@ from netops.core.database import Database
 from netops.core.models import Metric
 from netops.analysis.graph import NetworkGraph
 from netops.config.settings import Settings
-from netops.gui.theme import Colors, Icons, themed_icon, themed_pixmap
+from netops.gui.theme import Colors, Fonts, Icons, themed_icon, themed_pixmap
 from netops.i18n import N_, _, pgettext
 
 # Кількість точок на графіку (N секунд history)
@@ -144,62 +144,109 @@ def _as_qcolor(color) -> QColor:
     return QColor(*color) if isinstance(color, tuple) else QColor(color)
 
 
-class _LegendSwatch(QWidget):
-    """Зразок кривої в легенді: лінія (суцільна або штрихова) з маркером, як на графіку."""
+class _LegendItem(QAbstractButton):
+    """
+    Канал у легенді: актуальне значення кольором його лінії та назва.
+    Натискання ховає канал на графіку (елемент стає сірим і перекресленим) або повертає.
+    """
 
-    def __init__(self, color: QColor, dashed: bool, parent=None) -> None:
+    _GAP = 5
+
+    def __init__(self, color: QColor, formatter, parent=None) -> None:
         super().__init__(parent)
-        self._color = color
-        self._dashed = dashed
-        self.setFixedSize(24, 10)
+        self._color = QColor(color.rgb())       # без прозорості лінії: цифри мають читатися
+        self._format = formatter
+        self._value = None                      # None - ще немає виміру або відповіді
+        self._value_width = 0                   # лише росте: сусіди не «стрибають» щосекунди
+        self._value_font = QFont(Fonts.BODY)
+        self._value_font.setPixelSize(12)
+        self._value_font.setWeight(QFont.Weight.ExtraBold)
+        self._name_font = QFont(Fonts.BODY)
+        self._name_font.setPixelSize(10)
+        self.setCheckable(True)
+        self.setChecked(True)                   # увімкнений = канал видно
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.toggled.connect(lambda _checked: self.update())
+
+    def set_value(self, value: Optional[float]) -> None:
+        self._value = value
+        width = self._value_width
+        self._reserve()
+        if self._value_width != width:
+            self.updateGeometry()
+        self.update()
+
+    def value_text(self) -> str:
+        return "—" if self._value is None else self._format(self._value)
+
+    def _reserve(self) -> None:
+        advance = QFontMetrics(self._value_font).horizontalAdvance(self.value_text())
+        self._value_width = max(self._value_width, advance)
+
+    def sizeHint(self) -> QSize:
+        self._reserve()
+        name = QFontMetrics(self._name_font).horizontalAdvance(self.text())
+        return QSize(self._value_width + self._GAP + name + 2,
+                     QFontMetrics(self._value_font).height() + 2)
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pen = QPen(self._color, 2)
-        if self._dashed:
-            pen.setStyle(Qt.PenStyle.DashLine)
-        painter.setPen(pen)
-        painter.drawLine(QPointF(1, 5), QPointF(23, 5))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self._color)
-        painter.drawEllipse(QPointF(12, 5), 2.5, 2.5)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        shown = self.isChecked()
+        align = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
+        # перекреслення й значення, і назви: лише сірий колір не відрізнити від сірої лінії DNS
+        value_font, font = QFont(self._value_font), QFont(self._name_font)
+        value_font.setStrikeOut(not shown)
+        font.setStrikeOut(not shown)
+        painter.setFont(value_font)
+        painter.setPen(self._color if shown else QColor(Colors.TEXT_MUTED))
+        painter.drawText(QRectF(0, 0, self._value_width + 2, self.height()), align, self.value_text())
+        painter.setFont(font)
+        painter.setPen(QColor(Colors.TEXT_PRIMARY if shown else Colors.TEXT_MUTED))
+        left = self._value_width + self._GAP
+        painter.drawText(QRectF(left, 0, self.width() - left, self.height()), align, self.text())
 
 
 class _ChartLegend(QWidget):
     """Легенда під графіком: зліва направо, під віссю часу, поза областю даних.
     Відступ зліва - ширина осі значень, щоб легенда стояла під самим графіком."""
 
-    def __init__(self, parent=None) -> None:
+    series_toggled = Signal(str, bool)       # (ключ каналу, видимий)
+
+    def __init__(self, formatter, parent=None) -> None:
         super().__init__(parent)
         self.setStyleSheet(f"background: {Colors.PANEL_DARK};")   # явний фон: не залежить від батьківського віджета
+        self._format = formatter
+        self.items: Dict[str, _LegendItem] = {}
         self._lyt = QHBoxLayout(self)
         self._lyt.setContentsMargins(58, 2, 8, 6)
         self._lyt.setSpacing(18)
-
-    def set_items(self, items: list) -> None:
-        """items: [(назва, колір, штрихова)]. Викликається знову після зміни мови."""
-        while self._lyt.count():
-            child = self._lyt.takeAt(0).widget()
-            if child is not None:
-                child.deleteLater()
-        for name, color, dashed in items:
-            row = QWidget()
-            row.setStyleSheet(f"background: {Colors.PANEL_DARK};")
-            row_lyt = QHBoxLayout(row)
-            row_lyt.setContentsMargins(0, 0, 0, 0)
-            row_lyt.setSpacing(6)
-            row_lyt.addWidget(_LegendSwatch(_as_qcolor(color), dashed))
-            label = QLabel(name)
-            label.setStyleSheet(f"color: {Colors.TEXT_PRIMARY}; font-size: 10px; background: transparent;")
-            row_lyt.addWidget(label)
-            self._lyt.addWidget(row)
         self._lyt.addStretch()
 
+    def set_items(self, items: list) -> None:
+        """items: [(ключ, назва, колір)]. Повторний виклик (зміна мови) зберігає значення й вимкнені канали."""
+        for key, name, color in items:
+            item = self.items.get(key)
+            if item is None:
+                item = self.items[key] = _LegendItem(_as_qcolor(color), self._format)
+                item.toggled.connect(lambda shown, k=key: self.series_toggled.emit(k, shown))
+                self._lyt.insertWidget(self._lyt.count() - 1, item)
+            item.setText(name)
+            item.setToolTip(_("Click to hide or show this channel"))
+            item.updateGeometry()
+            item.update()
 
-def _target_items(colors: dict, dashed: bool) -> list:
+    def set_value(self, key: str, value: Optional[float]) -> None:
+        if key in self.items:
+            self.items[key].set_value(value)
+
+
+def _target_items(colors: dict) -> list:
     """Елементи легенди для цілей вимірювання (шлюз, DNS, інтернет)."""
-    return [(_target_name(target), color, dashed) for target, color in colors.items()]
+    return [(target, _target_name(target), color) for target, color in colors.items()]
 
 
 def _target_name(target: str) -> str:
@@ -270,6 +317,78 @@ def _pct_str(pct: Optional[float]) -> str:
     if pct is None:
         return "—"
     return f"{pct:.1f}%"
+
+
+class _ValueBubble(QWidget):
+    """Напівпрозора «пігулка» біля мишки: значення осі Y на висоті курсора."""
+
+    _PAD_X, _PAD_Y, _OFFSET = 18, 5, 12
+
+    def __init__(self, plot: pg.PlotWidget, formatter) -> None:
+        super().__init__(plot.viewport())
+        self._plot = plot
+        self._format = formatter     # число осі -> рядок з одиницею активною мовою
+        self._mouse = None           # позиція мишки у viewport; None - мишка не над графіком
+        self._text = ""
+        self._font = QFont()
+        self._font.setFamilies([Fonts.DISPLAY, Fonts.BODY])
+        self._font.setPixelSize(15)
+        self._font.setWeight(QFont.Weight.ExtraBold)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.hide()
+        plot.viewport().installEventFilter(self)
+        # живі дані зсувають вісь під нерухомою мишкою - значення має оновитись
+        plot.getPlotItem().vb.sigRangeChanged.connect(self._on_range_changed)
+
+    def text(self) -> str:
+        return self._text
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.Type.MouseMove:
+            self._mouse = event.position().toPoint()
+            self._refresh()
+        elif event.type() == QEvent.Type.Leave:
+            self._mouse = None
+            self.hide()
+        return False                 # подію не забираємо: масштабування й перетягування працюють
+
+    def _on_range_changed(self, *args) -> None:
+        if self._mouse is not None:
+            self._refresh()
+
+    def _refresh(self) -> None:
+        view = self._plot.getPlotItem().vb
+        scene_pos = self._plot.mapToScene(self._mouse)
+        if not view.sceneBoundingRect().contains(scene_pos):    # над віссю чи підписом
+            self.hide()
+            return
+        # вісь має запас нижче нуля, а від'ємних швидкостей і затримок не буває
+        self._text = self._format(max(0.0, view.mapSceneToView(scene_pos).y()))
+        metrics = QFontMetrics(self._font)
+        self.resize(metrics.horizontalAdvance(self._text) + 2 * self._PAD_X,
+                    metrics.height() + 2 * self._PAD_Y)
+        x = self._mouse.x() + self._OFFSET
+        y = self._mouse.y() - self._OFFSET - self.height()
+        if x + self.width() > self.parentWidget().width():     # біля краю - з іншого боку курсора
+            x = self._mouse.x() - self._OFFSET - self.width()
+        if y < 0:
+            y = self._mouse.y() + self._OFFSET
+        self.move(x, y)
+        self.show()
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        fill = QColor(Colors.APP_BG)
+        fill.setAlpha(205)
+        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setPen(QPen(QColor(Colors.TEXT_PRIMARY), 1))
+        painter.setBrush(fill)
+        painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
+        painter.setPen(QColor(Colors.TEXT_PRIMARY))
+        painter.setFont(self._font)
+        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self._text)
 
 
 
@@ -444,6 +563,7 @@ class _TrafficChart(QWidget):
         _set_axis_texts(self._plot, _("Speed"), _("bps"))
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setMouseEnabled(x=True, y=True)
+        self._value_bubble = _ValueBubble(self._plot, _bps_str)
 
         # Сірі смуги позначають часові інтервали з втратою пакетів.
         self._loss_bars = pg.BarGraphItem(
@@ -465,7 +585,8 @@ class _TrafficChart(QWidget):
         )
 
         layout.addWidget(self._plot)
-        self._legend = _ChartLegend()
+        self._legend = _ChartLegend(_bps_str)
+        self._legend.series_toggled.connect(self._set_series_visible)
         layout.addWidget(self._legend)
         self._refresh_legend()
 
@@ -480,9 +601,14 @@ class _TrafficChart(QWidget):
 
     def _refresh_legend(self) -> None:
         self._legend.set_items([
-            (_("Download (Rx)"), Colors.SUCCESS_RGBA_TUPLE, False),
-            (_("Upload (Tx)"), Colors.TX, False),
+            ("rx", _("Download (Rx)"), Colors.SUCCESS_RGBA_TUPLE),
+            ("tx", _("Upload (Tx)"), Colors.TX),
         ])
+
+    def _set_series_visible(self, key: str, visible: bool) -> None:
+        {"rx": self._rx_curve, "tx": self._tx_curve}[key].setVisible(visible)
+        self._refresh_loss_bars()                              # висота смуг - за видимими каналами
+        self._plot.getPlotItem().vb.updateAutoRange()          # вісь підлаштовується під те, що видно
 
     def retranslate(self) -> None:
         _set_axis_texts(self._plot, _("Speed"), _("bps"))
@@ -497,6 +623,8 @@ class _TrafficChart(QWidget):
         rx_data, tx_data = list(self._rx_data), list(self._tx_data)
         self._rx_curve.setData(t, rx_data)
         self._tx_curve.setData(t, tx_data)
+        self._legend.set_value("rx", rx_bps)
+        self._legend.set_value("tx", tx_bps)
         self._refresh_loss_bars(rx_data, tx_data)
 
     def set_historical_data(self, timestamps: list, rx_list: list, tx_list: list) -> None:
@@ -507,13 +635,16 @@ class _TrafficChart(QWidget):
         t = [ts - t0 for ts in timestamps]
         self._rx_curve.setData(t, rx_list)
         self._tx_curve.setData(t, tx_list)
+        self._legend.set_value("rx", rx_list[-1])
+        self._legend.set_value("tx", tx_list[-1])
 
     def _refresh_loss_bars(self, rx_data=None, tx_data=None) -> None:
         rx_data = list(self._rx_data) if rx_data is None else rx_data
         tx_data = list(self._tx_data) if tx_data is None else tx_data
         cutoff = time.time() - _HISTORY
         loss_times = [stamp - self._t0 for stamp in self._loss_times if stamp >= cutoff]
-        peak_bps = max(max(rx_data, default=0), max(tx_data, default=0), 1.0)
+        peak_bps = max(max(rx_data, default=0) if self._rx_curve.isVisible() else 0,
+                       max(tx_data, default=0) if self._tx_curve.isVisible() else 0, 1.0)
         self._loss_bars.setOpts(
             x=loss_times,
             width=0.8,
@@ -546,6 +677,7 @@ class _UtilizationChart(QWidget):
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setYRange(0, 105)
         self._plot.setMouseEnabled(x=True, y=True)
+        self._value_bubble = _ValueBubble(self._plot, _pct_str)
 
         # Порогові лінії
         warn_line = pg.InfiniteLine(
@@ -620,6 +752,7 @@ class _LatencyChart(QWidget):
         _set_axis_texts(self._plot, _("Latency"), _("ms"))
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setMouseEnabled(x=True, y=True)
+        self._value_bubble = _ValueBubble(self._plot, _ms_str)
 
         self._curves: Dict[str, pg.PlotDataItem] = {}
         self._data: Dict[str, deque] = {}
@@ -638,21 +771,38 @@ class _LatencyChart(QWidget):
             self._time_data[target] = deque(maxlen=_HISTORY)
 
         layout.addWidget(self._plot)
-        self._legend = _ChartLegend()
+        self._legend = _ChartLegend(_ms_str)
+        self._legend.series_toggled.connect(self._set_series_visible)
         layout.addWidget(self._legend)
         self._refresh_legend()
 
         self._t0 = time.time()
 
     def _refresh_legend(self) -> None:
-        self._legend.set_items(_target_items(self.TARGET_COLORS, dashed=False))
+        self._legend.set_items(_target_items(self.TARGET_COLORS))
+
+    def _set_series_visible(self, key: str, visible: bool) -> None:
+        self._curves[key].setVisible(visible)
+        self._fit_y()
+
+    def _fit_y(self) -> None:
+        """Вісь Y за видимими каналами."""
+        peaks = []
+        for curve in self._curves.values():
+            values = curve.getData()[1]
+            if curve.isVisible() and values is not None and len(values):
+                peaks.append(float(max(values)))
+        self._plot.setYRange(-2.0, max(20.0, max(peaks, default=0.0) * 1.2), padding=0)
 
     def retranslate(self) -> None:
         _set_axis_texts(self._plot, _("Latency"), _("ms"))
         self._refresh_legend()
 
     def update_target(self, label: str, rtt_ms: Optional[float]) -> None:
-        if label not in self._data or rtt_ms is None:
+        if label not in self._data:
+            return
+        self._legend.set_value(label, rtt_ms)          # немає відповіді - «—», а не старе значення
+        if rtt_ms is None:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
@@ -664,8 +814,7 @@ class _LatencyChart(QWidget):
         )
         x_max = max(60.0, elapsed)
         self._plot.setXRange(max(0.0, x_max - 300.0), x_max, padding=0)
-        y_max = max((max(values, default=0.0) for values in self._data.values()), default=0.0)
-        self._plot.setYRange(-2.0, max(20.0, y_max * 1.2), padding=0)
+        self._fit_y()
         self._plot.update()
 
     def set_historical_data(self, target: str, timestamps: list, values: list) -> None:
@@ -675,6 +824,7 @@ class _LatencyChart(QWidget):
         t0 = timestamps[0]
         t = [ts - t0 for ts in timestamps]
         self._curves[target].setData(t, values)
+        self._legend.set_value(target, values[-1])
 
 
 class _JitterChart(QWidget):
@@ -695,6 +845,7 @@ class _JitterChart(QWidget):
         _set_axis_texts(self._plot, _("Jitter"), _("ms"))
         self._plot.showGrid(x=True, y=True, alpha=0.15)
         self._plot.setMouseEnabled(x=True, y=True)
+        self._value_bubble = _ValueBubble(self._plot, _ms_str)
 
         self._curves: Dict[str, pg.PlotDataItem] = {}
         self._data: Dict[str, deque] = {}
@@ -713,21 +864,29 @@ class _JitterChart(QWidget):
             )
 
         layout.addWidget(self._plot)
-        self._legend = _ChartLegend()
+        self._legend = _ChartLegend(_ms_str)
+        self._legend.series_toggled.connect(self._set_series_visible)
         layout.addWidget(self._legend)
         self._refresh_legend()
 
         self._t0 = time.time()
 
     def _refresh_legend(self) -> None:
-        self._legend.set_items(_target_items(self.TARGET_COLORS, dashed=True))
+        self._legend.set_items(_target_items(self.TARGET_COLORS))
+
+    def _set_series_visible(self, key: str, visible: bool) -> None:
+        self._curves[key].setVisible(visible)
+        self._plot.getPlotItem().vb.updateAutoRange()
 
     def retranslate(self) -> None:
         _set_axis_texts(self._plot, _("Jitter"), _("ms"))
         self._refresh_legend()
 
     def update_target(self, label: str, jitter_ms: Optional[float]) -> None:
-        if label not in self._data or jitter_ms is None:
+        if label not in self._data:
+            return
+        self._legend.set_value(label, jitter_ms)
+        if jitter_ms is None:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
@@ -746,6 +905,7 @@ class _JitterChart(QWidget):
         t0 = timestamps[0]
         t = [ts - t0 for ts in timestamps]
         self._curves[target].setData(t, values)
+        self._legend.set_value(target, values[-1])
 
 
 class _LossChart(QWidget):
@@ -773,6 +933,7 @@ class _LossChart(QWidget):
         # Keep zero-loss measurements visible just above the plot baseline.
         self._plot.setYRange(-5, 100, padding=0)
         self._plot.setMouseEnabled(x=True, y=True)
+        self._value_bubble = _ValueBubble(self._plot, _pct_str)
 
         self._curves: Dict[str, pg.PlotDataItem] = {}
         self._data: Dict[str, deque] = {}
@@ -791,21 +952,28 @@ class _LossChart(QWidget):
             self._time_data[target] = deque(maxlen=_HISTORY)
 
         layout.addWidget(self._plot)
-        self._legend = _ChartLegend()
+        self._legend = _ChartLegend(_pct_str)
+        self._legend.series_toggled.connect(self._set_series_visible)
         layout.addWidget(self._legend)
         self._refresh_legend()
 
         self._t0 = time.time()
 
     def _refresh_legend(self) -> None:
-        self._legend.set_items(_target_items(self.TARGET_COLORS, dashed=True))
+        self._legend.set_items(_target_items(self.TARGET_COLORS))
+
+    def _set_series_visible(self, key: str, visible: bool) -> None:
+        self._curves[key].setVisible(visible)          # вісь втрат фіксована: 0-100 %
 
     def retranslate(self) -> None:
         _set_axis_texts(self._plot, _("Loss"), "%")
         self._refresh_legend()
 
     def update_target(self, label: str, loss_pct: Optional[float]) -> None:
-        if label not in self._data or loss_pct is None:
+        if label not in self._data:
+            return
+        self._legend.set_value(label, loss_pct)
+        if loss_pct is None:
             return
         elapsed = time.time() - self._t0
         self._time_data[label].append(elapsed)
@@ -827,7 +995,7 @@ class _LossChart(QWidget):
         t0 = timestamps[0]
         t = [ts - t0 for ts in timestamps]
         self._curves[target].setData(t, values)
-
+        self._legend.set_value(target, values[-1])
 
 
 

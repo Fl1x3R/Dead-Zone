@@ -231,6 +231,13 @@ class SettingsTab(QWidget):
         )
         lyt_alerts.addWidget(self._chk_capture)
 
+        self._chk_notify_unknown = self._reg(
+            QCheckBox(), N_("Notify only about unknown (untrusted) devices"),
+            N_("A system notification appears for new or returning devices only if they are not marked "
+               "as your own on the Devices page. All devices are still logged either way."),
+        )
+        lyt_alerts.addWidget(self._chk_notify_unknown)
+
         row_div = QHBoxLayout()
         row_div.addWidget(self._reg(QLabel(), N_("Packets shown on the topology:"),
                                     N_("Share of packets shown in the topology animation. "
@@ -321,6 +328,7 @@ class SettingsTab(QWidget):
         self._spn_wan.setValue(int(float(s.get("wan_capacity_mbps", 0))))
         self._chk_speedtest.setChecked(bool(s.get("speedtest_enabled", True)))
         self._chk_capture.setChecked(bool(s.get("packet_capture_enabled", False)))
+        self._chk_notify_unknown.setChecked(bool(s.get("notify_only_unknown_devices", False)))
         self._txt_snmp.setText(s.get_secret("snmp_community", "public"))
         self._probe_method = str(s.get("router_method", "") or "")
         self._refresh_probe_status()
@@ -345,6 +353,7 @@ class SettingsTab(QWidget):
             "wan_capacity_mbps": int(self._spn_wan.value()),
             "speedtest_enabled": bool(self._chk_speedtest.isChecked()),
             "packet_capture_enabled": bool(self._chk_capture.isChecked()),
+            "notify_only_unknown_devices": bool(self._chk_notify_unknown.isChecked()),
             "packet_display_percent": int(self._sld_divisor.value()),
             "packet_auto_fps": bool(self._btn_auto.isChecked()),
         }

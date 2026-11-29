@@ -279,11 +279,12 @@ class _OptimizerPromoCard(QFrame):
                 background: #5c0a0a;
             }
         """)
-        self._btn_download.setToolTip(_("Coming soon — Dead Zone Optimizer download"))
+        self._btn_download.setToolTip(self._download_tip())
         self._btn_download.clicked.connect(self._on_download)
         btn_lyt.addWidget(self._btn_download)
+        self._installer_window = None
 
-        version_lbl = QLabel("v1.0  •  Windows / macOS / Linux")
+        version_lbl = QLabel("v1.0  •  Windows")
         version_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version_lbl.setStyleSheet(
             "color: #737373; font-size: 10px; background: transparent; border: none;"
@@ -298,25 +299,28 @@ class _OptimizerPromoCard(QFrame):
         for lbl, feature in self._promo_features:
             lbl.setText(f"• {_(feature)}")
         self._btn_download.setText(_("Download\nOptimizer"))
-        self._btn_download.setToolTip(_("Coming soon — Dead Zone Optimizer download"))
+        self._btn_download.setToolTip(self._download_tip())
+
+    @staticmethod
+    def _download_tip() -> str:
+        from netops.gui.instal import is_published
+
+        if not is_published():
+            return _("Coming soon — Dead Zone Optimizer download")
+        return _("Download and start Dead Zone Optimizer (administrator rights are required)")
 
     def _on_download(self) -> None:
-        """Запуск встановлювача Dead Zone Optimizer."""
-        try:
-            from netops.gui.instal import Installer
-            # Зберігаємо посилання на інсталер, щоб його не видалив garbage collector
-            self._installer_window = Installer(self.window())
-            self._installer_window.show()
-            from PySide6.QtCore import QTimer
-            QTimer.singleShot(400, self._installer_window.start)
-        except Exception:
-            # Резервний запуск через окремий процес у разі потреби
-            import subprocess
-            import sys
-            from pathlib import Path
-            script = Path(__file__).resolve().parent / "instal.py"
-            if script.exists():
-                subprocess.Popen([sys.executable, str(script)])
+        """Вікно завантаження й запуску Dead Zone Optimizer."""
+        from PySide6.QtCore import QTimer
+        from netops.gui.instal import Installer
+
+        if self._installer_window is not None and self._installer_window.isVisible():
+            self._installer_window.raise_()          # друге натискання не запускає друге завантаження
+            return
+        # Зберігаємо посилання на інсталер, щоб його не видалив garbage collector
+        self._installer_window = Installer(self.window())
+        self._installer_window.show()
+        QTimer.singleShot(400, self._installer_window.start)
 
 
 class RecommendationsTab(QWidget):

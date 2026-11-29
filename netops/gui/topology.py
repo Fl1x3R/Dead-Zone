@@ -27,7 +27,7 @@ from PySide6.QtGui import (
     QBrush, QColor, QFont, QPainter, QPen, QWheelEvent,
 )
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QGraphicsEllipseItem, QGraphicsItem, QGraphicsLineItem,
+    QCheckBox, QComboBox, QDialog, QFrame, QGraphicsEllipseItem, QGraphicsItem, QGraphicsLineItem,
     QGraphicsScene, QGraphicsTextItem, QGraphicsPixmapItem, QGraphicsView, QHBoxLayout,
     QInputDialog, QLabel, QSlider, QTextEdit, QVBoxLayout, QWidget, QPushButton,
 )
@@ -550,7 +550,7 @@ class TopologyView(QGraphicsView):
 class NodeDetailPanel(QFrame):
     """Бічна панель з деталями вибраного вузла."""
 
-    rename_requested = Signal(object)  # Node
+    edit_requested = Signal(object)  # Node
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -589,20 +589,20 @@ class NodeDetailPanel(QFrame):
         """)
         lyt.addWidget(self._detail_text, stretch=1)
 
-        self._btn_rename = QPushButton(_("Rename…"))
+        self._btn_rename = QPushButton(_("Edit…"))
         self._btn_rename.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_rename.setStyleSheet(
             f"QPushButton {{ background: {Colors.PANEL_DARK}; color: {Colors.TEXT_PRIMARY}; "
             f"border: 1px solid {Colors.BORDER}; border-radius: 6px; padding: 6px 12px; font-weight: 700; }}"
             f"QPushButton:hover {{ border-color: {Colors.ACCENT}; }}")
-        self._btn_rename.clicked.connect(lambda: self.rename_requested.emit(self._current_node))
+        self._btn_rename.clicked.connect(lambda: self.edit_requested.emit(self._current_node))
         lyt.addWidget(self._btn_rename)
 
         self.show_empty()
 
     def retranslate_ui(self) -> None:
         self._title.setText(_("Node Details"))
-        self._btn_rename.setText(_("Rename…"))
+        self._btn_rename.setText(_("Edit…"))
         if self._current_node:
             self.show_node(self._current_node)
         else:
@@ -633,12 +633,17 @@ class NodeDetailPanel(QFrame):
         model = extra.get("model")
         lines.insert(-1, "{}:   {}".format(
             _("Model"), "{} ({})".format(model, extra.get("model_source", "")) if model else dash))
+        if node.node_type not in (NodeType.HOP, NodeType.INTERNET) and not node.is_virtual:
+            lines.append("{}:   {}".format(_("Own device"), _("Yes") if extra.get("trusted") else _("No")))
+        if extra.get("notes"):
+            lines.append("{}:   {}".format(_("Notes"), extra["notes"]))
 
         if node.extra:
             lines.append("─" * 28)
             labels = {"hop": _("Hop #"), "rtt_ms": "RTT", "target": _("Target"), "os_guess": _("OS (guess)")}
+            _hidden = ("model", "model_source", "custom_name", "trusted", "notes")   # показано вище
             for k, v in node.extra.items():
-                if v is not None and k not in ("model", "model_source", "custom_name"):   # показано вище
+                if v is not None and k not in _hidden:
                     if k == "rtt_ms" and isinstance(v, float):
                         val_str = "{:.1f} {}".format(v, _("ms"))
                     else:
@@ -756,7 +761,7 @@ class TopologyTab(QWidget):
 
         # Права частина: деталі вузла
         self._detail_panel = NodeDetailPanel()
-        self._detail_panel.rename_requested.connect(self._on_rename_node)
+        self._detail_panel.edit_requested.connect(self._on_edit_node)
 
         root.addWidget(left, stretch=1)
         root.addWidget(self._detail_panel)
@@ -1332,22 +1337,36 @@ class TopologyTab(QWidget):
         self._detail_panel.show_node(node)
 
     @Slot(object)
-    def _on_rename_node(self, node: Node) -> None:
-        """Запитати назву пристрою й одразу показати її на схемі та в панелі."""
+    def _on_edit_node(self, node: Node) -> None:
+        """Відкрити діалог редагування (назва, тип, нотатки, «свій») і застосувати зміни."""
         if node is None or not self._graph.can_rename(node.id):
             return
-        name, ok = QInputDialog.getText(
-            self, pgettext("dialog title", "Device name"), _("Name (leave empty to use the detected one):"),
-            text=(self._graph.get_node(node.id).extra or {}).get("custom_name", ""))
-        if not ok:
+        from netops.gui.device_edit_dialog import DeviceEditDialog
+
+        current = self._graph.get_node(node.id)
+        dlg = DeviceEditDialog(current, self._graph.get_override(node.id), self)
+        if dlg.exec() != QDialog.DialogCode.Accepted:
             return
-        updated = self._graph.set_custom_name(node.id, name)
+        values = dlg.values()
+        updated = self._graph.set_overrides(
+            node.id, name=values["name"], node_type=values["node_type"],
+            notes=values["notes"], trusted=values["trusted"])
         if updated is None:
             return
         item = self._scene._node_items.get(updated.id)
         if item is not None:
             item.update_node(updated)
         self._detail_panel.show_node(updated)
+
+    def focus_node(self, node_id: str) -> None:
+        """Відцентрувати сцену на вузлі й показати його деталі (виклик з таблиці пристроїв)."""
+        item = self._scene._node_items.get(node_id)
+        if item is None:
+            return
+        self._view.centerOn(item)
+        node = self._graph.get_node(node_id)
+        if node is not None:
+            self._scene.node_selected(node)
 
 
 # ---------------------------------------------------------------------------
