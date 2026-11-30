@@ -34,6 +34,27 @@ CODES = {
     "ev_node_online": N_("Node {name} appeared on the network"),
     "ev_node_offline": N_("Node {name} is unreachable"),
     "ev_node_unknown": N_("Node {name}: state unknown"),
+    # Затримка й втрати пакетів (версія 0.4.4); {target} - ціль ping (gateway / dns / external)
+    "ev_rtt_warn": N_("High latency to {target}: {rtt} ms > {thr} ms"),
+    "ev_rtt_crit": N_("CRITICAL latency to {target}: {rtt} ms > {thr} ms"),
+    "ev_rtt_ok": N_("Latency to {target} back to normal ({rtt} ms)"),
+    "ev_loss_warn": N_("Packet loss to {target}: {loss}% > {thr}%"),
+    "ev_loss_crit": N_("CRITICAL packet loss to {target}: {loss}% > {thr}%"),
+    "ev_loss_ok": N_("Packet loss to {target} back to normal ({loss}%)"),
+    # Мобільні мережі (версія 0.4.4); {used}/{limit} - уже відформатовані обсяги («1.27 GB»)
+    "ev_metered_on": N_("Metered connection: the speed test is paused and the route is traced less often"),
+    "ev_metered_off": N_("Unmetered connection: the speed test and route tracing are back to normal"),
+    "ev_ipv6_only": N_("IPv4 is unavailable: latency and the route are measured over IPv6"),
+    "ev_ipv4_back": N_("IPv4 is available again"),
+    "ev_data_warn": N_("Mobile data this month: {used} of {limit} ({pct}%)"),
+    "ev_data_over": N_("Mobile data limit reached: {used} of {limit} this month"),
+}
+
+# Підписи цілей ping у повідомленнях
+_PING_TARGETS = {
+    "gateway": N_("the gateway"),
+    "dns": N_("DNS"),
+    "external": N_("the internet"),
 }
 
 # Старі записи (готовий український текст) -> код повідомлення
@@ -63,6 +84,8 @@ def _format(code: str, params: dict) -> str:
     params = dict(params)
     if "vendor" in params:
         params["vendor"] = vendor_label(params["vendor"])
+    if params.get("target") in _PING_TARGETS:
+        params["target"] = _(_PING_TARGETS[params["target"]])
     try:
         return _(CODES[code]).format(**params)
     except (KeyError, IndexError, ValueError):

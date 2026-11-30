@@ -1,0 +1,28 @@
+{
+  "_source": "RouterOS REST API docs; RouterOS 7.13+ with the new wifi package (/interface wifi registration-table, field 'signal'); no legacy wireless menu",
+  "routes": [
+    {"method": "GET", "path": "/", "text": "<html><head><title>RouterOS router configuration page</title></head></html>"},
+    {"method": "GET", "path": "/rest/system/resource", "json": {
+      "architecture-name": "arm64", "board-name": "hAP ax3", "version": "7.15.3 (stable)", "uptime": "12d"}},
+    {"method": "GET", "path": "/rest/ip/dhcp-server/lease", "json": [
+      {".id": "*1", "address": "192.168.88.10", "active-address": "192.168.88.10", "mac-address": "02:AA:00:00:00:01",
+       "active-mac-address": "02:AA:00:00:00:01", "host-name": "iPhone", "status": "bound", "dynamic": "true"},
+      {".id": "*2", "address": "192.168.88.11", "mac-address": "02:AA:00:00:00:02", "host-name": "nas",
+       "status": "bound", "dynamic": "false", "comment": ""}
+    ]},
+    {"method": "GET", "path": "/rest/interface/bridge/host", "json": [
+      {".id": "*a", "mac-address": "02:AA:00:00:00:01", "on-interface": "wifi1", "interface": "bridge", "local": "false"},
+      {".id": "*b", "mac-address": "02:AA:00:00:00:02", "on-interface": "ether2", "interface": "bridge", "local": "false"}
+    ]},
+    {"method": "GET", "path": "/rest/interface/wifi/registration-table", "json": [
+      {".id": "*1", "interface": "wifi1", "mac-address": "02:AA:00:00:00:01", "signal": "-48", "band": "5ghz-ax", "ssid": "Home"}
+    ]},
+    {"method": "GET", "path": "/rest/interface/wireless/registration-table", "status": 400, "json": {"error": 400, "message": "Bad Request", "detail": "no such command prefix"}},
+    {"method": "GET", "path": "/rest/ip/route", "json": [
+      {".id": "*1", "dst-address": "0.0.0.0/0", "gateway": "10.0.0.1", "immediate-gw": "10.0.0.1%pppoe-out1", "active": "true"}
+    ]},
+    {"method": "GET", "path": "/rest/interface", "json": [
+      {".id": "*9", "name": "pppoe-out1", "type": "pppoe-out", "rx-byte": "500", "tx-byte": "400", "running": "true"}
+    ]}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_source": "UniFi Network controller API as documented by the community (ubntwiki.com/products/software/unifi-controller/api): /status, /api/login, /api/s/<site>/stat/sta; classic self-hosted controller 7.x",
+  "routes": [
+    {"method": "GET", "path": "/proxy/network/status", "status": 404, "text": "Not Found"},
+    {"method": "GET", "path": "/status", "json": {"meta": {"rc": "ok", "up": true, "server_version": "7.5.187", "uuid": "x"}, "data": []}},
+    {"method": "POST", "path": "/api/login", "json": {"meta": {"rc": "ok"}, "data": []}},
+    {"method": "GET", "path": "/api/s/default/stat/sta", "json": {"meta": {"rc": "ok"}, "data": [
+      {"mac": "02:f0:00:00:00:01", "ip": "10.0.0.21", "hostname": "galaxy-s23", "is_wired": false, "essid": "Office",
+       "signal": -61, "rssi": 35, "ap_mac": "02:f0:aa:00:00:01"},
+      {"mac": "02:f0:00:00:00:02", "ip": "10.0.0.22", "name": "Reception PC", "hostname": "pc-22", "is_wired": true,
+       "sw_port": 5, "last_uplink_name": "USW-24"}
+    ]}}
+  ]
+}

@@ -19,7 +19,10 @@ from PySide6.QtWidgets import (
 
 from netops.analysis.graph import NetworkGraph
 from netops.analysis.recommendations import RecommendationEngine
-from netops.analysis.report import export_csv, export_html
+from netops.analysis.report import (
+    build_period_report, export_csv, export_html, export_period_csv, export_period_html,
+)
+from netops.gui.flow_layout import FlowLayout
 from netops.i18n import N_, _
 
 
@@ -147,10 +150,17 @@ class _RecommendationCard(QFrame):
         # Заголовок
         title_row = QHBoxLayout()
         title_row.setSpacing(8)
+        # Бейдж з абревіатурою: ширина за текстом (раніше фіксовані 26 px обрізали «RTT» до «RT»)
         icon_lbl = QLabel(icon)
-        icon_lbl.setStyleSheet(f"color: {color}; font-size: 18px; background: transparent; border: none;")
-        icon_lbl.setFixedWidth(26)
-        title_row.addWidget(icon_lbl)
+        icon_lbl.setObjectName("recBadge")
+        icon_lbl.setStyleSheet(
+            f"QLabel#recBadge {{ color: {color}; font-size: 10px; font-weight: 800; "
+            f"font-family: 'Montserrat', sans-serif; background: transparent; "
+            f"border: 1px solid {color}; border-radius: 4px; padding: 1px 5px; }}"
+        )
+        icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        icon_lbl.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        title_row.addWidget(icon_lbl, alignment=Qt.AlignmentFlag.AlignTop)
         self._title_lbl = title_lbl = QLabel(_(title))
         title_lbl.setStyleSheet(
             "color: #CAC9C9; font-size: 13px; font-weight: 800; "
@@ -215,6 +225,7 @@ class _OptimizerPromoCard(QFrame):
         text_lyt.setSpacing(6)
 
         badge = QLabel("DEAD ZONE OPTIMIZER")
+        badge.setWordWrap(True)
         badge.setStyleSheet(
             "color: #8A0F0F; font-size: 11px; font-weight: 800; "
             "letter-spacing: 2px; font-family: 'Montserrat', sans-serif; "
@@ -238,19 +249,14 @@ class _OptimizerPromoCard(QFrame):
         desc.setWordWrap(True)
         text_lyt.addWidget(desc)
 
-        features_row = QHBoxLayout()
-        features_row.setSpacing(16)
-        self._promo_features = []
-        for feature in _PROMO_FEATURES:
-            f_lbl = QLabel(f"• {_(feature)}")
-            self._promo_features.append((f_lbl, feature))
-            f_lbl.setStyleSheet(
-                "color: #00cd0e; font-size: 11px; font-weight: 700; "
-                "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-            )
-            features_row.addWidget(f_lbl)
-        features_row.addStretch()
-        text_lyt.addLayout(features_row)
+        # Один рядок з переносом: окремі мітки в QHBoxLayout розпирали вкладку вшир
+        self._promo_features = QLabel(self._features_text())
+        self._promo_features.setWordWrap(True)
+        self._promo_features.setStyleSheet(
+            "color: #00cd0e; font-size: 11px; font-weight: 700; "
+            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
+        )
+        text_lyt.addWidget(self._promo_features)
 
         lyt.addLayout(text_lyt, stretch=1)
 
@@ -296,10 +302,13 @@ class _OptimizerPromoCard(QFrame):
     def retranslate(self) -> None:
         self._promo_title.setText(_("Automatic network analyzer and optimizer"))
         self._promo_desc.setText(_("Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."))
-        for lbl, feature in self._promo_features:
-            lbl.setText(f"• {_(feature)}")
+        self._promo_features.setText(self._features_text())
         self._btn_download.setText(_("Download\nOptimizer"))
         self._btn_download.setToolTip(self._download_tip())
+
+    @staticmethod
+    def _features_text() -> str:
+        return "    ".join(f"• {_(feature)}" for feature in _PROMO_FEATURES)
 
     @staticmethod
     def _download_tip() -> str:
@@ -353,14 +362,16 @@ class RecommendationsTab(QWidget):
         lyt.setSpacing(14)
 
         # ── Заголовок ───────────────────────────────────────────────────
-        header_row = QHBoxLayout()
+        header_row = FlowLayout(spacing=8)
         self._header = QLabel(_("Network Optimization Recommendations"))
         self._header.setStyleSheet(
             "font-size: 16px; font-weight: 800; color: #CAC9C9; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
-        header_row.addWidget(self._header)
-        header_row.addStretch()
+        self._header.setWordWrap(True)
+        lyt.addWidget(self._header)
+        # Кнопки окремим рядком під заголовком: в одному рядку із заголовком вони задавали
+        # мінімальну ширину ~750 px, і на вузькому вікні картки обрізалися праворуч.
 
         self._btn_analyze = QPushButton(_("Analyze Network"))
         self._btn_analyze.setObjectName("btnAnalyzeNetwork")
@@ -433,6 +444,7 @@ class RecommendationsTab(QWidget):
 
         # ── Розділювач ───────────────────────────────────────────────────
         self._sep_best = sep_lbl = QLabel(_("GENERAL RECOMMENDATIONS (BEST PRACTICES)"))
+        sep_lbl.setWordWrap(True)
         sep_lbl.setStyleSheet(
             "color: #737373; font-size: 10px; font-weight: 800; "
             "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
@@ -455,6 +467,7 @@ class RecommendationsTab(QWidget):
 
         # ── Промо-картка Optimizer ──────────────────────────────────────
         self._sep_tools = sep_lbl2 = QLabel(_("DEAD ZONE TOOLS"))
+        sep_lbl2.setWordWrap(True)
         sep_lbl2.setStyleSheet(
             "color: #737373; font-size: 10px; font-weight: 800; "
             "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
@@ -538,10 +551,13 @@ class RecommendationsTab(QWidget):
         box.setText(_("Choose the report format."))
         html_btn = box.addButton(_("HTML report"), QMessageBox.ButtonRole.AcceptRole)
         csv_btn = box.addButton(_("CSV files"), QMessageBox.ButtonRole.AcceptRole)
+        week_btn = box.addButton(_("Week report"), QMessageBox.ButtonRole.AcceptRole)
+        month_btn = box.addButton(_("Month report"), QMessageBox.ButtonRole.AcceptRole)
         box.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
         box.exec()
         clicked = box.clickedButton()
-        return "html" if clicked is html_btn else "csv" if clicked is csv_btn else ""
+        choices = {html_btn: "html", csv_btn: "csv", week_btn: "week", month_btn: "month"}
+        return next((value for btn, value in choices.items() if clicked is btn), "")
 
     def _export_report(self) -> None:
         """Експорт звіту (F-6.6): HTML-файл або CSV-файли у вибрану папку."""
@@ -562,5 +578,17 @@ class RecommendationsTab(QWidget):
                     files = export_csv(Path(folder), self._graph, self._db)
                     QMessageBox.information(
                         self, _("Export"), _("Saved:\n{files}").format(files="\n".join(str(f) for f in files)))
+            elif choice in ("week", "month"):
+                days = 7 if choice == "week" else 30
+                path, _filter = QFileDialog.getSaveFileName(
+                    self, _("Save report"), f"deadzone_{days}d.html", "HTML (*.html);;CSV (*.csv)")
+                if path:
+                    report = build_period_report(self._db, self._graph, days)
+                    if path.lower().endswith(".csv"):
+                        files = export_period_csv(Path(path).parent, report)
+                        saved = "\n".join(str(f) for f in files)
+                    else:
+                        saved = str(export_period_html(Path(path), report))
+                    QMessageBox.information(self, _("Export"), _("Report saved:\n{path}").format(path=saved))
         except OSError as exc:
             QMessageBox.warning(self, _("Export"), _("Could not write the file: {exc}").format(exc=exc))

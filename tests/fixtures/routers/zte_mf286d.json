@@ -1,0 +1,18 @@
+{
+  "_source": "ZTE MF goform JSON API (web UI JavaScript: cmd=LD salt, password SHA256(SHA256(p)+LD) upper-case, ENDC = 5G NSA, Z5g_* fields); MF286D / MC801-style firmware. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/goform/goform_get_cmd_process", "by_arg": {"arg": "cmd", "map": {
+      "Language,cr_version,wa_inner_version": {"json": {"Language": "en", "cr_version": "", "wa_inner_version": "BD_GEN_MF286DV1.0.0B12"}},
+      "LD": {"json": {"LD": "LDSALT01"}},
+      "station_list": {"require_cookie": {"stok": "abc"}, "json": {"station_list": [{"mac_addr": "02:5B:00:00:00:01", "hostname": "Pixel-7", "ip_addr": "192.168.32.100"}]},
+                       "else": {"json": {"result": "failure"}}},
+      "lan_station_list": {"require_cookie": {"stok": "abc"}, "json": {"lan_station_list": [{"mac_addr": "02:5B:00:00:00:02", "hostname": "NAS", "ip_addr": "192.168.32.2"}]},
+                           "else": {"json": {"result": "failure"}}},
+      "*": {"json": {"network_type": "ENDC", "network_provider": "Kyivstar", "signalbar": "4", "rssi": "", "lte_rsrp": "-88", "lte_rsrq": "-10", "lte_snr": "9", "lte_rssi": "-60", "lte_band": "3", "lte_ca_pcell_band": "", "Z5g_rsrp": "-91", "Z5g_rsrq": "-11", "Z5g_SINR": "15", "nr5g_action_band": "n78", "ppp_status": "ipv4_ipv6_connected", "simcard_roam": "Home", "realtime_tx_bytes": "", "realtime_rx_bytes": "", "monthly_tx_bytes": "100", "monthly_rx_bytes": "900"}}
+    }}},
+    {"method": "POST", "path": "/goform/goform_set_cmd_process",
+     "expect_body": "password=268CE794D46CD6E4C4C70D59D4BE3C857E9F31F4950312F99349287C0E284DCE",
+     "json": {"result": "0"}, "headers": {"Set-Cookie": "stok=abc; path=/"},
+     "else": {"json": {"result": "3"}}}
+  ]
+}

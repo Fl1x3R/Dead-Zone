@@ -53,14 +53,16 @@ class SpeedtestCollector(BaseCollector):
                 for chunk in resp.iter_content(chunk_size=65536):
                     total += len(chunk)
                     emit_packet(INTERNET, SELF, "https", 1500)  # вхідний потік тестового завантаження
-                    if time.monotonic() - started > self.max_seconds:
-                        break
+                    if time.monotonic() - started > self.max_seconds or not self._running:
+                        break           # не більше max_seconds; лімітне з'єднання / вихід - одразу
         except requests.RequestException as exc:
             logger.warning("Speedtest: %s", exc)
             self.error_occurred.emit(_("Speed test unavailable: {error}").format(error=exc.__class__.__name__))
             return
 
         elapsed = time.monotonic() - started
+        if not self._running:
+            return                      # перерваний вимір - не результат
         if total == 0 or elapsed <= 0:
             self.error_occurred.emit(_("Speed test: empty response"))
             return

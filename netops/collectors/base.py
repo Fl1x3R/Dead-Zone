@@ -62,6 +62,16 @@ class BaseCollector(QThread):
         self._wake.set()
         self.wait(5000)  # чекати не довше 5 с
 
+    def request_stop(self) -> None:
+        """Зупинити без очікування (GUI не блокується): потік завершить поточний цикл і вийде.
+        Повторний start_collecting() до виходу просто продовжує цикл."""
+        self._running = False
+        self._wake.set()
+
+    @property
+    def collecting(self) -> bool:
+        return self._running
+
     def trigger_now(self) -> None:
         """Перервати очікування інтервалу і запустити наступний цикл одразу (ручне оновлення)."""
         self._wake.set()

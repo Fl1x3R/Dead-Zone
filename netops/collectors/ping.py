@@ -82,9 +82,23 @@ class PingCollector(BaseCollector):
         )
         super().start_collecting()
 
+    def set_targets(self, targets: Dict[str, str]) -> None:
+        """
+        Замінити цілі з наступного циклу (IPv6-only мережа: dns/external - адреси IPv6). Мітки лишаються
+        ті самі, тож графіки й сповіщення не розриваються; джитер цілі, що змінила адресу, рахується заново.
+        """
+        for label, ip in targets.items():
+            if self._targets.get(label) != ip:
+                self._states[label] = _TargetState()
+        self._targets = dict(targets)
+
+    @property
+    def targets(self) -> Dict[str, str]:
+        return dict(self._targets)
+
     def collect(self) -> None:
         """Один цикл збору: пінг кожної цілі по черзі."""
-        for label, ip in self._targets.items():
+        for label, ip in list(self._targets.items()):
             rtt_ms, loss_pct, individual_rtts = self._ping(ip)
             # Справжні ICMP-пакети цього циклу: усі запити та стільки відповідей, скільки отримано
             for _ in range(self.count):

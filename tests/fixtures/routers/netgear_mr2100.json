@@ -1,0 +1,25 @@
+{
+  "_source": "NETGEAR Nighthawk M web UI JSON (api/model.json, Forms/config login with session.password and secToken, as used by eternalegypt); MR2100 firmware, admin role shows router.clientList. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/api/model.json", "require_cookie": {"sessionId": "xyz"}, "json": {
+      "general": {"model": "MR2100", "FWversion": "NTGX55_10.25.15.02"},
+      "session": {"userRole": "Admin", "secToken": "tk2"},
+      "wwan": {"connection": "Connected", "registerNetworkDisplay": "lifecell", "currentNWserviceType": "EndcService", "roaming": true,
+               "signalStrength": {"rssi": -58, "rsrp": -85, "rsrq": -8, "sinr": 17, "bars": 5},
+               "dataUsage": {"generic": {"dataTransferred": 5000}}},
+      "wwanadv": {"curBand": "LTE B3"},
+      "router": {"clientList": {"list": [
+        {"IP": "192.168.1.10", "MAC": "02:6C:00:00:00:01", "name": "MacBook", "media": "WiFi"},
+        {"IP": "192.168.1.11", "MAC": "02:6C:00:00:00:02", "name": "Desk PC", "media": "Ethernet"}
+      ]}}
+    }, "else": {"json": {
+      "general": {"model": "MR2100", "FWversion": "NTGX55_10.25.15.02"},
+      "session": {"userRole": "Guest", "secToken": "tk2"},
+      "wwan": {"connection": "Connected", "registerNetworkDisplay": "lifecell", "currentNWserviceType": "EndcService",
+               "signalStrength": {"rsrp": -85, "bars": 5}}
+    }}},
+    {"method": "POST", "path": "/Forms/config", "expect_body": "session.password=secret", "status": 302,
+     "headers": {"Location": "/index.html", "Set-Cookie": "sessionId=xyz; path=/"}, "text": "",
+     "else": {"status": 302, "headers": {"Location": "/index.html?loginfailed"}, "text": ""}}
+  ]
+}

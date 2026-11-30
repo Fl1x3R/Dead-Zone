@@ -1,0 +1,11 @@
+{
+  "_source": "NETGEAR Genie SOAP: older firmware where SOAPLogin is unknown (ResponseCode 501) and ParentalControl:1#Authenticate is used; device list in the same GetAttachDevice format. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/currentsetting.htm", "text": "Firmware=V1.0.0.58\r\nModel=WNR2000v5\r\n"},
+    {"method": "POST", "path": "/soap/server_sa/", "by_action": {
+      "SOAPLogin": {"text": "<?xml version=\"1.0\"?><soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Body><ResponseCode>501</ResponseCode></soap-env:Body></soap-env:Envelope>"},
+      "Authenticate": {"text": "<?xml version=\"1.0\"?><soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Body><m:AuthenticateResponse xmlns:m=\"urn:NETGEAR-ROUTER:service:ParentalControl:1\"></m:AuthenticateResponse><ResponseCode>000</ResponseCode></soap-env:Body></soap-env:Envelope>"},
+      "*": {"text": "<?xml version=\"1.0\"?><soap-env:Envelope xmlns:soap-env=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap-env:Body><m:GetAttachDeviceResponse xmlns:m=\"urn:NETGEAR-ROUTER:service:DeviceInfo:1\"><NewAttachDevice>1@1;192.168.1.9;printer;02:4F:00:00:00:01;wired;;;Allow</NewAttachDevice></m:GetAttachDeviceResponse><ResponseCode>000</ResponseCode></soap-env:Body></soap-env:Envelope>"}
+    }}
+  ]
+}

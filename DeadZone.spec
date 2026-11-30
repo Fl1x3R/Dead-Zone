@@ -6,7 +6,9 @@ datas = []
 binaries = []
 hiddenimports = []
 
-for pkg in ('netops', 'pysnmp', 'pyqtgraph', 'zeroconf', 'scapy'):
+# keyring - з бекендами (Windows Credential Manager знаходиться через entry points)
+# winrt - вартість з'єднання (лімітне / мобільне); імпортується лише всередині функції
+for pkg in ('netops', 'pysnmp', 'pyqtgraph', 'zeroconf', 'scapy', 'keyring', 'winrt'):
     tmp_ret = collect_all(pkg)
     datas += tmp_ret[0]
     binaries += tmp_ret[1]

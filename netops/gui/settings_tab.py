@@ -16,20 +16,40 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTime, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QCheckBox, QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
-    QScrollArea, QSlider, QSpinBox, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+    QPushButton, QScrollArea, QSlider, QSpinBox, QTimeEdit, QVBoxLayout, QWidget,
 )
 
 from netops.config.settings import Settings
+from netops.core import autostart
+from netops.core.notify_policy import CATEGORIES, MODE_LOG, MODE_OFF, MODE_POPUP, merged_config
 from netops.gui.animations import LiquidToggle
 from netops.gui.setup_screen import PRIMARY_LANGUAGES
 from netops.gui.theme import Fonts
 from netops.i18n import N_, _, current_language, set_language
 
 _MAX_CONTENT_WIDTH = 760   # на широких вікнах форма не розтягується на весь екран
+
+# Типи подій у блоці «Сповіщення» (ключі - категорії core/notify_policy.py)
+_CATEGORY_LABELS = {
+    "device_new":     N_("New device:"),
+    "device_online":  N_("Device back online:"),
+    "device_offline": N_("Device lost:"),
+    "link_load":      N_("Link load:"),
+    "latency":        N_("High latency:"),
+    "loss":           N_("Packet loss:"),
+    "data_usage":     N_("Mobile data limit:"),
+    "speedtest":      N_("Capacity measured:"),
+    "system":         N_("System messages:"),
+}
+_MODE_LABELS = (
+    (MODE_POPUP, N_("Notification")),
+    (MODE_LOG,   N_("Journal only")),
+    (MODE_OFF,   N_("Off")),
+)
 
 
 class SettingsTab(QWidget):
@@ -77,10 +97,102 @@ class SettingsTab(QWidget):
             self._apply_text(widget, text, tip)
         self._refresh_probe_status()
         self._update_lang_buttons()
+        self._fill_mode_combos()
+        self._fill_driver_combo()
+        self._fill_metered_combo()
+        self._refresh_driver_status()
+        self._retranslate_autostart()
+        self._refresh_secrets_label()
         if self._lbl_saved.text():
             self._lbl_saved.setText(
                 _("Settings were reset. The language menu will appear at the next start.")
                 if self._reset_done else _("Settings saved"))
+
+    # ------------------------------------------------------------------
+    # Драйвер роутера (0.4.4)
+    # ------------------------------------------------------------------
+
+    def _build_driver_controls(self, lyt) -> None:
+        """Логін роутера, вибір драйвера, дозвіл експериментальних драйверів і стан драйвера."""
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(8)
+        grid.addWidget(self._reg(QLabel(), N_("Router login:"),
+                                 N_("Used only to read the client list from the router. "
+                                    "Stored in Windows Credential Manager.")), 0, 0)
+        self._txt_router_user = QLineEdit()
+        self._txt_router_user.setPlaceholderText("admin")
+        grid.addWidget(self._txt_router_user, 0, 1)
+        grid.addWidget(self._reg(QLabel(), N_("Password:")), 1, 0)
+        self._txt_router_pass = QLineEdit()
+        self._txt_router_pass.setEchoMode(QLineEdit.EchoMode.Password)
+        grid.addWidget(self._txt_router_pass, 1, 1)
+        grid.addWidget(self._reg(QLabel(), N_("Router driver:")), 2, 0)
+        self._cmb_driver = QComboBox()
+        grid.addWidget(self._cmb_driver, 2, 1)
+        grid.setColumnStretch(1, 1)
+        lyt.addLayout(grid)
+        self._fill_driver_combo()
+
+        self._chk_experimental = self._reg(
+            QCheckBox(), N_("Allow experimental drivers (Huawei, ZTE, ASUS, NETGEAR, Tenda)"),
+            N_("These drivers use unofficial web interfaces. They only read data and turn themselves off "
+               "after the first error."))
+        lyt.addWidget(self._chk_experimental)
+        self._chk_dhcp = self._reg(
+            QCheckBox(), N_("Learn device names from DHCP requests (requires Npcap)"),
+            N_("Devices announce their name when they join the network. Dead Zone only listens; "
+               "it works with any router."))
+        lyt.addWidget(self._chk_dhcp)
+
+        self._lbl_driver_status = QLabel()
+        self._lbl_driver_status.setWordWrap(True)
+        self._lbl_driver_status.setStyleSheet("color: #737373; font-size: 11px;")
+        lyt.addWidget(self._lbl_driver_status)
+        self._driver_statuses = []        # None - перевіряється, [] - ще не перевірявся
+        self._refresh_driver_status()
+
+    def _fill_driver_combo(self) -> None:
+        from netops.collectors.router.drivers.registry import DRIVER_CLASSES
+
+        current = self._cmb_driver.currentData() or self._settings.get("router_driver_mode", "auto")
+        self._cmb_driver.blockSignals(True)
+        self._cmb_driver.clear()
+        self._cmb_driver.addItem(_("Automatic"), "auto")
+        for cls in DRIVER_CLASSES:
+            self._cmb_driver.addItem(cls.title + (_(" (experimental)") if cls.experimental else ""), cls.name)
+        self._cmb_driver.addItem(_("Off"), "off")
+        self._cmb_driver.setCurrentIndex(max(self._cmb_driver.findData(current), 0))
+        self._cmb_driver.blockSignals(False)
+
+    def set_driver_status(self, statuses) -> None:
+        """Стани драйверів від головного вікна: None - перевіряється, список DriverStatus - результат."""
+        self._driver_statuses = statuses
+        self._refresh_driver_status()
+
+    def _refresh_driver_status(self) -> None:
+        from netops.collectors.router.drivers.registry import ACTIVE, DISABLED, NO_DRIVER_HINT, NOT_DETECTED
+
+        statuses = self._driver_statuses
+        if statuses is None:
+            self._lbl_driver_status.setText(_("⟳ Looking for a router driver…"))
+            return
+        if not statuses:
+            self._lbl_driver_status.setText(
+                _("Router driver is off.") if self._settings.get("router_driver_mode") == "off" else "")
+            return
+        active = [s for s in statuses if s.state == ACTIVE]
+        if active:
+            self._lbl_driver_status.setText("✓ " + active[-1].describe())
+            return
+        # Лише стани, що щось пояснюють (не «тип не розпізнано» й не «вимкнено» для кожного драйвера)
+        useful = [s.describe() for s in statuses if s.state not in (NOT_DETECTED, DISABLED)]
+        lines = [_("No router driver works.")] + useful + [_(NO_DRIVER_HINT)]
+        self._lbl_driver_status.setText("\n".join(lines))
+
+    def _secret_values(self) -> Dict[str, str]:
+        return {"snmp_community": self._snmp_value(),
+                "router_username": self._txt_router_user.text().strip(),
+                "router_password": self._txt_router_pass.text()}
 
     def _refresh_probe_status(self) -> None:
         if self._probe_busy:
@@ -170,6 +282,7 @@ class SettingsTab(QWidget):
         self._btn_probe.clicked.connect(self._on_probe_click)
         row_probe.addWidget(self._btn_probe)
         lyt_router.addLayout(row_probe)
+        self._build_driver_controls(lyt_router)
 
         layout.addWidget(grp_router)
 
@@ -231,13 +344,6 @@ class SettingsTab(QWidget):
         )
         lyt_alerts.addWidget(self._chk_capture)
 
-        self._chk_notify_unknown = self._reg(
-            QCheckBox(), N_("Notify only about unknown (untrusted) devices"),
-            N_("A system notification appears for new or returning devices only if they are not marked "
-               "as your own on the Devices page. All devices are still logged either way."),
-        )
-        lyt_alerts.addWidget(self._chk_notify_unknown)
-
         row_div = QHBoxLayout()
         row_div.addWidget(self._reg(QLabel(), N_("Packets shown on the topology:"),
                                     N_("Share of packets shown in the topology animation. "
@@ -267,7 +373,15 @@ class SettingsTab(QWidget):
         row_snmp.addWidget(self._txt_snmp, stretch=1)
         lyt_alerts.addLayout(row_snmp)
 
+        self._lbl_secrets = QLabel()
+        self._lbl_secrets.setWordWrap(True)
+        self._lbl_secrets.setStyleSheet("color: #737373; font-size: 11px;")
+        lyt_alerts.addWidget(self._lbl_secrets)
+
         layout.addWidget(grp_alerts)
+        layout.addWidget(self._build_metered_group())
+        layout.addWidget(self._build_notifications_group())
+        layout.addWidget(self._build_background_group())
         layout.addStretch()
 
         # ── Нижня панель: повідомлення про збереження + кнопка «Зберегти» ───
@@ -294,6 +408,181 @@ class SettingsTab(QWidget):
         btn_save.clicked.connect(self._on_save_clicked)
         footer_lyt.addWidget(btn_save)
         outer.addWidget(footer)
+
+    def _build_notifications_group(self) -> QGroupBox:
+        """Сповіщення (0.4.4): режим кожного типу подій, пороги затримки й втрат, тихі години."""
+        grp = self._reg(QGroupBox(), N_("Notifications"))
+        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
+        lyt = QVBoxLayout(grp)
+        lyt.setSpacing(8)
+
+        hint = self._reg(QLabel(), N_("Notification - journal and a system notification; "
+                                      "Journal only - no notification; Off - the event is ignored."))
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #737373; font-size: 11px;")
+        lyt.addWidget(hint)
+
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        self._cmb_modes: Dict[str, QComboBox] = {}
+        for row, category in enumerate(CATEGORIES):
+            grid.addWidget(self._reg(QLabel(), _CATEGORY_LABELS[category]), row // 2, (row % 2) * 2)
+            combo = QComboBox()
+            combo.setMinimumWidth(150)
+            self._cmb_modes[category] = combo
+            grid.addWidget(combo, row // 2, (row % 2) * 2 + 1)
+        lyt.addLayout(grid)
+        self._fill_mode_combos()
+
+        self._chk_notify_unknown = self._reg(
+            QCheckBox(), N_("Notify only about unknown (untrusted) devices"),
+            N_("Notifications about new or returning devices appear only for devices that are not marked "
+               "as your own on the Devices page. All devices are still logged either way."),
+        )
+        lyt.addWidget(self._chk_notify_unknown)
+
+        row_rtt = QHBoxLayout()
+        row_rtt.addWidget(self._reg(QLabel(), N_("Latency, ms - warning:")))
+        self._spn_rtt_warn = QSpinBox()
+        self._spn_rtt_warn.setRange(5, 5000)
+        row_rtt.addWidget(self._spn_rtt_warn)
+        row_rtt.addWidget(self._reg(QLabel(), N_("critical:")))
+        self._spn_rtt_crit = QSpinBox()
+        self._spn_rtt_crit.setRange(10, 10000)
+        row_rtt.addWidget(self._spn_rtt_crit)
+        row_rtt.addStretch()
+        lyt.addLayout(row_rtt)
+
+        row_loss = QHBoxLayout()
+        row_loss.addWidget(self._reg(QLabel(), N_("Packet loss, % - warning:")))
+        self._spn_loss_warn = QSpinBox()
+        self._spn_loss_warn.setRange(1, 99)
+        row_loss.addWidget(self._spn_loss_warn)
+        row_loss.addWidget(self._reg(QLabel(), N_("critical:")))
+        self._spn_loss_crit = QSpinBox()
+        self._spn_loss_crit.setRange(2, 100)
+        row_loss.addWidget(self._spn_loss_crit)
+        row_loss.addStretch()
+        lyt.addLayout(row_loss)
+
+        row_quiet = QHBoxLayout()
+        self._chk_quiet = self._reg(QCheckBox(), N_("Quiet hours from"),
+                                    N_("No system notifications during these hours; events are still logged."))
+        row_quiet.addWidget(self._chk_quiet)
+        self._tm_quiet_start = QTimeEdit()
+        self._tm_quiet_start.setDisplayFormat("HH:mm")
+        row_quiet.addWidget(self._tm_quiet_start)
+        row_quiet.addWidget(self._reg(QLabel(), N_("to")))
+        self._tm_quiet_end = QTimeEdit()
+        self._tm_quiet_end.setDisplayFormat("HH:mm")
+        row_quiet.addWidget(self._tm_quiet_end)
+        row_quiet.addStretch()
+        self._chk_quiet.toggled.connect(self._tm_quiet_start.setEnabled)
+        self._chk_quiet.toggled.connect(self._tm_quiet_end.setEnabled)
+        lyt.addLayout(row_quiet)
+        return grp
+
+    def _build_metered_group(self) -> QGroupBox:
+        """Мобільне / лімітне з'єднання (0.4.4): режим, економія трафіку, місячний ліміт мобільних даних."""
+        grp = self._reg(QGroupBox(), N_("Mobile and metered connection"))
+        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
+        lyt = QVBoxLayout(grp)
+        lyt.setSpacing(8)
+
+        self._lbl_connection = QLabel()
+        self._lbl_connection.setWordWrap(True)
+        self._lbl_connection.setStyleSheet("color: #737373; font-size: 11px;")
+        lyt.addWidget(self._lbl_connection)
+
+        row_mode = QHBoxLayout()
+        row_mode.addWidget(self._reg(
+            QLabel(), N_("Metered connection:"),
+            N_("Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered "
+               "when Windows does not know.")))
+        self._cmb_metered = QComboBox()
+        self._cmb_metered.setMinimumWidth(200)
+        row_mode.addWidget(self._cmb_metered)
+        row_mode.addStretch()
+        lyt.addLayout(row_mode)
+        self._fill_metered_combo()
+
+        self._chk_save_traffic = self._reg(
+            QCheckBox(), N_("On a metered connection, pause the speed test and trace the route less often"))
+        lyt.addWidget(self._chk_save_traffic)
+
+        row_limit = QHBoxLayout()
+        row_limit.addWidget(self._reg(QLabel(), N_("Monthly mobile data limit, MB (0 = none):"),
+                                      N_("Traffic of this PC is counted only while the connection is metered.")))
+        self._spn_data_limit = QSpinBox()
+        self._spn_data_limit.setRange(0, 10_000_000)
+        self._spn_data_limit.setSingleStep(500)
+        row_limit.addWidget(self._spn_data_limit)
+        row_limit.addWidget(self._reg(QLabel(), N_("warn at, %:")))
+        self._spn_data_warn = QSpinBox()
+        self._spn_data_warn.setRange(10, 99)
+        row_limit.addWidget(self._spn_data_warn)
+        row_limit.addStretch()
+        lyt.addLayout(row_limit)
+        return grp
+
+    def _fill_metered_combo(self) -> None:
+        current = self._cmb_metered.currentData() or self._settings.get("metered_mode", "auto")
+        self._cmb_metered.blockSignals(True)
+        self._cmb_metered.clear()
+        for value, label in (("auto", N_("Automatic")), ("on", N_("Always metered")), ("off", N_("Never metered"))):
+            self._cmb_metered.addItem(_(label), value)
+        self._cmb_metered.setCurrentIndex(max(self._cmb_metered.findData(current), 0))
+        self._cmb_metered.blockSignals(False)
+
+    def set_connection_text(self, text: str) -> None:
+        """Поточне підключення від головного вікна (тип, лімітне, IPv6, хотспот телефону)."""
+        self._lbl_connection.setText(text)
+
+    def _build_background_group(self) -> QGroupBox:
+        """Робота у фоні (0.4.4): закриття в трей і автозапуск з Windows."""
+        grp = self._reg(QGroupBox(), N_("Background work"))
+        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
+        lyt = QVBoxLayout(grp)
+        lyt.setSpacing(8)
+        self._chk_close_tray = self._reg(
+            QCheckBox(), N_("Closing the window keeps Dead Zone running in the tray"),
+            N_("Monitoring and notifications continue. Quit from the tray icon menu."))
+        lyt.addWidget(self._chk_close_tray)
+        self._chk_autostart = QCheckBox()
+        lyt.addWidget(self._chk_autostart)
+        self._retranslate_autostart()
+        return grp
+
+    def _retranslate_autostart(self) -> None:
+        self._chk_autostart.setText(_("Start with Windows (minimized to the tray)"))
+        if autostart.is_supported():
+            self._chk_autostart.setEnabled(True)
+            self._chk_autostart.setToolTip(_("Adds Dead Zone to your Windows startup apps. "
+                                             "No administrator rights are needed."))
+        else:
+            self._chk_autostart.setEnabled(False)
+            self._chk_autostart.setToolTip(_("Available only in the installed program (Dead Zone.exe), "
+                                             "not when running from the source code."))
+
+    def _fill_mode_combos(self) -> None:
+        """Пункти режимів поточною мовою; вибране значення зберігається."""
+        for combo in self._cmb_modes.values():
+            current = combo.currentData()
+            combo.blockSignals(True)
+            combo.clear()
+            for mode, label in _MODE_LABELS:
+                combo.addItem(_(label), mode)
+            idx = combo.findData(current)
+            combo.setCurrentIndex(max(idx, 0))
+            combo.blockSignals(False)
+
+    def _refresh_secrets_label(self) -> None:
+        if self._settings.secrets_in_credential_manager:
+            self._lbl_secrets.setText(_("The SNMP community and router password are stored in "
+                                        "Windows Credential Manager."))
+        else:
+            self._lbl_secrets.setText(_("Windows Credential Manager is unavailable: secrets are stored in "
+                                        "config/secrets.json."))
 
     # ------------------------------------------------------------------
     # Значення: читання з налаштувань / запис
@@ -329,7 +618,32 @@ class SettingsTab(QWidget):
         self._chk_speedtest.setChecked(bool(s.get("speedtest_enabled", True)))
         self._chk_capture.setChecked(bool(s.get("packet_capture_enabled", False)))
         self._chk_notify_unknown.setChecked(bool(s.get("notify_only_unknown_devices", False)))
+        notif = merged_config(s.get("notifications"))
+        for category, combo in self._cmb_modes.items():
+            combo.setCurrentIndex(max(combo.findData(notif["modes"][category]), 0))
+        self._spn_rtt_warn.setValue(int(notif["rtt_warn_ms"]))
+        self._spn_rtt_crit.setValue(int(notif["rtt_crit_ms"]))
+        self._spn_loss_warn.setValue(int(notif["loss_warn_pct"]))
+        self._spn_loss_crit.setValue(int(notif["loss_crit_pct"]))
+        quiet = notif["quiet_hours"]
+        self._chk_quiet.setChecked(bool(quiet["enabled"]))
+        self._tm_quiet_start.setTime(QTime.fromString(quiet["start"], "HH:mm"))
+        self._tm_quiet_end.setTime(QTime.fromString(quiet["end"], "HH:mm"))
+        self._tm_quiet_start.setEnabled(self._chk_quiet.isChecked())
+        self._tm_quiet_end.setEnabled(self._chk_quiet.isChecked())
+        self._chk_close_tray.setChecked(bool(s.get("close_to_tray", False)))
+        self._chk_autostart.setChecked(autostart.is_enabled())
+        self._refresh_secrets_label()
         self._txt_snmp.setText(s.get_secret("snmp_community", "public"))
+        self._txt_router_user.setText(s.get_secret("router_username", ""))
+        self._txt_router_pass.setText(s.get_secret("router_password", ""))
+        self._cmb_driver.setCurrentIndex(max(self._cmb_driver.findData(s.get("router_driver_mode", "auto")), 0))
+        self._chk_experimental.setChecked(bool(s.get("router_drivers_experimental", False)))
+        self._chk_dhcp.setChecked(bool(s.get("dhcp_sniff_enabled", True)))
+        self._cmb_metered.setCurrentIndex(max(self._cmb_metered.findData(s.get("metered_mode", "auto")), 0))
+        self._chk_save_traffic.setChecked(bool(s.get("metered_save_traffic", True)))
+        self._spn_data_limit.setValue(int(float(s.get("mobile_data_limit_mb", 0) or 0)))
+        self._spn_data_warn.setValue(int(float(s.get("mobile_data_warn_pct", 80) or 80)))
         self._probe_method = str(s.get("router_method", "") or "")
         self._refresh_probe_status()
         self._remember_values()
@@ -337,7 +651,8 @@ class SettingsTab(QWidget):
     def _remember_values(self) -> None:
         """Знімок полів: зберігаються лише ті значення, які користувач змінив."""
         self._loaded = self._collect()
-        self._loaded_snmp = self._snmp_value()
+        self._loaded_secrets = self._secret_values()
+        self._loaded_autostart = self._chk_autostart.isChecked()
 
     def _changed_values(self) -> Dict[str, Any]:
         return {key: value for key, value in self._collect().items() if self._loaded.get(key) != value}
@@ -356,6 +671,26 @@ class SettingsTab(QWidget):
             "notify_only_unknown_devices": bool(self._chk_notify_unknown.isChecked()),
             "packet_display_percent": int(self._sld_divisor.value()),
             "packet_auto_fps": bool(self._btn_auto.isChecked()),
+            "close_to_tray": bool(self._chk_close_tray.isChecked()),
+            "router_driver_mode": self._cmb_driver.currentData() or "auto",
+            "router_drivers_experimental": bool(self._chk_experimental.isChecked()),
+            "dhcp_sniff_enabled": bool(self._chk_dhcp.isChecked()),
+            "metered_mode": self._cmb_metered.currentData() or "auto",
+            "metered_save_traffic": bool(self._chk_save_traffic.isChecked()),
+            "mobile_data_limit_mb": int(self._spn_data_limit.value()),
+            "mobile_data_warn_pct": int(self._spn_data_warn.value()),
+            "notifications": {
+                "modes": {category: combo.currentData() for category, combo in self._cmb_modes.items()},
+                "quiet_hours": {
+                    "enabled": bool(self._chk_quiet.isChecked()),
+                    "start": self._tm_quiet_start.time().toString("HH:mm"),
+                    "end": self._tm_quiet_end.time().toString("HH:mm"),
+                },
+                "rtt_warn_ms": int(self._spn_rtt_warn.value()),
+                "rtt_crit_ms": int(self._spn_rtt_crit.value()),
+                "loss_warn_pct": int(self._spn_loss_warn.value()),
+                "loss_crit_pct": int(self._spn_loss_crit.value()),
+            },
         }
         ip = self._txt_gw.text().strip()
         if ip:
@@ -366,20 +701,32 @@ class SettingsTab(QWidget):
         return self._txt_snmp.text().strip() or "public"
 
     def _is_dirty(self) -> bool:
-        return bool(self._changed_values()) or self._snmp_value() != self._loaded_snmp
+        return (bool(self._changed_values()) or self._secret_values() != self._loaded_secrets
+                or self._chk_autostart.isChecked() != self._loaded_autostart)
+
+    def _thresholds_valid(self) -> bool:
+        """Критичні пороги (навантаження, затримка, втрати) мають бути вищими за попередження."""
+        return (self._spn_crit.value() > self._spn_warn.value()
+                and self._spn_rtt_crit.value() > self._spn_rtt_warn.value()
+                and self._spn_loss_crit.value() > self._spn_loss_warn.value())
 
     def _commit(self, show_errors: bool) -> bool:
         """Зберегти значення. False, якщо вони некоректні (пороги); show_errors - показати попередження."""
-        if self._spn_crit.value() <= self._spn_warn.value():   # критичний поріг має бути вищим за попередження
+        if not self._thresholds_valid():
             if show_errors:
                 QMessageBox.warning(self, _("Thresholds"),
                                     _("The critical threshold must be higher than the warning one."))
             return False
         if not self._is_dirty():
             return True
+        if self._chk_autostart.isChecked() != self._loaded_autostart:
+            if not autostart.set_enabled(self._chk_autostart.isChecked()):
+                self._chk_autostart.setChecked(autostart.is_enabled())
         for key, value in self._changed_values().items():
             self._settings.set(key, value)
-        self._settings.set_secret("snmp_community", self._snmp_value())
+        for key, value in self._secret_values().items():
+            if value != self._loaded_secrets.get(key):      # незмінені секрети не перезаписуються
+                self._settings.set_secret(key, value)
         self._settings.save()
         self._remember_values()
         self.saved.emit()
@@ -495,7 +842,7 @@ class SettingsTab(QWidget):
                 background: transparent;
                 font-family: 'Montserrat', sans-serif;
             }
-            QLineEdit, QSpinBox, QComboBox {
+            QLineEdit, QSpinBox, QComboBox, QTimeEdit {
                 background-color: #252627;
                 color: #CAC9C9;
                 border: 1px solid #969696;
@@ -503,7 +850,7 @@ class SettingsTab(QWidget):
                 padding: 2px 8px;
                 font-family: 'Montserrat', sans-serif;
             }
-            QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
+            QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QTimeEdit:focus {
                 border-color: #8A0F0F;
             }
             QPushButton {

@@ -13,6 +13,19 @@ def _isolated_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(settings_module, "_SETTINGS_FILE", tmp_path / "settings.json")
     monkeypatch.setattr(settings_module, "_SECRETS_FILE", tmp_path / "secrets.json")
     monkeypatch.setattr(settings_module.Settings, "_instance", None)
+    # Секрети - у пам'яті, а не в Windows Credential Manager користувача
+    from netops.config.secret_store import MemoryStore
+    store = MemoryStore()
+    monkeypatch.setattr(settings_module.Settings, "_store_factory", lambda: store)
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _isolated_autostart(monkeypatch):
+    """Жоден тест не пише в HKCU\\...\\Run: реєстр підмінено словником."""
+    import netops.core.autostart as autostart_module
+
+    monkeypatch.setattr(autostart_module, "_registry", autostart_module.MemoryRegistry())
     yield
 
 
@@ -26,6 +39,40 @@ def _isolated_data(tmp_path, monkeypatch):
     (root / "data").mkdir(parents=True)
     monkeypatch.setattr(database_module, "_PROJECT_ROOT", root)
     monkeypatch.setattr(database_module, "_DEFAULT_DB_PATH", root / "data" / "netops.db")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _no_real_router_or_dhcp(monkeypatch):
+    """Головне вікно в тестах не входить у справжній роутер і не слухає DHCP у мережі користувача:
+    вибір драйвера одразу повертає «немає драйвера», прослуховування DHCP не запускається.
+    Самі драйвери перевіряються на фікстурах (tests/test_router_drivers.py)."""
+    import netops.collectors.dhcp_sniff as dhcp_module
+    import netops.collectors.lan_scan as lan_scan_module
+    import netops.gui.main_window as main_window_module
+
+    # Без справжніх ARP-запитів (SendARP) до мережі користувача: кожне головне вікно в тестах запускало
+    # 254 запити, потоки яких переживали вікно; за сотню таких потоків набір падав з access violation.
+    monkeypatch.setattr(lan_scan_module, "_SEND_ARP", None)
+
+    # Головне вікно не запускає справжні колектори (ping, traceroute, speedtest-завантаження з інтернету,
+    # LAN-скан): їхні QThread переживали вікно, а знищення вікна з робочими потоками валило процес
+    # (access violation наприкінці повного прогону). Тести колекторів перевіряють їх окремо.
+    monkeypatch.setattr(main_window_module.MainWindow, "_start_collectors",
+                        lambda self: self._lbl_status.setText(main_window_module._("Collectors running")))
+    # Без справжнього зонду роутера: він стартував колектор UPnP поза _start_collectors, потік якого
+    # переживав вікно (access violation у processEvents наступного тесту). Зонд перевіряє test_router_probe.
+    monkeypatch.setattr(main_window_module.MainWindow, "_auto_probe_router",
+                        lambda self: self._on_probe_finished(None))
+    monkeypatch.setattr(main_window_module._DriverThread, "run",
+                        lambda self: self.driver_selected.emit(None, []))
+    # Speedtest (тестове завантаження 10 МБ з інтернету) вмикається політикою лімітного з'єднання поза
+    # _start_collectors: у тестах лише позначка «працює», без потоку й мережі.
+    import netops.collectors.speedtest as speedtest_module
+    monkeypatch.setattr(speedtest_module.SpeedtestCollector, "start_collecting",
+                        lambda self: setattr(self, "_running", True))
+    monkeypatch.setattr(dhcp_module.DhcpSnifferCollector, "start_sniffing", lambda self: None)
+    monkeypatch.setattr(dhcp_module.DhcpSnifferCollector, "stop_sniffing", lambda self: None)
     yield
 
 

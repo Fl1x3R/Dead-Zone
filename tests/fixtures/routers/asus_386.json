@@ -1,0 +1,15 @@
+{
+  "_source": "Asuswrt web UI as described by community projects (appGet.cgi hooks get_clientlist(), netdev(appobj); login.cgi with login_authorization); firmware 3.0.0.4.386. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/Main_Login.asp", "text": "<html><title>ASUS Login</title><form action=\"login.cgi\"><input name=\"login_authorization\"></form></html>"},
+    {"method": "POST", "path": "/login.cgi", "json": {"asus_token": "TOKEN386"}},
+    {"method": "GET", "path": "/appGet.cgi", "json": {
+      "get_clientlist": {
+        "02:A5:00:00:00:01": {"type": "2", "defaultType": "0", "name": "Galaxy", "nickName": "", "ip": "192.168.50.10", "mac": "02:A5:00:00:00:01", "isWL": "2", "isOnline": "1", "rssi": "-55"},
+        "02:A5:00:00:00:02": {"name": "DESKTOP", "nickName": "Gaming PC", "ip": "192.168.50.11", "mac": "02:A5:00:00:00:02", "isWL": "0", "isOnline": "1", "rssi": "0"},
+        "maclist": ["02:A5:00:00:00:01", "02:A5:00:00:00:02"]
+      },
+      "netdev": {"INTERNET_rx": "0x1000", "INTERNET_tx": "0x200"}
+    }}
+  ]
+}

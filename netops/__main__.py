@@ -12,6 +12,24 @@ import netops
 from netops.gui.loading_screen import LoadingScreen
 
 
+def _start_minimized(app: QApplication) -> bool:
+    """Створити головне вікно без показу (лише трей). False - показати звичайний запуск."""
+    from PySide6.QtWidgets import QSystemTrayIcon
+    from netops.config.settings import Settings
+
+    if not Settings.instance().get("setup_completed", False):
+        return False
+    from netops.gui.main_window import MainWindow
+
+    window = MainWindow()
+    app._main_window = window
+    if QSystemTrayIcon.isSystemTrayAvailable():
+        app.setQuitOnLastWindowClosed(False)   # вікна ще немає на екрані; вихід - з меню трея
+    else:
+        window.showMinimized()                 # без трея - хоча б на панелі завдань
+    return True
+
+
 def main() -> None:
     # Забезпечення відображення іконки у панелі завдань Windows
     try:
@@ -50,6 +68,11 @@ def main() -> None:
         set_language(Settings.instance().get("language", "uk"))
     except Exception:
         pass
+
+    # Автозапуск з Windows (--minimized, версія 0.4.4): без екрана завантаження, одразу в трей.
+    # Перший запуск (екран вибору мови ще не пройдено) завжди показує вікно.
+    if "--minimized" in sys.argv[1:] and _start_minimized(app):
+        sys.exit(app.exec())
 
     loading = LoadingScreen()
     loading_started = QElapsedTimer()

@@ -20,17 +20,21 @@ from PySide6.QtWidgets import (
 )
 
 from netops.analysis.graph import NetworkGraph
+from netops.core.database import Database
 from netops.core.labels import is_private_vendor, node_state_label, node_type_label, vendor_label
 from netops.core.models import Node, NodeType
 from netops.gui.theme import Colors
 from netops.i18n import N_, _
 
-_COLUMNS = ("name", "type", "vendor", "model", "ip", "mac", "state", "trusted", "last_seen")
+_COLUMNS = ("name", "type", "vendor", "model", "ip", "mac", "state", "trusted", "online_7d", "last_seen")
 _HEADERS: Dict[str, str] = {
     "name": N_("Name"), "type": N_("Type"), "vendor": N_("Vendor"), "model": N_("Model"),
-    "ip": "IP", "mac": "MAC", "state": N_("State"), "trusted": N_("Own"), "last_seen": N_("Last Active"),
+    "ip": "IP", "mac": "MAC", "state": N_("State"), "trusted": N_("Own"),
+    "online_7d": N_("Online, 7 days"), "last_seen": N_("Last Active"),
 }
 _REFRESH_MS = 3000
+_SORT_ROLE = Qt.ItemDataRole.UserRole   # сортування за значенням (години онлайн - числом, а не текстом)
+_WEEK_S = 7 * 86400
 
 
 def _lan_nodes(graph: NetworkGraph) -> List[Node]:
@@ -46,11 +50,14 @@ class _DevicesModel(QAbstractTableModel):
         super().__init__(parent)
         self._nodes: List[Node] = []
         self.trusted: Dict[str, bool] = {}
+        self.online_s: Dict[str, float] = {}   # час онлайн за 7 днів (історія доступності, 0.4.4)
 
-    def set_rows(self, nodes: List[Node], trusted: Dict[str, bool]) -> None:
+    def set_rows(self, nodes: List[Node], trusted: Dict[str, bool],
+                 online_s: Optional[Dict[str, float]] = None) -> None:
         self.beginResetModel()
         self._nodes = nodes
         self.trusted = trusted
+        self.online_s = online_s or {}
         self.endResetModel()
 
     def node_at(self, row: int) -> Optional[Node]:
@@ -74,6 +81,12 @@ class _DevicesModel(QAbstractTableModel):
         column = _COLUMNS[index.column()]
         if role == Qt.ItemDataRole.DisplayRole:
             return self._text(node, column)
+        if role == _SORT_ROLE:
+            if column == "online_7d":
+                return self.online_s.get(node.id, 0.0)
+            if column == "last_seen":
+                return node.last_seen or 0.0
+            return self._text(node, column).lower()
         if role == Qt.ItemDataRole.ForegroundRole and column == "state":
             online = node.state.value == "online"
             return QColor(Colors.TOPOLOGY_ONLINE if online else Colors.TEXT_MUTED)
@@ -99,6 +112,10 @@ class _DevicesModel(QAbstractTableModel):
             return node_state_label(node.state)
         if column == "trusted":
             return _("Yes") if self.trusted.get(node.id) else _("No")
+        if column == "online_7d":
+            secs = self.online_s.get(node.id, 0.0)
+            hours, rem = divmod(int(secs), 3600)
+            return _("{h} h {m} min").format(h=hours, m=rem // 60) if secs else dash
         if column == "last_seen":
             return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(node.last_seen)) if node.last_seen else dash
         return ""
@@ -164,12 +181,14 @@ class DevicesTab(QWidget):
 
     node_activated = Signal(str)   # подвійний клік по рядку -> показати вузол на топології (node_id)
 
-    def __init__(self, graph: NetworkGraph, parent=None) -> None:
+    def __init__(self, graph: NetworkGraph, db: Optional[Database] = None, parent=None) -> None:
         super().__init__(parent)
         self._graph = graph
+        self._db = db                     # історія доступності (колонка «Онлайн, 7 днів»)
         self._model = _DevicesModel()
         self._proxy = _DevicesFilter()
         self._proxy.setSourceModel(self._model)
+        self._proxy.setSortRole(_SORT_ROLE)
         self._setup_ui()
         # Лічильник «Пристроїв: N» - одразу після будь-якої зміни видимих рядків (пошук, фільтри, оновлення)
         for signal in (self._proxy.rowsInserted, self._proxy.rowsRemoved,
@@ -283,9 +302,10 @@ class DevicesTab(QWidget):
     def refresh(self) -> None:
         nodes = _lan_nodes(self._graph)
         trusted = {n.id: self._graph.is_trusted(n.id) for n in nodes}
+        online_s = self._db.presence_seconds(time.time() - _WEEK_S) if self._db is not None else {}
         selected_id = self._selected_node_id()
         scroll = self._table.verticalScrollBar().value()   # скидання моделі прокручує вгору - повернути
-        self._model.set_rows(nodes, trusted)
+        self._model.set_rows(nodes, trusted, online_s)
         if selected_id:
             self._reselect(selected_id)
         self._table.verticalScrollBar().setValue(scroll)

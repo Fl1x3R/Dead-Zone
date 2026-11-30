@@ -1,0 +1,11 @@
+{
+  "_source": "Tenda AC web UI JavaScript (login/Auth with md5 password, goform/getQos?modules=onlineList); AC10/AC15-style firmware. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/login.html", "text": "<html><head><title>Tenda Wi-Fi</title></head><body>Tenda</body></html>"},
+    {"method": "POST", "path": "/login/Auth", "status": 302, "headers": {"Location": "/main.html", "Set-Cookie": "password=abc; path=/"}, "text": ""},
+    {"method": "GET", "path": "/goform/getQos", "json": {"onlineList": [
+      {"qosListHostname": "Redmi-Note", "qosListRemark": "", "qosListIP": "192.168.0.101", "qosListMac": "02:7e:00:00:00:01", "qosListConnectType": "wifi", "qosListDownSpeed": "0"},
+      {"qosListHostname": "DESKTOP-1", "qosListRemark": "Office PC", "qosListIP": "192.168.0.102", "qosListMac": "02:7e:00:00:00:02", "qosListConnectType": "wires"}
+    ]}}
+  ]
+}

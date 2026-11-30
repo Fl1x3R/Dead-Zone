@@ -1,0 +1,20 @@
+{
+  "_source": "TR-064 (Broadband Forum TR-064 Issue 2, LANHostsMgmt / Hosts:1 GetGenericHostEntry) and AVM TR-064 docs (avm.de/service/schnittstellen); older FRITZ!OS without X_AVM-DE_GetHostListPath",
+  "routes": [
+    {"method": "GET", "path": "/tr64desc.xml", "xml": "<?xml version=\"1.0\"?><root xmlns=\"urn:dslforum-org:device-1-0\"><systemVersion><Display>113.06.36</Display></systemVersion><device><deviceType>urn:dslforum-org:device:InternetGatewayDevice:1</deviceType><modelName>FRITZ!Box 7490</modelName><serviceList><service><serviceType>urn:dslforum-org:service:DeviceInfo:1</serviceType><controlURL>/upnp/control/deviceinfo</controlURL></service></serviceList><deviceList><device><deviceType>urn:dslforum-org:device:LANDevice:1</deviceType><serviceList><service><serviceType>urn:dslforum-org:service:Hosts:1</serviceType><serviceId>urn:LanDeviceHosts-com:serviceId:Hosts1</serviceId><controlURL>/upnp/control/hosts</controlURL><SCPDURL>/hostsSCPD.xml</SCPDURL></service></serviceList></device><device><deviceType>urn:dslforum-org:device:WANDevice:1</deviceType><serviceList><service><serviceType>urn:dslforum-org:service:WANCommonInterfaceConfig:1</serviceType><controlURL>/upnp/control/wancommonifconfig1</controlURL></service></serviceList></device></deviceList></device></root>"},
+    {"method": "POST", "path": "/upnp/control/hosts", "soap": {
+      "X_AVM-DE_GetHostListPath": {"fault": "401"},
+      "GetHostNumberOfEntries": {"NewHostNumberOfEntries": "2"},
+      "GetGenericHostEntry": [
+        {"NewIPAddress": "192.168.178.20", "NewAddressSource": "DHCP", "NewLeaseTimeRemaining": "800", "NewMACAddress": "02:12:00:00:00:01",
+         "NewInterfaceType": "802.11", "NewActive": "1", "NewHostName": "Pixel-6"},
+        {"NewIPAddress": "192.168.178.21", "NewAddressSource": "DHCP", "NewLeaseTimeRemaining": "0", "NewMACAddress": "02:12:00:00:00:02",
+         "NewInterfaceType": "Ethernet", "NewActive": "0", "NewHostName": "nas"}
+      ]
+    }},
+    {"method": "POST", "path": "/upnp/control/wancommonifconfig1", "soap": {
+      "GetTotalBytesReceived": {"NewTotalBytesReceived": "4000000"},
+      "GetTotalBytesSent": {"NewTotalBytesSent": "300000"}
+    }}
+  ]
+}

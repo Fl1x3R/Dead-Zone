@@ -1,0 +1,11 @@
+{
+  "_source": "AVM TR-064 docs (x_hostsSCPD: X_AVM-DE_GetHostListPath returns a path to an XML list with Item/Index/IPAddress/MACAddress/Active/HostName/InterfaceType/X_AVM-DE_Port); FRITZ!OS 7.x",
+  "routes": [
+    {"method": "GET", "path": "/tr64desc.xml", "xml": "<?xml version=\"1.0\"?><root xmlns=\"urn:dslforum-org:device-1-0\"><systemVersion><Display>154.07.57</Display></systemVersion><device><modelName>FRITZ!Box 7590</modelName><deviceList><device><serviceList><service><serviceType>urn:dslforum-org:service:Hosts:1</serviceType><controlURL>/upnp/control/hosts</controlURL></service></serviceList></device></deviceList></device></root>"},
+    {"method": "POST", "path": "/upnp/control/hosts", "soap": {
+      "X_AVM-DE_GetHostListPath": {"NewX_AVM-DE_HostListPath": "/devicehostlist.lua?sid=abc123"},
+      "GetHostNumberOfEntries": {"NewHostNumberOfEntries": "2"}
+    }},
+    {"method": "GET", "path": "/devicehostlist.lua", "xml": "<?xml version=\"1.0\"?><List><Item><Index>1</Index><IPAddress>192.168.178.30</IPAddress><MACAddress>02:13:00:00:00:01</MACAddress><Active>1</Active><HostName>Work-Laptop</HostName><InterfaceType>Ethernet</InterfaceType><X_AVM-DE_Port>2</X_AVM-DE_Port><X_AVM-DE_Speed>1000</X_AVM-DE_Speed></Item><Item><Index>2</Index><IPAddress>192.168.178.31</IPAddress><MACAddress>02:13:00:00:00:02</MACAddress><Active>1</Active><HostName>iPhone</HostName><InterfaceType>802.11</InterfaceType><X_AVM-DE_Port>0</X_AVM-DE_Port></Item></List>"}
+  ]
+}

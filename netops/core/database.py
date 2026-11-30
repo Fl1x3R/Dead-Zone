@@ -20,7 +20,7 @@ import time
 from contextlib import contextmanager
 import sys
 from pathlib import Path
-from typing import Dict, Generator, List, Optional
+from typing import Dict, Generator, Iterable, List, Optional
 
 from netops.core.models import (
     DeviceOverride,
@@ -120,15 +120,37 @@ CREATE TABLE IF NOT EXISTS device_overrides (
     trusted     INTEGER NOT NULL DEFAULT 0,
     updated_at  REAL NOT NULL
 );
+
+-- Інтервали «онлайн» пристроїв LAN (версія 0.4.4): один рядок на безперервний час у мережі,
+-- а не на кожен скан. end_ts IS NULL - пристрій онлайн зараз.
+CREATE TABLE IF NOT EXISTS presence (
+    rowid    INTEGER PRIMARY KEY AUTOINCREMENT,
+    node_id  TEXT NOT NULL,
+    start_ts REAL NOT NULL,
+    end_ts   REAL
+);
+
+CREATE INDEX IF NOT EXISTS idx_presence_node ON presence (node_id, start_ts);
+CREATE INDEX IF NOT EXISTS idx_presence_open ON presence (end_ts);
+
+-- Трафік ПК на лімітному (мобільному) з'єднанні, байти за добу (версія 0.4.4). day - 'YYYY-MM-DD'
+CREATE TABLE IF NOT EXISTS data_usage (
+    day TEXT PRIMARY KEY,
+    rx  INTEGER NOT NULL DEFAULT 0,
+    tx  INTEGER NOT NULL DEFAULT 0
+);
 """
 
 # Версія схеми БД (PRAGMA user_version). Кожне підвищення - окрема функція _migrate_to_vN.
-_SCHEMA_VERSION = 3
+# v4 (0.4.4): таблиці presence і data_usage (створюються DDL, перенесення даних не потрібне)
+_SCHEMA_VERSION = 4
 
 # Політика очищення: зберігаємо метрики не довше 7 діб
 _METRICS_MAX_AGE_S: float = 7 * 24 * 3600
 # Події зберігаємо 30 діб
 _EVENTS_MAX_AGE_S:  float = 30 * 24 * 3600
+# Історія доступності (presence) - 90 діб за замовчуванням (налаштування presence_retention_days)
+_PRESENCE_DEFAULT_DAYS: float = 90
 
 
 class Database:
@@ -178,6 +200,7 @@ class Database:
         self._conn.executescript(_DDL)
         self._conn.commit()
         self._migrate()
+        self.close_dangling_presence()   # програма могла завершитись аварійно з відкритими інтервалами
         self.cleanup_old_data()   # політика зберігання: метрики 7 діб, події 30 діб (NF-3)
 
     def _migrate(self) -> None:
@@ -506,6 +529,17 @@ class Database:
         ).fetchall()
         return [dict(r) for r in rows]
 
+    def metric_summary(self, obj_id: str, since_ts: float, until_ts: Optional[float] = None) -> dict:
+        """Середні RTT і втрати, кількість вимірів і час першого виміру за проміжок (для звіту за період)."""
+        assert self._conn
+        until_ts = time.time() if until_ts is None else until_ts
+        row = self._conn.execute(
+            "SELECT AVG(rtt_ms) AS rtt, AVG(loss_pct) AS loss, COUNT(*) AS n, MIN(ts) AS first "
+            "FROM metrics WHERE id = ? AND ts >= ? AND ts <= ?",
+            (obj_id, since_ts, until_ts),
+        ).fetchone()
+        return {"rtt": row["rtt"], "loss": row["loss"], "count": row["n"], "first_ts": row["first"]}
+
     # ------------------------------------------------------------------
     # Events
     # ------------------------------------------------------------------
@@ -550,12 +584,99 @@ class Database:
         return [_row_to_event(r) for r in rows]
 
     # ------------------------------------------------------------------
+    # Presence (історія доступності, версія 0.4.4)
+    # ------------------------------------------------------------------
+
+    def update_presence(self, online_ids: Iterable[str], ts: Optional[float] = None) -> None:
+        """
+        Стан після скану: відкрити інтервал для щойно онлайн-пристроїв, закрити - для тих, що зникли.
+        Пристрій, що лишається онлайн, нового рядка не отримує.
+        """
+        ts = time.time() if ts is None else ts
+        online = set(online_ids)
+        with self._cursor() as cur:
+            open_ids = {r[0] for r in cur.execute("SELECT node_id FROM presence WHERE end_ts IS NULL")}
+            for node_id in open_ids - online:
+                cur.execute("UPDATE presence SET end_ts = ? WHERE node_id = ? AND end_ts IS NULL", (ts, node_id))
+            cur.executemany("INSERT INTO presence (node_id, start_ts, end_ts) VALUES (?, ?, NULL)",
+                            [(node_id, ts) for node_id in sorted(online - open_ids)])
+
+    def close_presence(self, ts: Optional[float] = None) -> None:
+        """Закрити всі відкриті інтервали (вихід із програми, пауза моніторингу)."""
+        ts = time.time() if ts is None else ts
+        with self._cursor() as cur:
+            cur.execute("UPDATE presence SET end_ts = MAX(start_ts, ?) WHERE end_ts IS NULL", (ts,))
+
+    def close_dangling_presence(self) -> None:
+        """
+        Відкриті інтервали з попереднього запуску (аварійне завершення): кінець - останній раз,
+        коли пристрій бачили (nodes.last_seen), але не раніше за початок інтервалу.
+        """
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                UPDATE presence SET end_ts = MAX(start_ts, COALESCE(
+                    (SELECT last_seen FROM nodes WHERE nodes.id = presence.node_id), start_ts))
+                WHERE end_ts IS NULL
+                """
+            )
+
+    def presence_seconds(self, since_ts: float, until_ts: Optional[float] = None) -> Dict[str, float]:
+        """Час онлайн кожного пристрою за проміжок (інтервали обрізаються його межами)."""
+        assert self._conn
+        until_ts = time.time() if until_ts is None else until_ts
+        rows = self._conn.execute(
+            """
+            SELECT node_id,
+                   SUM(MIN(COALESCE(end_ts, :until), :until) - MAX(start_ts, :since)) AS secs
+            FROM presence
+            WHERE start_ts < :until AND COALESCE(end_ts, :until) > :since
+            GROUP BY node_id
+            """,
+            {"since": since_ts, "until": until_ts},
+        ).fetchall()
+        return {r["node_id"]: float(r["secs"] or 0.0) for r in rows}
+
+    def presence_intervals(self, node_id: str, since_ts: float) -> List[tuple]:
+        """Інтервали (start_ts, end_ts|None) одного пристрою, що перетинають проміжок від since_ts."""
+        assert self._conn
+        rows = self._conn.execute(
+            "SELECT start_ts, end_ts FROM presence WHERE node_id = ? AND COALESCE(end_ts, 9e18) > ? "
+            "ORDER BY start_ts", (node_id, since_ts),
+        ).fetchall()
+        return [(r["start_ts"], r["end_ts"]) for r in rows]
+
+    # ------------------------------------------------------------------
+    # Data usage (лімітне з'єднання)
+    # ------------------------------------------------------------------
+
+    def add_data_usage(self, day: str, rx: int, tx: int) -> None:
+        """Додати байти до лічильника доби day ('YYYY-MM-DD')."""
+        if rx <= 0 and tx <= 0:
+            return
+        with self._cursor() as cur:
+            cur.execute(
+                "INSERT INTO data_usage (day, rx, tx) VALUES (?, ?, ?) "
+                "ON CONFLICT(day) DO UPDATE SET rx = rx + excluded.rx, tx = tx + excluded.tx",
+                (day, max(int(rx), 0), max(int(tx), 0)),
+            )
+
+    def data_usage(self, first_day: str, last_day: str) -> tuple:
+        """(rx, tx) байтів за дні first_day..last_day включно."""
+        assert self._conn
+        row = self._conn.execute(
+            "SELECT COALESCE(SUM(rx), 0), COALESCE(SUM(tx), 0) FROM data_usage WHERE day BETWEEN ? AND ?",
+            (first_day, last_day),
+        ).fetchone()
+        return int(row[0]), int(row[1])
+
+    # ------------------------------------------------------------------
     # Maintenance
     # ------------------------------------------------------------------
 
-    def cleanup_old_data(self) -> None:
+    def cleanup_old_data(self, presence_days: float = _PRESENCE_DEFAULT_DAYS) -> None:
         """
-        Видалити застарілі метрики та події згідно з політикою зберігання.
+        Видалити застарілі метрики, події та закриті інтервали presence згідно з політикою зберігання.
         Рекомендується викликати раз на добу.
         """
         now = time.time()
@@ -567,6 +688,14 @@ class Database:
             cur.execute(
                 "DELETE FROM events WHERE ts < ?",
                 (now - _EVENTS_MAX_AGE_S,),
+            )
+            cur.execute(
+                "DELETE FROM presence WHERE end_ts IS NOT NULL AND end_ts < ?",
+                (now - presence_days * 24 * 3600,),
+            )
+            cur.execute(   # лічильник трафіку лімітного з'єднання - приблизно 13 місяців
+                "DELETE FROM data_usage WHERE day < ?",
+                (time.strftime("%Y-%m-%d", time.localtime(now - 400 * 24 * 3600)),),
             )
 
 

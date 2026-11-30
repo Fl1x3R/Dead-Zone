@@ -1,0 +1,13 @@
+{
+  "_source": "NETGEAR Nighthawk M web UI JSON (api/model.json?internalapi=1, as used by the open-source eternalegypt client); MR1100 firmware, guest role without login (signal visible, no client list). EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/api/model.json", "json": {
+      "general": {"model": "MR1100", "FWversion": "NTG9X50C_12.06.08.00"},
+      "session": {"userRole": "Guest", "secToken": "tk1"},
+      "wwan": {"connection": "Connected", "registerNetworkDisplay": "Vodafone UA", "currentNWserviceType": "LteService", "roaming": false,
+               "signalStrength": {"rssi": -63, "rscp": 0, "ecio": 0, "rsrp": -94, "rsrq": -9, "sinr": 0, "bars": 4},
+               "dataUsage": {"generic": {"dataTransferred": 1234567890, "dataTransferredRx": 1000000000, "dataTransferredTx": 234567890}}},
+      "wwanadv": {"curBand": "LTE B7", "radioQuality": 70}
+    }}
+  ]
+}

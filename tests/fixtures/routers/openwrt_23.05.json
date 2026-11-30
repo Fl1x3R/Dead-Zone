@@ -1,0 +1,18 @@
+{
+  "_source": "OpenWrt ubus over HTTP; OpenWrt 23.05 naming (phy0-ap0 / phy1-ap0 wireless devices, DSA ports, PPPoE WAN pppoe-wan)",
+  "password": "secret",
+  "routes": [
+    {"method": "POST", "path": "/ubus", "ubus": {
+      "system.board": {"model": "GL.iNet GL-MT3000", "release": {"version": "23.05.3", "description": "OpenWrt 23.05.3 r23809-234f1a2efa"}},
+      "luci-rpc.getDHCPLeases": {"dhcp_leases": [
+        {"expires": 3600, "hostname": "tv", "macaddr": "02:cc:00:00:00:01", "ipaddr": "192.168.8.120"}
+      ]},
+      "luci-rpc.getHostHints": {},
+      "iwinfo.devices": {"devices": ["phy0-ap0", "phy1-ap0"]},
+      "iwinfo.assoclist:phy0-ap0": {"results": [{"mac": "02:CC:00:00:00:02", "signal": -70}]},
+      "iwinfo.assoclist:phy1-ap0": {"results": []},
+      "network.interface.wan.status": {"up": true, "l3_device": "pppoe-wan", "device": "wan", "proto": "pppoe"},
+      "network.device.status:pppoe-wan": {"type": "Network device", "statistics": {"rx_bytes": 123, "tx_bytes": 45}}
+    }}
+  ]
+}

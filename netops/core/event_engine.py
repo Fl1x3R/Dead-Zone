@@ -20,6 +20,7 @@ from netops.core.messages import encode_msg
 from netops.core.models import (
     Event, EventLevel, EventType,
     Link, LinkState,
+    Metric,
     Node,
 )
 
@@ -27,6 +28,11 @@ from netops.core.models import (
 DEFAULT_WARN_PCT:     float = 70.0
 DEFAULT_CRIT_PCT:     float = 90.0
 DEFAULT_DEBOUNCE_N:   int   = 3      # кількість послідовних вимірів до спрацювання
+# Пороги затримки й втрат (версія 0.4.4; налаштовуються в блоці notifications)
+DEFAULT_RTT_WARN_MS:   float = 150.0
+DEFAULT_RTT_CRIT_MS:   float = 400.0
+DEFAULT_LOSS_WARN_PCT: float = 3.0
+DEFAULT_LOSS_CRIT_PCT: float = 15.0
 
 
 # ---------------------------------------------------------------------------
@@ -58,11 +64,19 @@ class EventEngine:
         warn_pct:    float = DEFAULT_WARN_PCT,
         crit_pct:    float = DEFAULT_CRIT_PCT,
         debounce_n:  int   = DEFAULT_DEBOUNCE_N,
+        rtt_warn_ms:   float = DEFAULT_RTT_WARN_MS,
+        rtt_crit_ms:   float = DEFAULT_RTT_CRIT_MS,
+        loss_warn_pct: float = DEFAULT_LOSS_WARN_PCT,
+        loss_crit_pct: float = DEFAULT_LOSS_CRIT_PCT,
     ) -> None:
         self._on_event    = on_event
         self.warn_pct     = warn_pct
         self.crit_pct     = crit_pct
         self.debounce_n   = debounce_n
+        self.rtt_warn_ms   = rtt_warn_ms
+        self.rtt_crit_ms   = rtt_crit_ms
+        self.loss_warn_pct = loss_warn_pct
+        self.loss_crit_pct = loss_crit_pct
 
         # Збереження стану: ключ → _ObjectState
         self._states: Dict[str, _ObjectState] = {}
@@ -111,6 +125,42 @@ class EventEngine:
         )
 
     # ------------------------------------------------------------------
+    # Перевірка затримки й втрат (ping, версія 0.4.4)
+    # ------------------------------------------------------------------
+
+    def check_metric(self, metric: Metric) -> None:
+        """
+        RTT і втрати однієї цілі ping (metric.id = "ping:<ціль>"). Кожна величина має власний стан
+        дебаунсингу. Початковий стан «норма» не створює події - лише перехід з проблеми назад.
+        Ціль, що не відповіла взагалі (100 % втрат, RTT None), оцінюється лише за втратами.
+        """
+        target = metric.id.split(":", 1)[1] if ":" in metric.id else metric.id
+        if metric.rtt_ms is not None:
+            level = self._grade(metric.rtt_ms, self.rtt_warn_ms, self.rtt_crit_ms)
+            self._process(
+                obj_id=f"{metric.id}:rtt", current_level=level, quiet_initial_ok=True,
+                make_event=lambda lvl, m=metric: self._metric_event(
+                    m.id, EventType.LATENCY, lvl, "rtt", target, m.rtt_ms,
+                    self.rtt_warn_ms if lvl == "warning" else self.rtt_crit_ms),
+            )
+        if metric.loss_pct is not None:
+            level = self._grade(metric.loss_pct, self.loss_warn_pct, self.loss_crit_pct)
+            self._process(
+                obj_id=f"{metric.id}:loss", current_level=level, quiet_initial_ok=True,
+                make_event=lambda lvl, m=metric: self._metric_event(
+                    m.id, EventType.LOSS, lvl, "loss", target, m.loss_pct,
+                    self.loss_warn_pct if lvl == "warning" else self.loss_crit_pct),
+            )
+
+    @staticmethod
+    def _grade(value: float, warn: float, crit: float) -> str:
+        if value >= crit:
+            return "critical"
+        if value >= warn:
+            return "warning"
+        return "ok"
+
+    # ------------------------------------------------------------------
     # Оновити пороги (F-4.8)
     # ------------------------------------------------------------------
 
@@ -119,6 +169,10 @@ class EventEngine:
         warn_pct:   Optional[float] = None,
         crit_pct:   Optional[float] = None,
         debounce_n: Optional[int]   = None,
+        rtt_warn_ms:   Optional[float] = None,
+        rtt_crit_ms:   Optional[float] = None,
+        loss_warn_pct: Optional[float] = None,
+        loss_crit_pct: Optional[float] = None,
     ) -> None:
         if warn_pct is not None:
             self.warn_pct = warn_pct
@@ -126,6 +180,14 @@ class EventEngine:
             self.crit_pct = crit_pct
         if debounce_n is not None:
             self.debounce_n = debounce_n
+        if rtt_warn_ms is not None:
+            self.rtt_warn_ms = rtt_warn_ms
+        if rtt_crit_ms is not None:
+            self.rtt_crit_ms = rtt_crit_ms
+        if loss_warn_pct is not None:
+            self.loss_warn_pct = loss_warn_pct
+        if loss_crit_pct is not None:
+            self.loss_crit_pct = loss_crit_pct
 
     # ------------------------------------------------------------------
     # Internal
@@ -136,9 +198,11 @@ class EventEngine:
         obj_id:        str,
         current_level: str,
         make_event:    Callable[[str], Event],
+        quiet_initial_ok: bool = False,
     ) -> None:
         """
         Загальна логіка дебаунсингу та генерації подій.
+        quiet_initial_ok - перший стабільний стан «ok» запам'ятати без події (нема з чого «повертатись»).
         """
         state = self._states.setdefault(obj_id, _ObjectState())
 
@@ -156,7 +220,10 @@ class EventEngine:
         if state.last_emitted_level == current_level:
             return
 
+        first = state.last_emitted_level is None
         state.last_emitted_level = current_level
+        if quiet_initial_ok and first and current_level == "ok":
+            return
         event = make_event(current_level)
         self._on_event(event)
 
@@ -182,6 +249,17 @@ class EventEngine:
             obj_id=link.id,
             description=desc_map.get(level, f"{link.id}: {level}"),
         )
+
+    @staticmethod
+    def _metric_event(obj_id: str, ev_type: EventType, level: str, kind: str,
+                      target: str, value: float, thr: float) -> Event:
+        ev_level = {"warning": EventLevel.WARNING, "critical": EventLevel.CRITICAL}.get(level, EventLevel.INFO)
+        code = {"warning": f"ev_{kind}_warn", "critical": f"ev_{kind}_crit"}.get(level, f"ev_{kind}_ok")
+        params = {"target": target, kind: f"{value:.0f}" if kind == "rtt" else f"{value:.1f}"}
+        if level != "ok":
+            params["thr"] = f"{thr:g}"
+        return Event(ts=time.time(), level=ev_level, event_type=ev_type, obj_id=obj_id,
+                     description=encode_msg(code, **params))
 
     def _node_event(self, node: Node, level: str) -> Event:
         name = node.display_name()

@@ -1,0 +1,14 @@
+{
+  "_source": "ZTE MF goform JSON API (web UI JavaScript: goform_get_cmd_process?multi_data=1, goformId=LOGIN with base64 password on firmware without LD); MF79U-style firmware, LTE. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/goform/goform_get_cmd_process", "by_arg": {"arg": "cmd", "map": {
+      "Language,cr_version,wa_inner_version": {"json": {"Language": "en", "cr_version": "CR_MF79UV1.0.0B05", "wa_inner_version": "BD_MF79UV1.0.0B05"}},
+      "LD": {"json": {"LD": ""}},
+      "station_list": {"json": {"station_list": [{"mac_addr": "02:5A:00:00:00:01", "hostname": "iPad", "ip_addr": "192.168.0.100"}]}},
+      "lan_station_list": {"json": {"lan_station_list": []}},
+      "*": {"json": {"network_type": "LTE", "network_provider": "Vodafone UA", "signalbar": "3", "rssi": "", "lte_rsrp": "-97", "lte_rsrq": "-12", "lte_snr": "6.5", "lte_rssi": "-70", "lte_band": "20", "lte_ca_pcell_band": "", "Z5g_rsrp": "", "Z5g_rsrq": "", "Z5g_SINR": "", "nr5g_action_band": "", "ppp_status": "ppp_connected", "simcard_roam": "Home", "realtime_tx_bytes": "1000", "realtime_rx_bytes": "9000", "monthly_tx_bytes": "100000", "monthly_rx_bytes": "900000"}}
+    }}},
+    {"method": "POST", "path": "/goform/goform_set_cmd_process", "expect_body": "password=c2VjcmV0", "json": {"result": "0"},
+     "else": {"json": {"result": "3"}}}
+  ]
+}

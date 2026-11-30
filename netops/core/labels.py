@@ -24,7 +24,8 @@ _EVENT_TYPE = {
     "link_up": N_("Link up"), "link_down": N_("Link down"), "link_warning": N_("Link warning"),
     "link_critical": N_("Link critical"), "link_normal": N_("Link normal"),
     "node_online": N_("Node online"), "node_offline": N_("Node offline"), "node_discovered": N_("New node"),
-    "speed_result": N_("Speed test"), "system": N_("System"),
+    "speed_result": N_("Speed test"), "latency": N_("Latency"), "loss": N_("Packet loss"),
+    "system": N_("System"),
 }
 
 _NODE_TYPE = {

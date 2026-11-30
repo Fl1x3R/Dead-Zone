@@ -22,6 +22,12 @@ scapy>=2.5.0
 # Роутер — SNMP
 pysnmp>=6.0.0
 
+# Секрети (пароль роутера, SNMP community) у Windows Credential Manager
+keyring>=25.0
+
+# Лімітне (мобільне) з'єднання: вартість з'єднання з Windows (WinRT). Без пакета - «невідомо»
+winrt-Windows.Networking.Connectivity>=3.0
+
 # Аналіз графа
 networkx>=3.2.0
 # Лейаут kamada_kawai (networkx його потребує)
@@ -32,6 +38,8 @@ scipy>=1.11.0
 
 # Тести
 pytest>=7.4.0
+# Тестовий HTTP-сервер для драйверів роутерів (фікстури відповідей)
+pytest-httpserver>=1.0
 
 # Збірка (опційно, не для production-середовища)
 # pyinstaller>=6.0.0

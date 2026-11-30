@@ -152,39 +152,8 @@ class RouterClientsCollector(BaseCollector):
         if not fdb_rows and not arp_rows:
             self.error_occurred.emit(_("SNMP: the router did not respond (check the community and that SNMP is enabled)"))
             return None
-
-        # ARP: суфікс = ifIndex.a.b.c.d -> IP; значення = MAC
-        ip_by_mac: Dict[str, str] = {}
-        for suffix, val in arp_rows:
-            ip = ".".join(suffix.split(".")[-4:])
-            mac = _mac_from_value(val)
-            if mac:
-                ip_by_mac.setdefault(mac, ip)
-
-        port_to_ifindex = {suffix: int(val) for suffix, val in port_rows if _is_int(val)}
-        ifindex_to_name = {suffix: str(val) for suffix, val in descr_rows}
-
-        clients: List[dict] = []
-        seen: set = set()
-        for suffix, val in fdb_rows:
-            mac = _mac_from_suffix(suffix)
-            port = int(val) if _is_int(val) else 0
-            if not mac or port == 0 or mac in seen:
-                continue
-            seen.add(mac)
-            ifindex = port_to_ifindex.get(str(port))
-            port_name = ifindex_to_name.get(str(ifindex), "") if ifindex is not None else ""
-            clients.append({
-                "mac": mac,
-                "ip": ip_by_mac.get(mac, ""),
-                "port": port,
-                "port_name": port_name,
-                "medium": _medium_for(port_name),
-            })
-            if len(clients) >= _MAX_ROWS:
-                break
-
-        return {"router": self.host, "source": "snmp", "clients": clients}
+        return {"router": self.host, "source": "snmp",
+                "clients": build_clients(arp_rows, fdb_rows, port_rows, descr_rows)}
 
     @staticmethod
     async def _walk(engine, target, community, ctx, base_oid: str) -> List[Tuple[str, object]]:
@@ -214,6 +183,62 @@ class RouterClientsCollector(BaseCollector):
         finally:
             await agen.aclose()  # інакше генератор лишається «висячим» при раннього виході
         return rows
+
+
+def build_clients(arp_rows, fdb_rows, port_rows, descr_rows) -> List[dict]:
+    """Таблиці SNMP -> клієнти. ARP без FDB (роутер без BRIDGE-MIB) дає клієнтів без порту."""
+    # ARP: суфікс = ifIndex.a.b.c.d -> IP; значення = MAC
+    ip_by_mac: Dict[str, str] = {}
+    for suffix, val in arp_rows:
+        ip = ".".join(suffix.split(".")[-4:])
+        mac = _mac_from_value(val)
+        if mac:
+            ip_by_mac.setdefault(mac, ip)
+
+    port_to_ifindex = {suffix: int(val) for suffix, val in port_rows if _is_int(val)}
+    ifindex_to_name = {suffix: str(val) for suffix, val in descr_rows}
+
+    clients: List[dict] = []
+    seen: set = set()
+    for suffix, val in fdb_rows:
+        mac = _mac_from_suffix(suffix)
+        port = int(val) if _is_int(val) else 0
+        if not mac or port == 0 or mac in seen:
+            continue
+        seen.add(mac)
+        ifindex = port_to_ifindex.get(str(port))
+        port_name = ifindex_to_name.get(str(ifindex), "") if ifindex is not None else ""
+        clients.append({
+            "mac": mac,
+            "ip": ip_by_mac.get(mac, ""),
+            "port": port,
+            "port_name": port_name,
+            "medium": _medium_for(port_name),
+        })
+        if len(clients) >= _MAX_ROWS:
+            return clients
+    for mac, ip in ip_by_mac.items():          # видно лише в ARP: клієнт є, порт невідомий
+        if mac not in seen and len(clients) < _MAX_ROWS:
+            clients.append({"mac": mac, "ip": ip, "port": 0, "port_name": "", "medium": "unknown"})
+    return clients
+
+
+async def snmp_tables(host: str, community: str, port: int = 161, timeout: float = 2.0):
+    """Прочитати ARP, FDB, порти моста й назви інтерфейсів. Повертає 4 списки рядків."""
+    from pysnmp.hlapi.v3arch.asyncio import CommunityData, ContextData, SnmpEngine, UdpTransportTarget
+
+    engine = SnmpEngine()
+    try:
+        target = await UdpTransportTarget.create((host, port), timeout=timeout, retries=1)
+        comm = CommunityData(community, mpModel=1)  # v2c
+        ctx = ContextData()
+        walk = RouterClientsCollector._walk
+        return (await walk(engine, target, comm, ctx, _OID_ARP_MAC),
+                await walk(engine, target, comm, ctx, _OID_FDB_PORT),
+                await walk(engine, target, comm, ctx, _OID_PORT_IF),
+                await walk(engine, target, comm, ctx, _OID_IF_DESCR))
+    finally:
+        engine.close_dispatcher()
 
 
 def _is_int(val) -> bool:

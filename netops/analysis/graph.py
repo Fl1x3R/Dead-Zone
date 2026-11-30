@@ -39,6 +39,10 @@ _MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
 _OVERRIDE_EXTRA_KEYS = frozenset({"custom_name", "notes", "trusted"})
 
 
+_STICKY_EXTRA = ("model", "model_source", "router_port", "router_medium", "router_name", "router_source",
+                 "signal_dbm", "dhcp_hostname", "dhcp_vendor", "os_hint")
+
+
 def _clone(node: Node, **changes: Any) -> Node:
     """Копія Node зі зміненими полями."""
     data = dict(
@@ -125,6 +129,7 @@ class NetworkGraph:
         self._db: Optional[Database] = db        # лише читання при відновленні
         self._client_source: ClientSource = client_source or StarClientSource()
         self._fdb_confirmed: Set[str] = set()    # MAC клієнтів з підтвердженим зв'язком від роутера
+        self._dhcp_hints: Dict[str, Dict[str, Any]] = {}   # MAC -> дані з пасивного DHCP (до появи вузла теж)
 
     # ------------------------------------------------------------------
     # Відновлення
@@ -395,8 +400,9 @@ class NetworkGraph:
         # «Приватна адреса» не витісняє виробника, якого пристрій колись повідомив сам
         keep_vendor = new.vendor in vague or (new.vendor == VENDOR_PRIVATE and old.vendor not in vague)
         extra = dict(new.extra or {})
-        # швидкий скан ще не має mDNS/UPnP (власна назва/тип/нотатки - окремо, в device_overrides)
-        for key in ("model", "model_source"):
+        # швидкий скан ще не має mDNS/UPnP (власна назва/тип/нотатки - окремо, в device_overrides);
+        # дані з роутера й DHCP приходять іншими колекторами і не мають зникати після кожного скану
+        for key in _STICKY_EXTRA:
             if key not in extra and key in (old.extra or {}):
                 extra[key] = old.extra[key]
         return _clone(
@@ -446,7 +452,7 @@ class NetworkGraph:
                 flagged_gw = dev.ip
             self._release_ip(dev)
             old = self._raw_nodes.get(dev.id)
-            merged = self._merge_lan_node(old, dev)
+            merged = self._with_dhcp_hint(self._merge_lan_node(old, dev))
 
             # Шлюз не є «новим пристроєм» (інакше на першому скані з'являється зайва подія)
             is_gw = bool((dev.extra or {}).get("is_gateway")) or (
@@ -486,6 +492,35 @@ class NetworkGraph:
         self._rebuild_client_links()
         return new_ids, offline_ids
 
+    def _with_dhcp_hint(self, node: Node) -> Node:
+        hint = self._dhcp_hints.get(node.id)
+        if not hint:
+            return node
+        extra = dict(node.extra or {})
+        for key, src in (("dhcp_hostname", "hostname"), ("dhcp_vendor", "vendor_class"), ("os_hint", "os")):
+            if hint.get(src):
+                extra[key] = hint[src]
+        return _clone(node, hostname=node.hostname or hint.get("hostname") or None, extra=extra)
+
+    def apply_dhcp_hint(self, info: Dict[str, Any]) -> Optional[Node]:
+        """
+        Дані з пасивного DHCP: ім'я хоста, клас вендора, підказка про ОС.
+        Запам'ятовуються й для MAC, якого ще немає в графі (пристрій щойно підключився). Ім'я з DHCP
+        не витісняє вже відоме ім'я (mDNS / роутер). Повертає оновлений вузол або None.
+        """
+        mac = str(info.get("mac") or "").upper()
+        if not mac:
+            return None
+        hint = dict(self._dhcp_hints.get(mac, {}))
+        hint.update({k: v for k, v in info.items() if v})
+        self._dhcp_hints[mac] = hint
+        node = self._raw_nodes.get(mac)
+        if node is None:
+            return None
+        updated = self._with_dhcp_hint(node)    # IP не чіпаємо: його й індекс IP веде LAN-скан
+        self.update_node(updated)
+        return updated
+
     def apply_router_clients(self, clients: List[Dict[str, Any]], source: str = "snmp") -> None:
         """
         Підтверджені зв'язки з роутера / свіча (SNMP FDB): клієнт -> порт роутера.
@@ -503,20 +538,35 @@ class NetworkGraph:
             mac = str(c.get("mac") or "").upper()
             if not mac or mac == gw:
                 continue
-            confirmed[mac] = c
             port_name = c.get("port_name", "") or ""
             medium = c.get("medium", "unknown") or "unknown"
+            active = c.get("active", True) is not False
+            hostname = (c.get("hostname") or "").strip()
+            ex_new: Dict[str, Any] = {"router_port": port_name, "router_medium": medium, "router_source": source}
+            if hostname:
+                ex_new["router_name"] = hostname
+            if c.get("signal_dbm") is not None:
+                ex_new["signal_dbm"] = c["signal_dbm"]
             if mac in self._raw_nodes:
                 old = self._raw_nodes[mac]
                 ex = dict(old.extra or {})
-                ex.update({"router_port": port_name, "router_medium": medium})
-                self.update_node(_clone(old, ip=old.ip or (c.get("ip") or None), extra=ex))
-            else:
+                ex.update(ex_new)
+                self.update_node(_clone(old, ip=old.ip or (c.get("ip") or None),
+                                        hostname=old.hostname or hostname or None, extra=ex))
+            elif active:
+                # Пристрій, якого ARP-скан не знайшов (інша підмережа Wi-Fi, сплячий телефон)
                 self.update_node(Node(
                     id=mac, node_type=NodeType.UNKNOWN, ip=(c.get("ip") or None), mac=mac,
-                    state=NodeState.ONLINE, last_seen=now,
-                    extra={"router_port": port_name, "router_medium": medium, "source": "router"},
+                    hostname=hostname or None, state=NodeState.ONLINE, last_seen=now,
+                    extra={**ex_new, "source": "router"},
                 ))
+            else:
+                continue
+            # Підтверджений зв'язок «клієнт -> порт роутера» лише коли порт справді відомий: оренда DHCP
+            # без порту не доводить, що пристрій підключено до роутера напряму (а не через свіч чи mesh)
+            if not active or (not port_name and medium == "unknown"):
+                continue
+            confirmed[mac] = c
             wifi = medium == "wifi"
             self.update_link(Link(
                 id=f"fdb:{gw}->{mac}", src_id=gw, dst_id=mac,
@@ -542,11 +592,23 @@ class NetworkGraph:
         wanted = [lk for lk in self._client_source.get_links(lan_nodes, self._gateway_id)
                   if lk.dst_id not in self._fdb_confirmed]
         wanted_ids = {lk.id for lk in wanted}
-        for link_id, link in list(self._links.items()):
+        for link_id in list(self._links):
             if link_id.startswith("lan:") and link_id not in wanted_ids:
-                self.remove_link(link.src_id, link.dst_id)
+                self._remove_link_id(link_id)
         for link in wanted:
             self.update_link(link)
+
+    def _remove_link_id(self, link_id: str) -> None:
+        """Прибрати один канал за id. remove_link(src, dst) прибрав би й підтверджений канал fdb:
+        між тією ж парою вузлів (припущений «lan:» і підтверджений «fdb:» з'єднують ті самі вузли)."""
+        link = self._links.pop(link_id, None)
+        if link is None:
+            return
+        rest = [lk for lk in self._links.values() if lk.src_id == link.src_id and lk.dst_id == link.dst_id]
+        if self._g.has_edge(link.src_id, link.dst_id):
+            self._g.remove_edge(link.src_id, link.dst_id)
+        for other in rest:                      # ребро networkx одне на пару - відновити атрибути з того, що лишився
+            self.update_link(other)
 
     # ------------------------------------------------------------------
     # Топологія WAN (дерево traceroute)

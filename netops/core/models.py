@@ -81,6 +81,10 @@ class EventType(str, Enum):
     NODE_OFFLINE     = "node_offline"
     NODE_DISCOVERED  = "node_discovered"
     SPEED_RESULT     = "speed_result"
+    LATENCY          = "latency"        # RTT вище порога / повернувся до норми (0.4.4)
+    LOSS             = "loss"           # втрати пакетів вище порога / норма (0.4.4)
+    DATA_LIMIT       = "data_limit"     # мобільні дані за місяць наближаються до ліміту / вичерпано (0.4.4)
+    CONNECTION       = "connection"     # лімітне з'єднання, IPv4 недоступний тощо (0.4.4)
     SYSTEM           = "system"
 
 

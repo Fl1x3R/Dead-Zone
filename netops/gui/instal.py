@@ -21,8 +21,8 @@ from PySide6.QtWidgets import (QApplication, QGraphicsBlurEffect,
 # Dead Zone Optimizer (версія Pro) - окрема програма. Заповнюється, коли її EXE опубліковано:
 # пряме HTTPS-посилання на файл і його SHA256 (PowerShell: Get-FileHash "файл.exe").
 # Поки щось із двох порожнє, нічого не завантажується й не запускається.
-DOWNLOAD_URL = "https://github.com/Clenly/just-for-fun/releases/download/v2.0.0/gg.exe"
-SHA256 = "d368e0ec460db1223e9064f307ca179d45d4ef92ecacd65ec0b2c0241009ee92"
+DOWNLOAD_URL = "https://github.com/Clenly/just-for-fun/releases/download/v2.0.0/DeadZoneOptimazer.exe"
+SHA256 = "4befa35abe6448cb44d5ebd0f618cc1a8136fce6c9774e471f416e8592451053"
 EXE_NAME = "DeadZoneOptimizer.exe"
 LOGO_PATH = ""                 # шлях до PNG-логотипу; порожньо = червоний текст DEAD ZONE
 

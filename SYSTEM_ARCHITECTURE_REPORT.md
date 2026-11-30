@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.4.3
+# Архітектура Dead Zone 0.4.4
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.4.3. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.4.4. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 
@@ -77,8 +77,10 @@ flowchart LR
 | `LanScanCollector` | вузли LAN | SendARP, mDNS, SSDP, NetBIOS, порти, TTL, HTTP/SSH, DNS роутера; виробник за OUI (IEEE `oui.csv` + база `scapy`), модель із mDNS TXT / UPnP `modelName` |
 | `TracerouteCollector` | шляхи до 2 цілей | ASN/країна хопів, подвійний NAT |
 | `RouterProbe` + колектор | WAN-лічильники | збережений метод → UPnP IGD → SNMP → HTTP API (див. «Зонд роутера») |
-| `RouterClientsCollector` | клієнти й порти | лише якщо SNMP увімкнено на роутері |
-| `SpeedtestCollector` | ємність WAN | тестове завантаження раз на годину |
+| `RouterDriverCollector` | клієнти, імена, порти, сигнал Wi-Fi | драйвер обирає `drivers/registry.select_driver` у фоні (див. «Драйвери роутерів») |
+| `DhcpSnifferCollector` | ім'я хоста, клас вендора, підказка про ОС | пасивне прослуховування DHCP (scapy + Npcap), нічого не надсилає |
+| `ConnectionMonitor` | тип підключення, лімітне, IPv4/IPv6, 464XLAT, модем у ПК | WinRT `GetConnectionCost`, маршрути UDP-сокета, `ipv4only.arpa`, `netsh mbn` (див. «Мобільні мережі») |
+| `SpeedtestCollector` | ємність WAN | тестове завантаження раз на годину; лише на безлімітному з'єднанні |
 | `PacketCaptureCollector` | заголовки пакетів ПК | scapy + Npcap; пауза, коли топологію закрито |
 
 ### Зонд роутера (версія 0.4.1, баг №3)
@@ -96,13 +98,38 @@ flowchart LR
 
 **Розгляд варіантів.** Обрано послідовний зонд зі збереженим методом першим, а не паралельні фонові зонди. Причини: зонд і так займає менше секунди, паралельні запити до мережі (SSDP-мультикаст, SNMP, HTTP) дають шум і складніші помилки, а збережений метод вже прискорює старт до 0,1 с. Паралельний варіант варто розглянути, якщо з'являться роутери, де кожен метод відповідає повільно.
 
+### Драйвери роутерів (0.4.4)
+
+Зонд вище відповідає лише за лічильники WAN. Клієнтів, імена й порти дають **драйвери** в `netops/collectors/router/drivers/`:
+
+- `base.py` — `RouterDriver` (`detect`, `login`, `clients`, `wan_counters`), можливості (`wan_counters`, `clients`, `client_names`, `ports`, `mobile_signal`), `ClientInfo`, `DriverError` / `DriverAuthError`. Драйвери лише читають; HTTP-клієнти власні, через `requests`.
+- Модулі: `mikrotik` (REST RouterOS 7), `openwrt` (ubus JSON-RPC), `keenetic` (RCI, challenge-response), `unifi` (класичний контролер і UniFi OS), `tr064` (SOAP + Digest, FRITZ!Box), `snmp` (ARP + BRIDGE-MIB); експериментальні `asus`, `netgear`, `tenda`.
+- `registry.py` — порядок перевірки (офіційні API → стандарти → експериментальні), `select_driver` (збережений `router_driver` першим; `router_driver_mode` = `auto` / `off` / ім'я драйвера; експериментальні — лише з `router_drivers_experimental`), `probe_driver` (ніколи не кидає виняток, повертає `DriverStatus`), `RouterDriverCollector` (експериментальний вимикається після першої помилки, інші — після трьох поспіль; сигнал `driver_failed`).
+- `MainWindow._DriverThread` перебирає драйвери у фоні після старту, після ручного зонду й після зміни логіну/драйвера в налаштуваннях. Стан кожного драйвера з поясненням видно на сторінці налаштувань.
+- `NetworkGraph.apply_router_clients` бере імена з роутера, а підтверджений канал `fdb:` створює лише для клієнтів з відомим портом або Wi-Fi-інтерфейсом. `NetworkGraph.apply_dhcp_hint` додає ім'я й ОС з DHCP і пам'ятає їх для MAC, якого ще немає в графі. Дані роутера й DHCP у `extra` не стираються наступним LAN-скануванням.
+
+**Розгляд варіантів.** Обрано послідовний перебір з першим робочим драйвером, а не опитування всіх драйверів разом: один роутер має одну адмінку, а кілька паралельних входів виглядали б як підбір паролів. Фікстури відповідей складено за публічною документацією API (по дві версії прошивки), тому реальні моделі можуть відрізнятися; для цього є стан драйвера з поясненням і вимкнення після помилок.
+
+### Мобільні мережі (0.4.4)
+
+- `collectors/connection.py` — `ConnectionInfo` і `ConnectionMonitor` (раз на `interval_connection_s`, лише зміни). `is_metered(metered_mode)`: Windows має пріоритет; якщо Windows не знає, телефон-точка доступу й WWAN — лімітні.
+- Політика в `MainWindow._apply_metered_policy`: на лімітному (і з `metered_save_traffic`) speedtest зупиняється через `BaseCollector.request_stop` (без блокування GUI), traceroute — у `metered_traceroute_factor` разів рідше. Speedtest стартує лише після першого стану підключення.
+- `core/data_usage.py` — `DataUsageMeter`: байти за добу в таблиці `data_usage` (схема v4, без міграції даних), календарний місяць, ліміт `mobile_data_limit_mb` з порогом `mobile_data_warn_pct`; події `EventType.DATA_LIMIT` (категорія `data_usage`, типово «сповіщення») і `EventType.CONNECTION` (категорія `system`).
+- IPv6-only: `PingCollector.set_targets` / `TracerouteCollector.set_targets` → `IPV6_TARGETS`; мітки цілей не змінюються. 464XLAT (CLAT `192.0.0.0/29`) працює як IPv4.
+- Хотспот телефону: зонд роутера й перебір драйверів пропускаються, статус «Точка доступу телефону».
+- LTE-драйвери (`huawei`, `zte`, `netgear_lte`, експериментальні) мають `MOBILE_SIGNAL` і `mobile_signal() -> MobileSignal`. `RouterDriverCollector` опитує сигнал кожні 20 с, клієнтів — раз на `interval_router_clients_s`; дані йдуть одним сигналом `clients_ready` (ключі `clients` і/або `mobile`). Сигнал модему в ПК (`netsh mbn`) показується, лише поки немає сигналу від LTE-драйвера.
+
+**Розгляд варіантів.** Для LTE обрано власні клієнти на `requests`, а не `huawei-lte-api` чи подібні бібліотеки: так у списку залежностей лишається лише WinRT-пакет, а формат кожного API покрито фікстурами. Лімітність визначається через WinRT, а не через `netsh wlan show interfaces` (там немає вартості для Ethernet і WWAN, а вивід локалізований).
+
 ## Події та сповіщення
 
 - Результат LAN-скану створює події про новий, зниклий і повернений пристрій. Вузол стає «офлайн» після 3 пропущених сканів.
 - `EventEngine.check_link()` викликається для каналу «шлюз → цей ПК» (за найзайнятішим адаптером) і для WAN (за лічильниками роутера): пороги 70/90 %, debounce `debounce_n`.
 - Опис події зберігається як `msg:{код, параметри}` і перекладається під час показу; старі українські записи також розпізнаються.
 - Попередження й критичні події показуються в рядку стану та системним сповіщенням Windows.
-- Кожна подія проходить через `MainWindow._on_event()` → `_notify_tray()`. INFO-події про новий/повернений пристрій спливають лише з `notify_only_unknown_devices` і лише для пристроїв, не позначених «своїми»; запис у журнал не залежить від цього.
+- `EventEngine.check_metric()` (сигнал `PingCollector.data_ready`) оцінює RTT і втрати кожної цілі ping окремими станами дебаунсингу; типи подій `LATENCY` і `LOSS`, перший стабільний стан «норма» без події.
+- Кожна подія проходить через `MainWindow._on_event()` → `_notify_tray()`. Рішення ухвалює `NotificationPolicy` (`core/notify_policy.py`) за блоком `notifications`: режим категорії (`popup` / `log` / `off`), тихі години, `notify_only_unknown_devices` для подій про пристрої. `off` — подія не пишеться навіть у журнал.
+- Трей: меню «Відкрити / Пауза / Вихід» (`show_from_tray`, `toggle_pause`, `quit_app`); `close_to_tray` перетворює закриття вікна на приховування. Автозапуск — `core/autostart.py` (`HKCU\...\Run`, `--minimized`, лише для exe).
 - Для нового пристрою з приватною MAC `NetworkGraph.possible_match()` шукає офлайн-вузол з тим самим ім'ям і типом; збіг потрапляє в опис події (`ev_device_new_hint`), без злиття вузлів.
 
 ## Граф і аналіз
@@ -131,15 +158,17 @@ flowchart LR
 
 ## Сховище
 
-Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`; індекс метрик за `(id, ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб.
+Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`, `presence`; індекси метрик `(id, ts)` і presence `(node_id, start_ts)`, `(end_ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб, закриті інтервали presence — `presence_retention_days` (90).
 
-Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 3`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3).
+Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 4`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3); v4 — таблиця `presence` із DDL.
+
+`presence` — інтервали онлайн: `update_presence(online_ids)` після кожного LAN-скану, `close_presence()` на паузі й виході, `close_dangling_presence()` при відкритті (кінець — `nodes.last_seen`). `presence_seconds(since, until)` обрізає інтервали межами проміжку; на ньому побудовані колонка «Онлайн за 7 днів» (`DevicesTab`) і звіт за період (`build_period_report`, `export_period_html` з вбудованим SVG, `export_period_csv`).
 
 Офлайн-дані: `netops/assets/data/apple_models.json` — торгові назви моделей Apple (`core/model_names.py`), вшиваються в EXE.
 
 ## Конфігурація, пакування й версія
 
-`Settings` поєднує значення за замовчуванням із `config/settings.json`; секрети — `config/secrets.json`. `reset_to_defaults()` повертає значення за замовчуванням і SNMP community `public`; `setup_completed` визначає, чи показувати екран першого запуску. Для EXE у `dist` корінь проєкту шукається в батьківській папці. Версія — `netops.__version__`. Збірка: `DeadZone.spec` і `dist/build_exe.bat`.
+`Settings` поєднує значення за замовчуванням із `config/settings.json`; секрети — Windows Credential Manager через `config/secret_store.py` (`KeyringStore`, служба `DeadZone`), запасний варіант — `config/secrets.json`, який при першому запуску переноситься в диспетчер і видаляється. `reset_to_defaults()` повертає значення за замовчуванням і SNMP community `public`; `setup_completed` визначає, чи показувати екран першого запуску. Для EXE у `dist` корінь проєкту шукається в батьківській папці. Версія — `netops.__version__`. Збірка: `DeadZone.spec` і `dist/build_exe.bat`.
 
 ## Стек
 

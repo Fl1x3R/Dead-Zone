@@ -41,7 +41,8 @@ from PySide6.QtWidgets import (
 from netops.core.database import Database
 from netops.core.netutil import detect_physical_gateway
 from netops.core.event_engine import EventEngine
-from netops.core.models import VENDOR_UNKNOWN, Event, EventLevel, EventType
+from netops.core.models import VENDOR_UNKNOWN, Event, EventLevel, EventType, Metric, NodeState, NodeType
+from netops.core.notify_policy import NotificationPolicy, merged_config
 from netops.config.settings import Settings
 from netops.analysis.graph import NetworkGraph
 from netops.collectors.interfaces import InterfaceCollector
@@ -51,8 +52,14 @@ from netops.collectors.traceroute import TracerouteCollector
 from netops.collectors.speedtest import SpeedtestCollector
 from netops.collectors.capture import PacketCaptureCollector, capture_available
 from netops.core.packet_bus import INTERNET, SELF, bus, emit_packet
-from PySide6.QtWidgets import QSystemTrayIcon
-from netops.collectors.router.clients import RouterClientsCollector
+from PySide6.QtWidgets import QMenu, QSystemTrayIcon
+from netops.collectors.dhcp_sniff import DhcpSnifferCollector
+from netops.collectors.router.drivers.registry import RouterDriverCollector
+from netops.collectors.connection import (
+    HOTSPOT_ANDROID, IPV6_TARGETS, KIND_ETHERNET, KIND_WIFI, KIND_WWAN, ConnectionInfo, ConnectionMonitor,
+    detect_hotspot,
+)
+from netops.core.data_usage import OVER, DataUsageMeter, format_bytes
 
 from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
@@ -98,6 +105,41 @@ class _ProbeThread(QThread):
             self.probe_finished.emit(result)
 
 
+class _DriverThread(QThread):
+    """Фоновий вибір драйвера роутера (клієнти, імена, порти). Ніколи не кидає виняток назовні."""
+    driver_selected = Signal(object, object)   # RouterDriver або None, list[DriverStatus]
+
+    def __init__(self, gateway_ip: str, parent=None) -> None:
+        super().__init__(parent)
+        self._gw = gateway_ip
+        self.cancelled = False
+
+    def run(self) -> None:
+        driver, statuses = None, []
+        try:
+            from netops.collectors.router.drivers import registry
+
+            settings = Settings.instance()
+            classes = registry.DRIVER_CLASSES
+            if not settings.get("snmp_enabled", True):
+                classes = tuple(c for c in classes if c.name != "snmp")
+            driver, statuses = registry.select_driver(
+                self._gw,
+                username=settings.get_secret("router_username", ""),
+                password=settings.get_secret("router_password", ""),
+                community=settings.get_secret("snmp_community", "public"),
+                mode=str(settings.get("router_driver_mode", "auto") or "auto"),
+                allow_experimental=bool(settings.get("router_drivers_experimental", False)),
+                preferred=settings.get("router_driver", "") or None,
+                classes=classes,
+                should_stop=lambda: self.cancelled,
+            )
+        except Exception:
+            logger.exception("Router driver selection failed")
+        finally:
+            self.driver_selected.emit(driver, statuses)
+
+
 class MainWindow(QMainWindow):
     """Головне вікно Dead Zone."""
 
@@ -122,17 +164,24 @@ class MainWindow(QMainWindow):
         # Ядро
         self._db    = Database(self._settings.get("db_path", "data/netops.db"))
         self._db.open()
+        self._db.cleanup_old_data(presence_days=float(self._settings.get("presence_retention_days", 90)))
+        self._paused = False          # моніторинг призупинено з меню трея
+        self._quitting = False        # справжній вихід (а не «закрити в трей»)
+        self._tray_hint_shown = False
         self._graph = NetworkGraph(db=self._db)
         self._graph.restore_from_db()
         bus()                      # шина пакетів створюється в потоці GUI (до запуску колекторів)
         self._capture = None       # PacketCaptureCollector (етап 2), створюється за потреби
         self._warn_pct = float(self._settings.get("warn_pct", 70.0))
         self._crit_pct = float(self._settings.get("crit_pct", 90.0))
+        notif = merged_config(self._settings.get("notifications"))
         self._event_engine = EventEngine(
             on_event=self._on_event,
             warn_pct=self._warn_pct,
             crit_pct=self._crit_pct,
             debounce_n=int(self._settings.get("debounce_n", 3)),
+            rtt_warn_ms=notif["rtt_warn_ms"], rtt_crit_ms=notif["rtt_crit_ms"],
+            loss_warn_pct=notif["loss_warn_pct"], loss_crit_pct=notif["loss_crit_pct"],
         )
 
         # Визначення фізичного шлюзу
@@ -184,17 +233,18 @@ class MainWindow(QMainWindow):
             arp_retries=int(self._settings.get("arp_retries", 3)),
         )
 
-        # Клієнти з роутера (SNMP FDB): підтверджені порти замість припущення «зірка»
-        self._router_clients_collector = None
-        if self._gateway_ip and self._settings.get("snmp_enabled", True):
-            self._router_clients_collector = RouterClientsCollector(
-                host=self._gateway_ip,
-                community=self._settings.get_secret("snmp_community", "public"),
-                port=int(self._settings.get("snmp_port", 161)),
-                interval_s=float(self._settings.get("interval_router_clients_s", 60.0)),
-            )
-            self._router_clients_collector.clients_ready.connect(self._on_router_clients)
-            self._router_clients_collector.error_occurred.connect(self._on_collector_error)
+        # Клієнти, імена й порти з роутера: драйвер (SNMP, TR-064, API вендора) обирається у фоні
+        # після запуску (_start_driver_detection); без драйвера працюють LAN-скан, DHCP і DNS.
+        self._driver_collector: Optional[RouterDriverCollector] = None
+        self._driver_thread: Optional[_DriverThread] = None
+        self._driver_statuses: list = []
+
+        # Пасивний DHCP: імена й ОС пристроїв за будь-якого роутера (потрібен Npcap)
+        self._dhcp_sniffer = None
+        if self._settings.get("dhcp_sniff_enabled", True):
+            self._dhcp_sniffer = DhcpSnifferCollector()
+            self._dhcp_sniffer.lease_seen.connect(self._on_dhcp_lease)
+            self._dhcp_sniffer.status_changed.connect(lambda msg: logger.info("DHCP: %s", msg))
 
         # Traceroute-колектор (тиждень 3)
         tracert_interval = self._settings.get("interval_traceroute_s") or self._settings.get("interval_tracert_s", 300.0)
@@ -203,6 +253,25 @@ class MainWindow(QMainWindow):
             interval_s=float(tracert_interval),
             db_path=self._db.path,
         )
+        self._tracert_interval = float(tracert_interval)
+        self._ipv4_targets = (self._ping_collector.targets, list(self._traceroute_collector.targets))
+
+        # Підключення (0.4.4): тип, лімітне з'єднання, телефон як точка доступу, IPv6-only, модем у ПК.
+        # Speedtest запускається лише після першої відповіді монітора - щоб на лімітному з'єднанні
+        # не встигнути завантажити тестові 10 МБ.
+        self._connection = ConnectionInfo(hotspot=detect_hotspot(self._gateway_ip))
+        self._connection_known = False
+        self._metered = False
+        self._ipv6_mode = False
+        self._mobile_signal: Optional[dict] = None      # останній сигнал (драйвер LTE або модем у ПК)
+        self._connection_monitor = ConnectionMonitor(
+            gateway=lambda: self._gateway_ip,
+            interval_s=float(self._settings.get("interval_connection_s", 30.0)))
+        self._connection_monitor.changed.connect(self._on_connection_changed)
+        self._data_meter = DataUsageMeter(
+            self._db, limit_mb=float(self._settings.get("mobile_data_limit_mb", 0) or 0),
+            warn_pct=float(self._settings.get("mobile_data_warn_pct", 80) or 80))
+        self._data_ui_ts = 0.0
 
         # Вимір ємності каналу (F-1.6): тестове завантаження раз на інтервал
         self._last_speedtest_bps = 0.0
@@ -218,6 +287,8 @@ class MainWindow(QMainWindow):
         self._apply_dark_theme()
         self._connect_signals()
         self._setup_tray()
+        self._refresh_connection_ui()
+        self._tab_settings.set_connection_text(self._connection_text())
         self._start_collectors()
         self._sync_packet_capture()
 
@@ -271,7 +342,7 @@ class MainWindow(QMainWindow):
 
         self._tab_dashboard       = DashboardTab(self._db, self._graph)
         self._tab_topology        = TopologyTab(self._graph)
-        self._tab_devices         = DevicesTab(self._graph)
+        self._tab_devices         = DevicesTab(self._graph, db=self._db)
         self._tab_events          = EventsTab(self._db)
         self._tab_recommendations = RecommendationsTab(
             self._graph, db=self._db, warn_pct=self._warn_pct, crit_pct=self._crit_pct,
@@ -461,6 +532,12 @@ class MainWindow(QMainWindow):
         self._info_iface     = _info_row("⬡", N_("Interface:"), "infoIface")
         self._info_uptime    = _info_row("⏱", N_("Uptime:"), "infoUptime")
         self._info_devices   = _info_row("⬢", N_("Devices:"), "infoDevices")
+        # Підключення (0.4.4): рядки сигналу й мобільних даних видно лише на мобільному / лімітному
+        self._info_conn      = _info_row("◎", N_("Connection:"), "infoConnection")
+        self._info_signal    = _info_row("▂", N_("Signal:"), "infoSignal")
+        self._info_data      = _info_row("⇅", N_("Mobile data:"), "infoData")
+        self._info_signal.parentWidget().setVisible(False)
+        self._info_data.parentWidget().setVisible(False)
 
         # Заповнити початкові значення
         self._info_gateway.setText(self._gateway_ip or "—")
@@ -640,6 +717,9 @@ class MainWindow(QMainWindow):
         # Бічна панель, підказки верхньої смуги
         for lbl, msgid in getattr(self, "_info_key_labels", []):
             lbl.setText(_(msgid))
+        self._refresh_connection_ui()
+        if hasattr(self, "_tab_settings"):
+            self._tab_settings.set_connection_text(self._connection_text())
         if hasattr(self, "_btn_toggle_topbar"):
             self._btn_toggle_topbar.setToolTip(_("Open navigation menu"))
         if hasattr(self, "_btn_settings_topbar"):
@@ -658,6 +738,8 @@ class MainWindow(QMainWindow):
             self._lbl_status.setText(_(" Initializing"))
         if hasattr(self, "_btn_probe"):
             self._btn_probe.setText(_(" Probe Router"))
+
+        self._retranslate_tray()
 
         # Оновити дочірні вкладки
         for name in ("_tab_dashboard", "_tab_topology", "_tab_devices", "_tab_events",
@@ -845,6 +927,7 @@ class MainWindow(QMainWindow):
         self._iface_collector.error_occurred.connect(self._on_collector_error)
         self._iface_collector.initial_cycle_finished.connect(self._on_iface_cycle_finished)
         self._ping_collector.data_ready.connect(self._tab_dashboard.on_ping_metric)
+        self._ping_collector.data_ready.connect(self._on_ping_metric_alerts)
         self._ping_collector.error_occurred.connect(self._on_collector_error)
         self._ping_collector.initial_cycle_finished.connect(self._on_ping_cycle_finished)
 
@@ -942,6 +1025,10 @@ class MainWindow(QMainWindow):
             else:
                 self._set_conn_status(N_("Gateway not found"))
                 return
+        if detect_hotspot(gw):
+            self._connection.hotspot = detect_hotspot(gw)
+            self._on_hotspot()
+            return
 
         self._set_conn_status(N_("Probing…"))
 
@@ -949,14 +1036,283 @@ class MainWindow(QMainWindow):
         self._probe_thread = _ProbeThread(gw, None, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
         self._probe_thread.start()
+        self._start_driver_detection()
 
     def _auto_probe_router(self) -> None:
         """Автоматичне зондування роутера при запуску: спершу збережений метод (швидкий шлях)."""
+        if self._connection.hotspot:
+            self._on_hotspot()
+            return
         self._set_conn_status(N_("Probing…"))
         saved = self._settings.get("router_method", None)
         self._probe_thread = _ProbeThread(self._gateway_ip, saved, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
         self._probe_thread.start()
+        self._start_driver_detection()
+
+    # ------------------------------------------------------------------
+    # Драйвер роутера (клієнти, імена, порти)
+    # ------------------------------------------------------------------
+
+    def _driver_settings_key(self) -> tuple:
+        s = self._settings
+        return (s.get("router_driver_mode", "auto"), bool(s.get("router_drivers_experimental", False)),
+                bool(s.get("snmp_enabled", True)), s.get_secret("router_username", ""),
+                s.get_secret("router_password", ""), s.get_secret("snmp_community", "public"))
+
+    def _start_driver_detection(self) -> None:
+        """Обрати драйвер у фоні. Попередній колектор драйвера зупиняється."""
+        if not self._gateway_ip or self._paused:
+            return
+        if self._driver_thread is not None and self._driver_thread.isRunning():
+            return                                    # перебір уже йде
+        if self._driver_collector is not None:
+            self._driver_collector.stop_collecting()
+            self._driver_collector = None
+        self._driver_key = self._driver_settings_key()
+        self._tab_settings.set_driver_status(None)    # «перевіряється…»
+        self._driver_thread = _DriverThread(self._gateway_ip, self)
+        self._driver_thread.driver_selected.connect(self._on_driver_selected)
+        self._driver_thread.start()
+
+    @Slot(object, object)
+    def _on_driver_selected(self, driver, statuses) -> None:
+        self._driver_statuses = list(statuses or [])
+        self._tab_settings.set_driver_status(self._driver_statuses)
+        if driver is None:
+            logger.info("Router driver: none (%s)", "; ".join(f"{s.name}={s.state}" for s in self._driver_statuses))
+            return
+        if self._quitting or self._paused:
+            driver.close()
+            return
+        self._settings.set("router_driver", driver.name)
+        self._settings.save()
+        logger.info("Router driver: %s %s", driver.name, driver.info)
+        collector = RouterDriverCollector(
+            driver, interval_s=float(self._settings.get("interval_router_clients_s", 60.0)))
+        collector.clients_ready.connect(self._on_router_clients)
+        collector.driver_failed.connect(self._on_driver_failed)
+        self._driver_collector = collector
+        collector.start_collecting()
+
+    @Slot(object)
+    def _on_driver_failed(self, status) -> None:
+        """Драйвер перестав працювати: показати причину в налаштуваннях; програма працює далі без нього."""
+        self._driver_statuses = [s for s in self._driver_statuses if s.name != status.name] + [status]
+        self._tab_settings.set_driver_status(self._driver_statuses)
+        self._lbl_status.setText(status.describe())
+
+    @Slot(object)
+    def _on_dhcp_lease(self, info: dict) -> None:
+        """Пасивний DHCP: ім'я хоста й підказка про ОС -> граф, БД, топологія."""
+        node = self._graph.apply_dhcp_hint(info)
+        if node is None:
+            return
+        stored = self._graph.get_node_for_storage(node.id)
+        if stored is not None:
+            self._db.upsert_node(stored)
+        self._tab_topology.on_devices_found(self._graph.get_all_nodes())
+
+    # ------------------------------------------------------------------
+    # Підключення: лімітне з'єднання, телефон як точка доступу, IPv6-only, мобільний сигнал (0.4.4)
+    # ------------------------------------------------------------------
+
+    @Slot(object)
+    def _on_connection_changed(self, info: ConnectionInfo) -> None:
+        """Новий стан підключення від ConnectionMonitor -> політика трафіку, цілі ping, сайдбар."""
+        first = not self._connection_known
+        if not info.hotspot and info.kind != KIND_WWAN:
+            info.hotspot = detect_hotspot(self._gateway_ip)   # шлюз міг змінитись (ручний зонд, налаштування)
+        self._connection = info
+        self._connection_known = True
+        self._apply_ip_family(info, announce=not first or info.ipv6_only)
+        self._apply_metered_policy(announce=not first)
+        wwan = next((w for w in info.wwan if w.get("connected")), None)
+        if wwan is not None and (self._mobile_signal or {}).get("source") in (None, "wwan"):
+            self._mobile_signal = {
+                "source": "wwan", "operator": wwan.get("provider", ""), "network_type": wwan.get("cellular_class", ""),
+                "signal_pct": wwan.get("signal_pct"), "rssi": wwan.get("rssi_dbm"), "rsrp": None, "rsrq": None,
+                "sinr": None, "band": "", "roaming": bool(wwan.get("roaming"))}
+        self._tab_settings.set_connection_text(self._connection_text())
+        self._refresh_connection_ui()
+
+    def _metered_now(self) -> bool:
+        return self._connection.is_metered(str(self._settings.get("metered_mode", "auto") or "auto"))
+
+    def _apply_metered_policy(self, announce: bool = True) -> None:
+        """
+        Лімітне з'єднання: без щогодинного speedtest, traceroute рідше, лічильник мобільних даних.
+        Безлімітне - усе як було. Speedtest уперше стартує саме тут (після першого стану підключення).
+        """
+        metered = self._metered_now()
+        save = metered and bool(self._settings.get("metered_save_traffic", True))
+        changed = metered != self._metered
+        self._metered = metered
+        factor = max(1.0, float(self._settings.get("metered_traceroute_factor", 4) or 1))
+        self._traceroute_collector.interval_s = self._tracert_interval * (factor if save else 1.0)
+        st = self._speedtest_collector
+        if st is not None:
+            if save or self._paused:
+                if st.collecting:
+                    st.request_stop()
+            elif not st.collecting and self._connection_known:
+                st.start_collecting()
+        if not metered:
+            self._data_meter.flush()
+            self._data_meter.reset_clock()
+        if changed and announce:
+            self._on_event(Event(level=EventLevel.INFO, event_type=EventType.CONNECTION, obj_id="wan",
+                                 description=encode_msg("ev_metered_on" if metered else "ev_metered_off")))
+
+    def _apply_ip_family(self, info: ConnectionInfo, announce: bool = True) -> None:
+        """IPv6-only (без 464XLAT): ping і traceroute - до адрес IPv6 замість «помилки» IPv4."""
+        ipv6_mode = info.ipv6_only
+        if ipv6_mode == self._ipv6_mode:
+            return
+        self._ipv6_mode = ipv6_mode
+        ping_v4, tracert_v4 = self._ipv4_targets
+        if ipv6_mode:
+            targets = {k: v for k, v in ping_v4.items() if k not in IPV6_TARGETS and ":" in v}
+            targets.update(IPV6_TARGETS)
+            self._ping_collector.set_targets(targets)
+            self._traceroute_collector.set_targets([IPV6_TARGETS["external"], IPV6_TARGETS["dns"]])
+        else:
+            self._ping_collector.set_targets(ping_v4)
+            self._traceroute_collector.set_targets(tracert_v4)
+        if announce:
+            self._on_event(Event(level=EventLevel.WARNING if ipv6_mode else EventLevel.INFO,
+                                 event_type=EventType.CONNECTION, obj_id="wan",
+                                 description=encode_msg("ev_ipv6_only" if ipv6_mode else "ev_ipv4_back")))
+
+    def _connection_kind_text(self) -> str:
+        info = self._connection
+        if info.hotspot:
+            return _("Phone (iPhone)") if info.hotspot != HOTSPOT_ANDROID else _("Phone (Android)")
+        return {KIND_ETHERNET: _("Ethernet"), KIND_WIFI: _("Wi-Fi"),
+                KIND_WWAN: _("Mobile modem")}.get(info.kind, _("unknown"))
+
+    def _connection_text(self) -> str:
+        """Опис для налаштувань: «Wi-Fi «Home»: лімітне; IPv6 через 464XLAT»."""
+        info = self._connection
+        if not self._connection_known:
+            return _("Connection type is being determined…")
+        parts = [self._connection_kind_text() + (f" «{info.profile_name}»" if info.profile_name else "")]
+        if self._metered:
+            parts.append(_("metered — the speed test is paused, the route is traced less often")
+                         if self._settings.get("metered_save_traffic", True) else _("metered"))
+        elif info.metered is None and not info.mobile:
+            parts.append(_("Windows does not report whether it is metered"))
+        else:
+            parts.append(_("not metered"))
+        if info.roaming:
+            parts.append(_("roaming"))
+        if info.ipv6_only:
+            parts.append(_("IPv4 is unavailable — measured over IPv6"))
+        elif info.clat or (info.nat64 and info.ipv4):
+            parts.append(_("IPv4 over IPv6 (464XLAT)"))
+        if info.hotspot:
+            parts.append(_("a phone hotspot has no router interface — this is not an error"))
+        return "; ".join(parts)
+
+    def _signal_text(self) -> str:
+        from netops.collectors.router.drivers.base import signal_quality
+
+        sig = self._mobile_signal or {}
+        bits = [b for b in (sig.get("network_type"), sig.get("band")) if b]
+        if sig.get("rsrp") is not None:
+            bits.append(_("{v} dBm").format(v=f"{sig['rsrp']:.0f}"))
+        elif sig.get("rssi") is not None:
+            bits.append(_("{v} dBm").format(v=f"{sig['rssi']:.0f}"))
+        elif sig.get("signal_pct") is not None:
+            bits.append(f"{sig['signal_pct']}%")
+        quality = signal_quality(sig)
+        labels = {"excellent": N_("excellent"), "good": N_("good"), "fair": N_("fair"), "poor": N_("poor")}
+        if quality:
+            bits.append(_(labels[quality]))
+        return " · ".join(bits) or "—"
+
+    def _signal_tooltip(self) -> str:
+        sig = self._mobile_signal or {}
+
+        def num(key: str, fmt: str, unit: str) -> Optional[str]:
+            return None if sig.get(key) is None else _(unit).format(v=format(sig[key], fmt))
+
+        rows = [(_("Operator"), sig.get("operator")), (_("Network"), sig.get("network_type")),
+                (_("Band"), sig.get("band")),
+                ("RSRP", num("rsrp", ".0f", N_("{v} dBm"))), ("RSRQ", num("rsrq", ".1f", N_("{v} dB"))),
+                ("SINR", num("sinr", ".1f", N_("{v} dB"))), ("RSSI", num("rssi", ".0f", N_("{v} dBm"))),
+                (_("Roaming"), _("yes") if sig.get("roaming") else None),
+                (_("Router counter, month"), format_bytes(sig["data_month"]) if sig.get("data_month") else None)]
+        return "\n".join(f"{k}: {v}" for k, v in rows if v)
+
+    def _refresh_connection_ui(self) -> None:
+        """Сайдбар: тип підключення, сигнал (мобільний) і мобільні дані (лімітне)."""
+        if not hasattr(self, "_info_conn"):
+            return
+        text = self._connection_kind_text() if self._connection_known or self._connection.hotspot else "—"
+        if self._metered:
+            text += " · " + _("metered")
+        if self._connection.ipv6_only:
+            text += " · IPv6"
+        self._info_conn.setText(text)
+        self._info_conn.setToolTip(self._connection_text())
+        show_signal = bool(self._mobile_signal)
+        self._info_signal.parentWidget().setVisible(show_signal)
+        if show_signal:
+            operator = (self._mobile_signal or {}).get("operator") or ""
+            self._info_signal.setText(self._signal_text())
+            self._info_signal.setToolTip(self._signal_tooltip() or operator)
+        self._info_data.parentWidget().setVisible(self._metered)
+        if self._metered:
+            self._refresh_data_label()
+
+    def _refresh_data_label(self) -> None:
+        totals = self._data_meter.totals()
+        limit = self._data_meter.limit_mb
+        text = format_bytes(totals["month"]) + (f" / {format_bytes(limit * 1e6)}" if limit > 0 else "")
+        self._info_data.setText(text)
+        self._info_data.setToolTip(_("Today: {today}\nThis month: {month}").format(
+            today=format_bytes(totals["today"]), month=format_bytes(totals["month"])))
+
+    def _count_mobile_data(self, metrics: dict) -> None:
+        """Трафік ПК на лімітному з'єднанні -> лічильник за добу/місяць, поріг ліміту (раз на 10 с)."""
+        if not self._metered or not metrics:
+            return
+        rx = sum(m.rx_bps or 0 for m in metrics.values())
+        tx = sum(m.tx_bps or 0 for m in metrics.values())
+        self._data_meter.add_rates(rx, tx)
+        now = time.time()
+        if now - self._data_ui_ts < 10:
+            return
+        self._data_ui_ts = now
+        self._refresh_data_label()
+        level = self._data_meter.check_limit(now)
+        if level is None:
+            return
+        used = self._data_meter.totals(now)["month"]
+        limit = self._data_meter.limit_mb * 1e6
+        if level == OVER:
+            desc = encode_msg("ev_data_over", used=format_bytes(used), limit=format_bytes(limit))
+        else:
+            desc = encode_msg("ev_data_warn", used=format_bytes(used), limit=format_bytes(limit),
+                              pct=f"{used / limit * 100:.0f}")
+        self._on_event(Event(level=EventLevel.CRITICAL if level == OVER else EventLevel.WARNING,
+                             event_type=EventType.DATA_LIMIT, obj_id="wan", description=desc))
+
+    def _on_mobile_signal(self, signal: dict) -> None:
+        """Сигнал від LTE-драйвера роутера має пріоритет над модемом у ПК (там більше даних)."""
+        self._mobile_signal = dict(signal)
+        self._refresh_connection_ui()
+
+    def _on_hotspot(self) -> None:
+        """Телефон як точка доступу: зонд роутера й драйвери не запускаються - це не помилка."""
+        self._mark_startup_stage("probe")
+        self._set_conn_status(N_("Phone hotspot"))
+        self._tab_settings.set_probe_result("none")
+        self._tab_settings.set_driver_status([])
+        self._tab_settings.set_connection_text(self._connection_text())
+        self._refresh_connection_ui()
+        logger.info("Phone hotspot (%s): router probe skipped", self._connection.hotspot)
 
     @Slot(object)
     def _on_probe_finished(self, result) -> None:
@@ -1032,6 +1388,7 @@ class MainWindow(QMainWindow):
             self._emit_flow_estimate(metrics)
         if not metrics:
             return
+        self._count_mobile_data(metrics)
         iface, metric = max(metrics.items(), key=lambda kv: (kv[1].rx_bps or 0) + (kv[1].tx_bps or 0))
         speed = self._iface_collector.get_link_speed(iface)
         if speed:
@@ -1133,41 +1490,111 @@ class MainWindow(QMainWindow):
         """Застосувати пороги сповіщень і ємність WAN одразу після закриття налаштувань (F-4.8)."""
         self._warn_pct = float(self._settings.get("warn_pct", 70.0))
         self._crit_pct = float(self._settings.get("crit_pct", 90.0))
+        notif = merged_config(self._settings.get("notifications"))
         self._event_engine.update_thresholds(
             warn_pct=self._warn_pct,
             crit_pct=self._crit_pct,
             debounce_n=int(self._settings.get("debounce_n", 3)),
+            rtt_warn_ms=notif["rtt_warn_ms"], rtt_crit_ms=notif["rtt_crit_ms"],
+            loss_warn_pct=notif["loss_warn_pct"], loss_crit_pct=notif["loss_crit_pct"],
         )
         self._apply_wan_capacity()
         self._sync_packet_capture()
+        # Лімітне з'єднання: режим, економія трафіку, ліміт мобільних даних
+        self._data_meter.limit_mb = float(self._settings.get("mobile_data_limit_mb", 0) or 0)
+        self._data_meter.warn_pct = float(self._settings.get("mobile_data_warn_pct", 80) or 80)
+        if self._connection_known and not self._paused:
+            self._apply_metered_policy()
+        self._tab_settings.set_connection_text(self._connection_text())
+        self._refresh_connection_ui()
         from netops.gui.topology import initial_percent
         self._tab_topology.set_packet_percent(initial_percent(self._settings))
         self._tab_topology.set_auto(bool(self._settings.get("packet_auto_fps", False)))
+        # Змінено логін роутера / вибір драйвера - підібрати драйвер заново
+        if self._gateway_ip and self._driver_settings_key() != getattr(self, "_driver_key", None):
+            self._start_driver_detection()
 
     def _setup_tray(self) -> None:
-        """Системні повідомлення Windows (F-4.7) через піктограму в треї."""
+        """
+        Піктограма в треї (0.4.4): меню «Відкрити / Пауза моніторингу / Вихід» і єдине місце для системних
+        сповіщень (F-4.7). Без системного трея (рідко) програма працює як раніше: закриття - вихід.
+        """
         self._tray = None
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return
         tray = QSystemTrayIcon(self)
         tray.setIcon(self.windowIcon())
         tray.setToolTip("Dead Zone")
+        menu = QMenu(self)
+        self._act_tray_open = menu.addAction("", self.show_from_tray)
+        self._act_tray_pause = menu.addAction("", self.toggle_pause)
+        menu.addSeparator()
+        self._act_tray_quit = menu.addAction("", self.quit_app)
+        tray.setContextMenu(menu)
+        tray.activated.connect(self._on_tray_activated)
+        self._tray_menu = menu
+        self._retranslate_tray()
         tray.show()
         self._tray = tray
 
+    def _retranslate_tray(self) -> None:
+        if not hasattr(self, "_act_tray_open"):
+            return
+        self._act_tray_open.setText(_("Open Dead Zone"))
+        self._act_tray_pause.setText(_("Resume monitoring") if self._paused else _("Pause monitoring"))
+        self._act_tray_quit.setText(_("Quit"))
+        if self._tray is not None:
+            self._tray.setToolTip("Dead Zone" + (" — " + _("monitoring paused") if self._paused else ""))
+
+    def _on_tray_activated(self, reason) -> None:
+        if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
+            self.show_from_tray()
+
+    def show_from_tray(self) -> None:
+        """Показати вікно (з трея або після запуску з --minimized)."""
+        if self.isMinimized():
+            self.showNormal()
+        else:
+            self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def toggle_pause(self) -> None:
+        """Пауза моніторингу: колектори зупиняються, інтервали історії доступності закриваються."""
+        if self._paused:
+            self._paused = False
+            self._start_collectors()
+            if self._driver_collector is None:
+                self._start_driver_detection()
+            self._sync_packet_capture()
+            if self._router_collector is not None:
+                self._router_collector.start_collecting()
+        else:
+            self._paused = True
+            self._stop_collectors()
+            self._db.close_presence()
+            self._lbl_status.setText(_("Monitoring paused"))
+        self._retranslate_tray()
+
+    def quit_app(self) -> None:
+        """Справжній вихід (пункт «Вихід» у треї): закриття вікна вже не ховає програму в трей."""
+        self._quitting = True
+        self.close()
+
+    def _notification_policy(self) -> NotificationPolicy:
+        return NotificationPolicy(self._settings.get("notifications"),
+                                  bool(self._settings.get("notify_only_unknown_devices", False)))
+
     def _notify_tray(self, event: Event) -> None:
+        """
+        Єдине місце для системних сповіщень. Що спливає, вирішує NotificationPolicy: режим типу події,
+        тихі години, «лише про незнайомі пристрої» (у журнал подія пишеться незалежно від цього).
+        """
         tray = getattr(self, "_tray", None)
         if tray is None:
             return
-        # Нові/повернені пристрої - за замовчуванням INFO і без спливаючого вікна (як і раніше).
-        # Налаштування «лише про незнайомі» вмикає його додатково, але тільки для недовірених пристроїв:
-        # подія однаково пишеться в журнал, спливає лише сповіщення.
-        extra_notify = (
-            event.event_type in (EventType.NODE_DISCOVERED, EventType.NODE_ONLINE)
-            and bool(self._settings.get("notify_only_unknown_devices", False))
-            and not self._graph.is_trusted(event.obj_id)
-        )
-        if event.level not in (EventLevel.WARNING, EventLevel.CRITICAL) and not extra_notify:
+        trusted = self._graph.is_trusted(event.obj_id)
+        if not self._notification_policy().should_popup(event, trusted=trusted):
             return
         if event.level == EventLevel.CRITICAL:
             icon = QSystemTrayIcon.MessageIcon.Critical
@@ -1177,8 +1604,15 @@ class MainWindow(QMainWindow):
             icon = QSystemTrayIcon.MessageIcon.Information
         tray.showMessage("Dead Zone", render_msg(event.description), icon, 6000)
 
+    @Slot(object)
+    def _on_ping_metric_alerts(self, metric: Metric) -> None:
+        """RTT і втрати кожної цілі ping -> пороги затримки/втрат (EventEngine.check_metric)."""
+        self._event_engine.check_metric(metric)
+
     def _on_event(self, event: Event) -> None:
         """Callback з EventEngine -> зберегти в БД, оновити вкладку подій і системне повідомлення."""
+        if not self._notification_policy().should_log(event):
+            return   # тип події вимкнено в налаштуваннях
         self._db.insert_event(event)
         self._tab_events.add_event(event)
         if event.level in (EventLevel.WARNING, EventLevel.CRITICAL):
@@ -1207,6 +1641,13 @@ class MainWindow(QMainWindow):
         # ті живуть лише в device_overrides
         for node in nodes:
             self._db.upsert_node(self._graph.get_node_for_storage(node.id) or node)
+
+        # Історія доступності: інтервали онлайн лише для пристроїв LAN (без хопів, «Інтернету», what-if)
+        self._db.update_presence(
+            n.id for n in self._graph.get_all_nodes()
+            if n.state == NodeState.ONLINE and not n.is_virtual
+            and n.node_type not in (NodeType.HOP, NodeType.INTERNET)
+        )
 
         # Report recovery transitions separately from first discovery.
         current_ids = {node.id for node in nodes}
@@ -1272,7 +1713,11 @@ class MainWindow(QMainWindow):
 
     @Slot(object)
     def _on_router_clients(self, data: dict) -> None:
-        """Клієнти з роутера (SNMP) -> підтверджені зв'язки у графі, БД і топології."""
+        """Клієнти з роутера (драйвер) -> підтверджені зв'язки у графі, БД і топології; сигнал LTE -> сайдбар."""
+        if data.get("mobile"):
+            self._on_mobile_signal(data["mobile"])
+        if "clients" not in data:
+            return                       # цикл лише сигналу мобільної мережі
         clients = data.get("clients", [])
         self._graph.apply_router_clients(clients, source=data.get("source", "snmp"))
         for c in clients:
@@ -1280,7 +1725,10 @@ class MainWindow(QMainWindow):
             if node is not None:
                 self._db.upsert_node(node)
         self._tab_topology.on_devices_found(self._graph.get_all_nodes())
-        self._lbl_status.setText(_("Router (SNMP): {n} clients with ports").format(n=len(clients)))
+        from netops.collectors.router.drivers.registry import driver_class
+        cls = driver_class(data.get("source", ""))
+        self._lbl_status.setText(_("Router ({driver}): {n} clients").format(
+            driver=cls.title if cls else data.get("source", ""), n=len(clients)))
 
     @Slot(object)
     def _on_devices_partial(self, nodes: list) -> None:
@@ -1338,10 +1786,13 @@ class MainWindow(QMainWindow):
         self._ping_collector.start_collecting()
         self._lan_scan_collector.start_collecting()
         self._traceroute_collector.start_collecting()
-        if self._router_clients_collector is not None:
-            self._router_clients_collector.start_collecting()
-        if self._speedtest_collector is not None:
-            self._speedtest_collector.start_collecting()
+        if self._driver_collector is not None:
+            self._driver_collector.start_collecting()
+        if self._dhcp_sniffer is not None:
+            self._dhcp_sniffer.start_sniffing()
+        self._connection_monitor.start_collecting()
+        if self._connection_known:
+            self._apply_metered_policy(announce=False)    # speedtest - лише на безлімітному з'єднанні
         self._lbl_status.setText(_("Collectors running"))
 
     def _stop_collectors(self) -> None:
@@ -1349,10 +1800,18 @@ class MainWindow(QMainWindow):
         self._ping_collector.stop_collecting()
         self._lan_scan_collector.stop_collecting()
         self._traceroute_collector.stop_collecting()
-        if self._router_clients_collector is not None:
-            self._router_clients_collector.stop_collecting()
+        if self._driver_collector is not None:
+            self._driver_collector.stop_collecting()
+        if self._dhcp_sniffer is not None:
+            self._dhcp_sniffer.stop_sniffing()
+        if self._driver_thread is not None and self._driver_thread.isRunning():
+            self._driver_thread.cancelled = True
+            self._driver_thread.wait(8000)
         if self._speedtest_collector is not None:
             self._speedtest_collector.stop_collecting()
+        self._connection_monitor.stop_collecting()
+        self._data_meter.flush()
+        self._data_meter.reset_clock()
         if self._capture is not None:
             self._capture.stop_capture()
         if self._router_collector is not None:
@@ -1363,15 +1822,34 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def closeEvent(self, event) -> None:
+        # «Закривати в трей»: вікно ховається, моніторинг і сповіщення тривають (вихід - з меню трея)
+        tray = getattr(self, "_tray", None)
+        if not self._quitting and tray is not None and bool(self._settings.get("close_to_tray", False)):
+            event.ignore()
+            self.hide()
+            if not self._tray_hint_shown:
+                self._tray_hint_shown = True
+                tray.showMessage("Dead Zone", _("Dead Zone keeps monitoring in the tray. "
+                                                "Use the tray menu to quit."),
+                                 QSystemTrayIcon.MessageIcon.Information, 4000)
+            return
         self._status_timer.stop()
         self._tab_dashboard.close_chart_windows()
         self._stop_collectors()
         if self._probe_thread is not None and self._probe_thread.isRunning():
             self._probe_thread.quit()
             self._probe_thread.wait(2000)
+        self._db.close_presence()
         self._db.close()
         self._settings.save()
+        if tray is not None:
+            tray.hide()   # інакше піктограма «висить» у треї до наведення мишки
         super().closeEvent(event)
+        # Вікно могло бути приховане в трей або запущене з --minimized (quitOnLastWindowClosed вимкнено
+        # чи не спрацює) - повне закриття головного вікна завершує програму явно
+        app = QApplication.instance()
+        if app is not None and getattr(app, "_main_window", None) is self:
+            app.quit()
 
     # ------------------------------------------------------------------
     # Gateway detection (з фільтрацією віртуальних адаптерів)

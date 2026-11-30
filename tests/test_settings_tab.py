@@ -24,6 +24,7 @@ class FakeSettings:
                      "speedtest_enabled": True, "packet_capture_enabled": False, "router_method": "upnp"}
         self.secrets = {"snmp_community": "public"}
         self.saves = 0
+        self.secrets_in_credential_manager = True
 
     def get(self, key, default=None):
         return self.data.get(key, default)

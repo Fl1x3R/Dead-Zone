@@ -43,7 +43,6 @@ logger = logging.getLogger(__name__)
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
 
 _HOP_RE = re.compile(r"^\s*(\d{1,3})\s+(.*)$")
-_IP_RE = re.compile(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b")
 
 
 # ---------------------------------------------------------------------------
@@ -62,24 +61,39 @@ def _parse_tracert_line(line: str) -> Optional[dict]:
         return None
     hop = int(m.group(1))
     rest = m.group(2)
-    ip_m = _IP_RE.search(rest)
+    found = _find_ip(rest)
 
-    if ip_m is None:
+    if found is None:
         stars = rest.count("*")
         if stars == 0:
             return None  # обрізаний/службовий рядок
         return {"hop": hop, "ip": None, "rtt_ms": None, "loss_pct": 100.0}
 
-    probes = rest[:ip_m.start()]               # "12 ms  <1 ms  *" - до IP
+    ip, start = found
+    probes = rest[:start]                      # "12 ms  <1 ms  *" - до IP
     rtts = [int(x) for x in re.findall(r"\d+", probes)]
     stars = min(probes.count("*"), 3)
     sent = max(len(rtts) + stars, 1)
     return {
         "hop": hop,
-        "ip": ip_m.group(1),
+        "ip": ip,
         "rtt_ms": sum(rtts) / len(rtts) if rtts else None,
         "loss_pct": stars / sent * 100.0,
     }
+
+
+def _find_ip(rest: str) -> Optional[tuple]:
+    """Перша IPv4- або IPv6-адреса в рядку хопу: (ip, позиція) або None. Зона «%12» відкидається."""
+    for tok in re.finditer(r"\S+", rest):
+        text = tok.group(0).strip("[]()")
+        if "." not in text and ":" not in text:
+            continue
+        try:
+            addr = ipaddress.ip_address(text.split("%")[0])
+        except ValueError:
+            continue
+        return str(addr), tok.start()
+    return None
 
 
 def _is_public(ip: str) -> bool:
@@ -323,6 +337,12 @@ class TracerouteCollector(BaseCollector):
         self.timeout_ms = timeout_ms
         self.run_timeout_s = run_timeout_s
         self._geo = GeoAsnResolver(db_path)
+
+    def set_targets(self, targets: Sequence[str]) -> None:
+        """Нові цілі з наступного циклу (IPv6-only мережа - адреси IPv6)."""
+        new = list(dict.fromkeys(targets))
+        if new:
+            self.targets, self.target = new, new[0]
 
     def collect(self) -> None:
         """Запустити tracert до всіх цілей паралельно та емітувати результати."""

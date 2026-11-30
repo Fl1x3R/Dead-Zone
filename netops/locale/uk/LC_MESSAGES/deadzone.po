@@ -28,6 +28,7 @@ msgid "Internet bandwidth: {before} → {after}."
 msgstr "Пропускна здатність до інтернету: {before} → {after}."
 
 #: netops/analysis/recommendations.py:21
+#: netops/gui/main_window.py:1192
 msgid "unknown"
 msgstr "невідомо"
 
@@ -59,159 +60,243 @@ msgstr[0] "Точка відмови: {name}. Її відмова відрива
 msgstr[1] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузли. Для цієї ділянки корисний резервний канал або окремий роутер."
 msgstr[2] "Точка відмови: {name}. Її відмова відриває від шлюзу {lost} вузлів. Для цієї ділянки корисний резервний канал або окремий роутер."
 
-#: netops/analysis/report.py:114
+#: netops/analysis/report.py:115
 msgid "No problems found."
 msgstr "Проблем не виявлено."
 
-#: netops/analysis/report.py:124
+#: netops/analysis/report.py:125
 msgid "no"
 msgstr "ні"
 
-#: netops/analysis/report.py:124
+#: netops/analysis/report.py:125
+#: netops/gui/main_window.py:1244
 msgid "yes"
 msgstr "так"
 
-#: netops/analysis/report.py:125
+#: netops/analysis/report.py:126
 msgid "Overloaded links (> {thr} %)"
 msgstr "Перевантажених каналів (> {thr} %)"
 
-#: netops/analysis/report.py:126
+#: netops/analysis/report.py:127
 msgid "Events (last {n})"
 msgstr "Події (останні {n})"
 
-#: netops/analysis/report.py:138
+#: netops/analysis/report.py:139
 msgid "Generated: {ts}"
 msgstr "Сформовано: {ts}"
 
-#: netops/analysis/report.py:139
+#: netops/analysis/report.py:140
 msgid "Summary"
 msgstr "Зведення"
 
-#: netops/analysis/report.py:141
+#: netops/analysis/report.py:142
 msgid "Devices online"
 msgstr "Пристроїв онлайн"
 
-#: netops/analysis/report.py:142
+#: netops/analysis/report.py:143
 msgid "Devices offline"
 msgstr "Пристроїв офлайн"
 
-#: netops/analysis/report.py:143
+#: netops/analysis/report.py:144
 msgctxt "summary count"
 msgid "Links"
 msgstr "Каналів"
 
-#: netops/analysis/report.py:145
+#: netops/analysis/report.py:146
 msgid "Double NAT / CGNAT on the path to the internet"
 msgstr "Подвійний NAT / CGNAT за шляхом до інтернету"
 
-#: netops/analysis/report.py:147
+#: netops/analysis/report.py:148
 msgid "Recommendations"
 msgstr "Рекомендації"
 
-#: netops/analysis/report.py:148
+#: netops/analysis/report.py:149
 msgid "Nodes"
 msgstr "Вузли"
 
-#: netops/analysis/report.py:150
+#: netops/analysis/report.py:151
 msgid "Links"
 msgstr "Канали"
 
-#: netops/analysis/report.py:46
+#: netops/analysis/report.py:165
+msgid "DNS 1.1.1.1"
+msgstr "DNS 1.1.1.1"
+
+#: netops/analysis/report.py:165
+#: netops/gui/dashboard.py:254
+msgid "Gateway"
+msgstr "Шлюз"
+
+#: netops/analysis/report.py:165
+msgid "Internet 8.8.8.8"
+msgstr "Інтернет 8.8.8.8"
+
+#: netops/analysis/report.py:228
+#: netops/gui/devices_tab.py:118
+msgid "{h} h {m} min"
+msgstr "{h} год {m} хв"
+
+#: netops/analysis/report.py:255
+msgid "Dead Zone — report for {days} days"
+msgstr "Dead Zone — звіт за {days} дн."
+
+#: netops/analysis/report.py:256
+msgid "Period: {start} — {end}"
+msgstr "Період: {start} — {end}"
+
+#: netops/analysis/report.py:264
+msgid "No new devices."
+msgstr "Нових пристроїв немає."
+
+#: netops/analysis/report.py:271
+msgid "Latency measurements are kept for 7 days: averages cover the period since {ts}."
+msgstr "Виміри затримки зберігаються 7 діб: середні значення - з {ts}."
+
+#: netops/analysis/report.py:285
+#: netops/analysis/report.py:287
+msgid "Time online"
+msgstr "Час онлайн"
+
+#: netops/analysis/report.py:288
+#: netops/analysis/report.py:310
+msgid "Share of the period"
+msgstr "Частка періоду"
+
+#: netops/analysis/report.py:289
+msgid "New devices"
+msgstr "Нові пристрої"
+
+#: netops/analysis/report.py:291
+msgid "Events"
+msgstr "Події"
+
+#: netops/analysis/report.py:292
+msgid "Count"
+msgstr "Кількість"
+
+#: netops/analysis/report.py:293
+msgid "Latency and packet loss"
+msgstr "Затримка й втрати пакетів"
+
+#: netops/analysis/report.py:295
+msgid "Average RTT, ms"
+msgstr "Середній RTT, мс"
+
+#: netops/analysis/report.py:295
+msgid "Average loss, %"
+msgstr "Середні втрати, %"
+
+#: netops/analysis/report.py:295
+#: netops/gui/topology.py:643
+msgid "Target"
+msgstr "Ціль"
+
+#: netops/analysis/report.py:296
+msgid "Samples"
+msgstr "Вимірів"
+
+#: netops/analysis/report.py:310
+msgid "Time online, h"
+msgstr "Час онлайн, год"
+
+#: netops/analysis/report.py:47
 msgid "IP"
 msgstr "IP"
 
-#: netops/analysis/report.py:46
+#: netops/analysis/report.py:47
 msgid "MAC"
 msgstr "MAC"
 
-#: netops/analysis/report.py:46
-#: netops/gui/devices_tab.py:30
+#: netops/analysis/report.py:47
+#: netops/gui/devices_tab.py:31
 #: netops/gui/events.py:105
 msgid "Type"
 msgstr "Тип"
 
-#: netops/analysis/report.py:46
-#: netops/gui/devices_tab.py:30
+#: netops/analysis/report.py:47
+#: netops/gui/devices_tab.py:31
 #: netops/gui/topology.py:629
 msgid "Vendor"
 msgstr "Виробник"
 
-#: netops/analysis/report.py:46
+#: netops/analysis/report.py:47
 msgid "id"
 msgstr "id"
 
-#: netops/analysis/report.py:47
+#: netops/analysis/report.py:48
 msgid "From"
 msgstr "Звідки"
 
-#: netops/analysis/report.py:47
+#: netops/analysis/report.py:48
 msgid "Last active"
 msgstr "Остання активність"
 
-#: netops/analysis/report.py:47
-#: netops/gui/devices_tab.py:30
+#: netops/analysis/report.py:48
+#: netops/gui/devices_tab.py:31
 #: netops/gui/topology.py:635
 msgid "Model"
 msgstr "Модель"
 
-#: netops/analysis/report.py:47
-#: netops/gui/devices_tab.py:30
+#: netops/analysis/report.py:48
+#: netops/analysis/report.py:287
+#: netops/analysis/report.py:290
 msgid "Name"
 msgstr "Ім'я"
 
-#: netops/analysis/report.py:47
-#: netops/gui/devices_tab.py:31
+#: netops/analysis/report.py:48
+#: netops/gui/devices_tab.py:32
 #: netops/gui/topology.py:626
 msgid "State"
 msgstr "Стан"
 
-#: netops/analysis/report.py:48
+#: netops/analysis/report.py:49
 msgid "Capacity, Mbps"
 msgstr "Ємність, Мбіт/с"
 
-#: netops/analysis/report.py:48
+#: netops/analysis/report.py:49
 msgid "Receive, bps"
 msgstr "Прийом, біт/с"
 
-#: netops/analysis/report.py:48
+#: netops/analysis/report.py:49
 msgid "To"
 msgstr "Куди"
 
-#: netops/analysis/report.py:48
+#: netops/analysis/report.py:49
 msgid "Transmit, bps"
 msgstr "Передача, біт/с"
 
-#: netops/analysis/report.py:49
+#: netops/analysis/report.py:50
 msgid "Utilization, %"
 msgstr "Завантаження, %"
 
-#: netops/analysis/report.py:49
+#: netops/analysis/report.py:50
 msgctxt "report column"
 msgid "Utilization"
 msgstr "Завантаження"
 
-#: netops/analysis/report.py:50
+#: netops/analysis/report.py:51
+#: netops/analysis/report.py:292
 #: netops/gui/events.py:105
 msgid "Level"
 msgstr "Рівень"
 
-#: netops/analysis/report.py:50
+#: netops/analysis/report.py:51
 #: netops/gui/events.py:105
 msgid "Object"
 msgstr "Об'єкт"
 
-#: netops/analysis/report.py:50
+#: netops/analysis/report.py:51
+#: netops/analysis/report.py:290
 #: netops/gui/dashboard.py:138
-#: netops/gui/events.py:105
 msgid "Time"
 msgstr "Час"
 
-#: netops/analysis/report.py:51
+#: netops/analysis/report.py:52
 msgctxt "report column"
 msgid "Description"
 msgstr "Опис"
 
-#: netops/analysis/report.py:97
+#: netops/analysis/report.py:98
 msgid "Dead Zone — network report"
 msgstr "Dead Zone — звіт про мережу"
 
@@ -235,6 +320,14 @@ msgstr "Захоплення пакетів недоступне: не вста�
 msgid "Packet capture available"
 msgstr "Захоплення пакетів доступне"
 
+#: netops/collectors/dhcp_sniff.py:154
+msgid "Passive DHCP listening is active"
+msgstr "Пасивне прослуховування DHCP активне"
+
+#: netops/collectors/dhcp_sniff.py:161
+msgid "Passive DHCP listening stopped ({error})"
+msgstr "Прослуховування DHCP зупинено ({error})"
+
 #: netops/collectors/lan_scan.py:724
 msgid "Network equipment (TTL>128)"
 msgstr "Мережеве обладнання (TTL>128)"
@@ -256,13 +349,82 @@ msgstr "pysnmp не встановлено"
 msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
 msgstr "SNMP: роутер не відповів (перевірте community і чи увімкнено SNMP)"
 
+#: netops/collectors/router/drivers/base.py:35
+msgid "WAN traffic"
+msgstr "трафік WAN"
+
+#: netops/collectors/router/drivers/base.py:36
+msgid "clients"
+msgstr "клієнти"
+
+#: netops/collectors/router/drivers/base.py:37
+msgid "client names"
+msgstr "імена клієнтів"
+
+#: netops/collectors/router/drivers/base.py:38
+msgid "ports"
+msgstr "порти"
+
+#: netops/collectors/router/drivers/base.py:39
+msgid "mobile signal"
+msgstr "мобільний сигнал"
+
+#: netops/collectors/router/drivers/registry.py:103
+#: netops/gui/settings_tab.py:162
+msgid " (experimental)"
+msgstr " (експериментально)"
+
+#: netops/collectors/router/drivers/registry.py:59
+msgid "works"
+msgstr "працює"
+
+#: netops/collectors/router/drivers/registry.py:60
+msgid "router type not recognized"
+msgstr "тип роутера не розпізнано"
+
+#: netops/collectors/router/drivers/registry.py:61
+msgid "router login and password are required"
+msgstr "потрібні логін і пароль роутера"
+
+#: netops/collectors/router/drivers/registry.py:62
+msgid "the router rejected the login or password"
+msgstr "роутер не прийняв логін або пароль"
+
+#: netops/collectors/router/drivers/registry.py:63
+msgid "stopped after an error: {detail}"
+msgstr "вимкнено після помилки: {detail}"
+
+#: netops/collectors/router/drivers/registry.py:64
+msgid "experimental; allow experimental drivers to try it"
+msgstr "експериментальний; дозвольте експериментальні драйвери, щоб спробувати"
+
+#: netops/collectors/router/drivers/registry.py:68
+msgid "Without a router driver, clients come from the LAN scan, DHCP and DNS: names may be missing and ports are unknown. Enter the router login in the settings or enable SNMP on the router."
+msgstr "Без драйвера роутера клієнти беруться з LAN-сканування, DHCP і DNS: імен може бракувати, а порти невідомі. Введіть логін роутера в налаштуваннях або увімкніть SNMP на роутері."
+
 #: netops/collectors/speedtest.py:60
 msgid "Speed test unavailable: {error}"
 msgstr "Speedtest недоступний: {error}"
 
-#: netops/collectors/speedtest.py:65
+#: netops/collectors/speedtest.py:67
 msgid "Speed test: empty response"
 msgstr "Speedtest: порожня відповідь"
+
+#: netops/core/data_usage.py:105
+msgid "GB"
+msgstr "ГБ"
+
+#: netops/core/data_usage.py:105
+msgid "KB"
+msgstr "КБ"
+
+#: netops/core/data_usage.py:105
+msgid "MB"
+msgstr "МБ"
+
+#: netops/core/data_usage.py:116
+msgid "B"
+msgstr "Б"
 
 #: netops/core/elevate.py:72
 msgid "Dead Zone Optimizer runs only on Windows"
@@ -281,7 +443,7 @@ msgstr "Права адміністратора не надано, Optimizer н�
 msgid "Windows could not start the file (code {code})"
 msgstr "Windows не змогла запустити файл (код {code})"
 
-#: netops/core/labels.py:142
+#: netops/core/labels.py:143
 msgid "Hop {n}: no response"
 msgstr "Хоп {n}: немає відповіді"
 
@@ -330,114 +492,126 @@ msgid "Node online"
 msgstr "Вузол онлайн"
 
 #: netops/core/labels.py:27
+#: netops/gui/dashboard.py:752
+#: netops/gui/dashboard.py:798
+msgid "Latency"
+msgstr "Затримка"
+
+#: netops/core/labels.py:27
+msgid "Packet loss"
+msgstr "Втрати пакетів"
+
+#: netops/core/labels.py:27
 msgid "Speed test"
 msgstr "Вимір швидкості"
 
-#: netops/core/labels.py:27
+#: netops/core/labels.py:28
 msgid "System"
 msgstr "Система"
 
-#: netops/core/labels.py:31
+#: netops/core/labels.py:32
 msgid "PC"
 msgstr "ПК"
 
-#: netops/core/labels.py:31
+#: netops/core/labels.py:32
 msgid "Phone"
 msgstr "Телефон"
 
-#: netops/core/labels.py:31
+#: netops/core/labels.py:32
 msgid "Router"
 msgstr "Роутер"
 
-#: netops/core/labels.py:31
+#: netops/core/labels.py:32
 msgid "Switch"
 msgstr "Комутатор"
 
-#: netops/core/labels.py:31
+#: netops/core/labels.py:32
 msgid "TV"
 msgstr "Телевізор"
 
-#: netops/core/labels.py:32
+#: netops/core/labels.py:33
 msgid "Hop"
 msgstr "Хоп"
 
-#: netops/core/labels.py:32
-#: netops/core/labels.py:56
+#: netops/core/labels.py:33
 #: netops/core/labels.py:57
+#: netops/core/labels.py:58
 msgid "Internet"
 msgstr "Інтернет"
 
-#: netops/core/labels.py:32
+#: netops/core/labels.py:33
 msgid "IoT"
 msgstr "IoT"
 
-#: netops/core/labels.py:32
-#: netops/core/labels.py:37
-#: netops/core/labels.py:40
+#: netops/core/labels.py:33
+#: netops/core/labels.py:38
+#: netops/core/labels.py:41
 msgid "Unknown"
 msgstr "Невідомо"
 
-#: netops/core/labels.py:36
+#: netops/core/labels.py:37
+#: netops/gui/main_window.py:1191
 msgid "Ethernet"
 msgstr "Ethernet"
 
-#: netops/core/labels.py:36
+#: netops/core/labels.py:37
 msgid "Virtual"
 msgstr "Віртуальний"
 
-#: netops/core/labels.py:36
+#: netops/core/labels.py:37
 msgid "WAN"
 msgstr "WAN"
 
-#: netops/core/labels.py:36
+#: netops/core/labels.py:37
+#: netops/gui/main_window.py:1191
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: netops/core/labels.py:40
-#: netops/gui/devices_tab.py:261
+#: netops/core/labels.py:41
+#: netops/gui/devices_tab.py:280
 msgid "Offline"
 msgstr "Офлайн"
 
-#: netops/core/labels.py:40
-#: netops/gui/devices_tab.py:261
+#: netops/core/labels.py:41
+#: netops/gui/devices_tab.py:280
 msgid "Online"
 msgstr "Онлайн"
 
-#: netops/core/labels.py:43
+#: netops/core/labels.py:44
 msgid "Critical"
 msgstr "Критично"
 
-#: netops/core/labels.py:43
+#: netops/core/labels.py:44
 msgid "Down"
 msgstr "Недоступний"
 
-#: netops/core/labels.py:43
+#: netops/core/labels.py:44
 #: netops/gui/dashboard.py:1662
 msgid "OK"
 msgstr "Норма"
 
-#: netops/core/labels.py:43
+#: netops/core/labels.py:44
 msgid "Warning"
 msgstr "Попередження"
 
-#: netops/core/labels.py:49
 #: netops/core/labels.py:50
 #: netops/core/labels.py:51
+#: netops/core/labels.py:52
 msgid "Unknown vendor"
 msgstr "Невідомий виробник"
 
-#: netops/core/labels.py:52
 #: netops/core/labels.py:53
+#: netops/core/labels.py:54
 msgid "Private address"
 msgstr "Приватна адреса"
 
-#: netops/core/labels.py:58
 #: netops/core/labels.py:59
+#: netops/core/labels.py:60
 msgid "ISP router / CGNAT"
 msgstr "Роутер провайдера / CGNAT"
 
-#: netops/core/labels.py:60
 #: netops/core/labels.py:61
+#: netops/core/labels.py:62
 msgid "ISP router (double NAT)"
 msgstr "Роутер провайдера (подвійний NAT)"
 
@@ -488,6 +662,66 @@ msgstr "Вузол {name} недоступний"
 #: netops/core/messages.py:36
 msgid "Node {name}: state unknown"
 msgstr "Вузол {name}: стан невідомий"
+
+#: netops/core/messages.py:38
+msgid "High latency to {target}: {rtt} ms > {thr} ms"
+msgstr "Висока затримка до {target}: {rtt} мс > {thr} мс"
+
+#: netops/core/messages.py:39
+msgid "CRITICAL latency to {target}: {rtt} ms > {thr} ms"
+msgstr "КРИТИЧНА затримка до {target}: {rtt} мс > {thr} мс"
+
+#: netops/core/messages.py:40
+msgid "Latency to {target} back to normal ({rtt} ms)"
+msgstr "Затримка до {target} повернулась до норми ({rtt} мс)"
+
+#: netops/core/messages.py:41
+msgid "Packet loss to {target}: {loss}% > {thr}%"
+msgstr "Втрати пакетів до {target}: {loss}% > {thr}%"
+
+#: netops/core/messages.py:42
+msgid "CRITICAL packet loss to {target}: {loss}% > {thr}%"
+msgstr "КРИТИЧНІ втрати пакетів до {target}: {loss}% > {thr}%"
+
+#: netops/core/messages.py:43
+msgid "Packet loss to {target} back to normal ({loss}%)"
+msgstr "Втрати пакетів до {target} повернулись до норми ({loss}%)"
+
+#: netops/core/messages.py:45
+msgid "Metered connection: the speed test is paused and the route is traced less often"
+msgstr "Лімітне з'єднання: вимір швидкості призупинено, маршрут перевіряється рідше"
+
+#: netops/core/messages.py:46
+msgid "Unmetered connection: the speed test and route tracing are back to normal"
+msgstr "Безлімітне з'єднання: вимір швидкості й перевірка маршруту працюють як звичайно"
+
+#: netops/core/messages.py:47
+msgid "IPv4 is unavailable: latency and the route are measured over IPv6"
+msgstr "IPv4 недоступний: затримка й маршрут вимірюються через IPv6"
+
+#: netops/core/messages.py:48
+msgid "IPv4 is available again"
+msgstr "IPv4 знову доступний"
+
+#: netops/core/messages.py:49
+msgid "Mobile data this month: {used} of {limit} ({pct}%)"
+msgstr "Мобільні дані за місяць: {used} з {limit} ({pct}%)"
+
+#: netops/core/messages.py:50
+msgid "Mobile data limit reached: {used} of {limit} this month"
+msgstr "Ліміт мобільних даних вичерпано: {used} з {limit} за місяць"
+
+#: netops/core/messages.py:55
+msgid "the gateway"
+msgstr "шлюзу"
+
+#: netops/core/messages.py:56
+msgid "DNS"
+msgstr "DNS"
+
+#: netops/core/messages.py:57
+msgid "the internet"
+msgstr "інтернету"
 
 #: netops/gui/dashboard.py:100
 #: netops/gui/dashboard.py:1370
@@ -608,8 +842,8 @@ msgid "End:"
 msgstr "Кінець:"
 
 #: netops/gui/dashboard.py:1663
-#: netops/gui/recommendations.py:541
-#: netops/gui/settings_tab.py:395
+#: netops/gui/recommendations.py:556
+#: netops/gui/settings_tab.py:742
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -626,10 +860,6 @@ msgstr "сер. {avg} · макс. {max}"
 #: netops/gui/dashboard.py:238
 msgid "Click to hide or show this channel"
 msgstr "Натисніть, щоб сховати або показати канал"
-
-#: netops/gui/dashboard.py:254
-msgid "Gateway"
-msgstr "Шлюз"
 
 #: netops/gui/dashboard.py:298
 msgid "Gbps"
@@ -707,11 +937,6 @@ msgstr "Швидкість трафіку"
 #: netops/gui/dashboard.py:75
 msgid "Channel Utilization"
 msgstr "Утилізація каналу"
-
-#: netops/gui/dashboard.py:752
-#: netops/gui/dashboard.py:798
-msgid "Latency"
-msgstr "Затримка"
 
 #: netops/gui/dashboard.py:76
 msgid "Latency (RTT)"
@@ -800,77 +1025,81 @@ msgstr "Нотатки:"
 msgid "This is my own device (trusted)"
 msgstr "Це мій власний пристрій (довірений)"
 
-#: netops/gui/devices_tab.py:101
+#: netops/gui/devices_tab.py:114
 #: netops/gui/topology.py:637
 msgid "No"
 msgstr "Ні"
 
-#: netops/gui/devices_tab.py:101
+#: netops/gui/devices_tab.py:114
 #: netops/gui/topology.py:637
 msgid "Yes"
 msgstr "Так"
 
-#: netops/gui/devices_tab.py:258
+#: netops/gui/devices_tab.py:277
 msgid "Search: name, IP, MAC, vendor…"
 msgstr "Пошук: назва, IP, MAC, виробник…"
 
-#: netops/gui/devices_tab.py:259
+#: netops/gui/devices_tab.py:278
 msgid "All types"
 msgstr "Усі типи"
 
-#: netops/gui/devices_tab.py:261
+#: netops/gui/devices_tab.py:280
 msgid "Any state"
 msgstr "Будь-який стан"
 
-#: netops/gui/devices_tab.py:262
+#: netops/gui/devices_tab.py:281
 msgid "Own and unknown"
 msgstr "Свої й незнайомі"
 
-#: netops/gui/devices_tab.py:262
+#: netops/gui/devices_tab.py:281
 msgid "Own only"
 msgstr "Лише свої"
 
-#: netops/gui/devices_tab.py:262
+#: netops/gui/devices_tab.py:281
 msgid "Unknown only"
 msgstr "Лише незнайомі"
 
-#: netops/gui/devices_tab.py:263
+#: netops/gui/devices_tab.py:282
 msgid "Private MAC only"
 msgstr "Лише приватний MAC"
 
-#: netops/gui/devices_tab.py:264
-#: netops/gui/devices_tab.py:334
+#: netops/gui/devices_tab.py:283
+#: netops/gui/devices_tab.py:354
 msgid "Mark all as own"
 msgstr "Позначити всі своїми"
 
-#: netops/gui/devices_tab.py:295
+#: netops/gui/devices_tab.py:315
 msgid "Devices: {n}"
 msgstr "Пристроїв: {n}"
 
-#: netops/gui/devices_tab.py:31
+#: netops/gui/devices_tab.py:32
+msgid "Own"
+msgstr "Свій"
+
+#: netops/gui/devices_tab.py:33
 #: netops/gui/topology.py:655
 msgid "Last Active"
 msgstr "Остання акт"
 
-#: netops/gui/devices_tab.py:31
-msgid "Own"
-msgstr "Свій"
+#: netops/gui/devices_tab.py:33
+msgid "Online, 7 days"
+msgstr "Онлайн за 7 днів"
 
-#: netops/gui/devices_tab.py:335
+#: netops/gui/devices_tab.py:355
 msgid "Mark {n} unknown devices as your own?"
 msgstr "Позначити незнайомі пристрої ({n}) як свої?"
 
-#: netops/gui/devices_tab.py:347
+#: netops/gui/devices_tab.py:367
 #: netops/gui/topology.py:592
 #: netops/gui/topology.py:605
 msgid "Edit…"
 msgstr "Редагувати…"
 
-#: netops/gui/devices_tab.py:349
+#: netops/gui/devices_tab.py:369
 msgid "Mark as own"
 msgstr "Позначити своїм"
 
-#: netops/gui/devices_tab.py:349
+#: netops/gui/devices_tab.py:369
 msgid "Mark as unknown"
 msgstr "Позначити незнайомим"
 
@@ -957,503 +1186,856 @@ msgstr "МЕРЕЖЕВИЙ МОНІТОР"
 msgid "Preparing charts and network services…"
 msgstr "Підготовка графіків і мережевих служб…"
 
-#: netops/gui/main_window.py:1004
-msgid "Router collector active"
-msgstr "Колектор роутера запущений"
-
-#: netops/gui/main_window.py:1079
-msgid "Packet capture disabled"
-msgstr "Захоплення пакетів вимкнено"
-
-#: netops/gui/main_window.py:109
-msgid "Collecting network traffic data…"
-msgstr "Збір даних про мережевий трафік…"
-
-#: netops/gui/main_window.py:110
-msgid "Measuring RTT, jitter and packet loss…"
-msgstr "Вимірювання RTT, jitter і втрат пакетів…"
-
-#: netops/gui/main_window.py:111
-msgid "Scanning the local network and building the topology…"
-msgstr "Сканування локальної мережі та побудова топології…"
-
-#: netops/gui/main_window.py:112
-msgid "Building the route to the internet…"
-msgstr "Побудова маршруту до інтернету…"
-
-#: netops/gui/main_window.py:113
-msgid "Probing the router…"
-msgstr "Зондування роутера…"
-
-#: netops/gui/main_window.py:114
-msgid "Starting and arranging charts…"
-msgstr "Запуск і компонування графіків…"
-
-#: netops/gui/main_window.py:1267
-msgid "Found {n} devices on the LAN"
-msgstr "Знайдено {n} пристроїв у LAN"
-
-#: netops/gui/main_window.py:1268
-msgid " (+{n} new)"
-msgstr " (+{n} нових)"
-
-#: netops/gui/main_window.py:1269
-msgid " ({n} offline)"
-msgstr " ({n} офлайн)"
-
-#: netops/gui/main_window.py:1283
-msgid "Router (SNMP): {n} clients with ports"
-msgstr "Роутер (SNMP): {n} клієнтів із портами"
-
-#: netops/gui/main_window.py:1305
-msgid "Traceroute: {paths} targets, {hops} nodes"
-msgstr "Traceroute: {paths} цілей, {hops} вузлів"
-
-#: netops/gui/main_window.py:1345
-msgid "Collectors running"
-msgstr "Колектори запущені"
-
-#: netops/gui/main_window.py:281
-#: netops/gui/main_window.py:649
-msgid " Dashboard"
-msgstr " Дашборд"
-
-#: netops/gui/main_window.py:282
-#: netops/gui/main_window.py:650
-msgid " Topology"
-msgstr " Топологія"
-
-#: netops/gui/main_window.py:283
-#: netops/gui/main_window.py:651
-msgid " Devices"
-msgstr " Пристрої"
-
-#: netops/gui/main_window.py:284
-#: netops/gui/main_window.py:652
-msgid " Events"
-msgstr " Події"
-
-#: netops/gui/main_window.py:285
-#: netops/gui/main_window.py:653
-msgid " Recommendations"
-msgstr " Рекомендації"
-
-#: netops/gui/main_window.py:292
-#: netops/gui/main_window.py:654
-msgid " Settings"
-msgstr " Налаштування"
-
-#: netops/gui/main_window.py:302
-#: netops/gui/main_window.py:658
-msgid " Initializing"
-msgstr " Ініціалізація"
-
-#: netops/gui/main_window.py:339
-#: netops/gui/main_window.py:660
-msgid " Probe Router"
-msgstr " Зондувати роутер"
-
-#: netops/gui/main_window.py:459
-msgid "Gateway:"
-msgstr "Шлюз:"
-
-#: netops/gui/main_window.py:460
-msgid "Method:"
-msgstr "Метод:"
-
-#: netops/gui/main_window.py:461
-msgid "Interface:"
-msgstr "Інтерфейс:"
-
-#: netops/gui/main_window.py:462
-msgid "Uptime:"
-msgstr "Аптайм:"
-
-#: netops/gui/main_window.py:463
-msgid "Devices:"
-msgstr "Пристроїв:"
-
-#: netops/gui/main_window.py:488
-#: netops/gui/main_window.py:644
-msgid "Open navigation menu"
-msgstr "Відкрити меню навігації"
-
-#: netops/gui/main_window.py:512
-#: netops/gui/main_window.py:646
-msgid "Settings"
-msgstr "Налаштування"
-
-#: netops/gui/main_window.py:889
-msgid "Scanning network…"
-msgstr "Сканування мережі…"
-
-#: netops/gui/main_window.py:920
-#: netops/gui/main_window.py:910
+#: netops/gui/main_window.py:1003
+#: netops/gui/main_window.py:993
 msgid "Loading complete"
 msgstr "Завантаження завершено"
 
-#: netops/gui/main_window.py:943
+#: netops/gui/main_window.py:1026
 msgid "Gateway not found"
 msgstr "Шлюз не знайдено"
 
-#: netops/gui/main_window.py:946
-#: netops/gui/main_window.py:955
+#: netops/gui/main_window.py:1033
+#: netops/gui/main_window.py:1046
 msgid "Probing…"
 msgstr "Зондування…"
 
-#: netops/gui/main_window.py:968
+#: netops/gui/main_window.py:1190
+msgid "Phone (Android)"
+msgstr "Телефон (Android)"
+
+#: netops/gui/main_window.py:1190
+msgid "Phone (iPhone)"
+msgstr "Телефон (iPhone)"
+
+#: netops/gui/main_window.py:1192
+msgid "Mobile modem"
+msgstr "Мобільний модем"
+
+#: netops/gui/main_window.py:1198
+msgid "Connection type is being determined…"
+msgstr "Тип підключення визначається…"
+
+#: netops/gui/main_window.py:1201
+msgid "metered — the speed test is paused, the route is traced less often"
+msgstr "лімітне — вимір швидкості призупинено, маршрут перевіряється рідше"
+
+#: netops/gui/main_window.py:1204
+msgid "Windows does not report whether it is metered"
+msgstr "Windows не повідомляє, чи воно лімітне"
+
+#: netops/gui/main_window.py:1206
+msgid "not metered"
+msgstr "безлімітне"
+
+#: netops/gui/main_window.py:1208
+msgid "roaming"
+msgstr "роумінг"
+
+#: netops/gui/main_window.py:1210
+msgid "IPv4 is unavailable — measured over IPv6"
+msgstr "IPv4 недоступний — вимірювання через IPv6"
+
+#: netops/gui/main_window.py:1212
+msgid "IPv4 over IPv6 (464XLAT)"
+msgstr "IPv4 через IPv6 (464XLAT)"
+
+#: netops/gui/main_window.py:1214
+msgid "a phone hotspot has no router interface — this is not an error"
+msgstr "у точки доступу телефону немає інтерфейсу роутера — це не помилка"
+
+#: netops/gui/main_window.py:1229
+msgid "excellent"
+msgstr "відмінний"
+
+#: netops/gui/main_window.py:1229
+msgid "fair"
+msgstr "задовільний"
+
+#: netops/gui/main_window.py:1229
+msgid "good"
+msgstr "добрий"
+
+#: netops/gui/main_window.py:1229
+msgid "poor"
+msgstr "слабкий"
+
+#: netops/gui/main_window.py:1240
+msgid "Network"
+msgstr "Мережа"
+
+#: netops/gui/main_window.py:1240
+msgid "Operator"
+msgstr "Оператор"
+
+#: netops/gui/main_window.py:1241
+msgid "Band"
+msgstr "Діапазон"
+
+#: netops/gui/main_window.py:1242
+#: netops/gui/main_window.py:1243
+msgid "{v} dB"
+msgstr "{v} дБ"
+
+#: netops/gui/main_window.py:1242
+#: netops/gui/main_window.py:1243
+#: netops/gui/main_window.py:1223
+msgid "{v} dBm"
+msgstr "{v} дБм"
+
+#: netops/gui/main_window.py:1244
+msgid "Roaming"
+msgstr "Роумінг"
+
+#: netops/gui/main_window.py:1245
+msgid "Router counter, month"
+msgstr "Лічильник роутера за місяць"
+
+#: netops/gui/main_window.py:1254
+#: netops/gui/main_window.py:1202
+msgid "metered"
+msgstr "лімітне"
+
+#: netops/gui/main_window.py:1274
+msgid "Today: {today}\nThis month: {month}"
+msgstr "Сьогодні: {today}\nЗа місяць: {month}"
+
+#: netops/gui/main_window.py:1310
+msgid "Phone hotspot"
+msgstr "Точка доступу телефону"
+
+#: netops/gui/main_window.py:1324
 msgid "Method not found"
 msgstr "Метод не знайдено"
 
-#: netops/gui/recommendations.py:100
+#: netops/gui/main_window.py:1360
+msgid "Router collector active"
+msgstr "Колектор роутера запущений"
+
+#: netops/gui/main_window.py:1436
+msgid "Packet capture disabled"
+msgstr "Захоплення пакетів вимкнено"
+
+#: netops/gui/main_window.py:151
+msgid "Collecting network traffic data…"
+msgstr "Збір даних про мережевий трафік…"
+
+#: netops/gui/main_window.py:152
+msgid "Measuring RTT, jitter and packet loss…"
+msgstr "Вимірювання RTT, jitter і втрат пакетів…"
+
+#: netops/gui/main_window.py:153
+msgid "Scanning the local network and building the topology…"
+msgstr "Сканування локальної мережі та побудова топології…"
+
+#: netops/gui/main_window.py:154
+msgid "Building the route to the internet…"
+msgstr "Побудова маршруту до інтернету…"
+
+#: netops/gui/main_window.py:1543
+msgid "Open Dead Zone"
+msgstr "Відкрити Dead Zone"
+
+#: netops/gui/main_window.py:1544
+msgid "Pause monitoring"
+msgstr "Призупинити моніторинг"
+
+#: netops/gui/main_window.py:1544
+msgid "Resume monitoring"
+msgstr "Відновити моніторинг"
+
+#: netops/gui/main_window.py:1545
+msgid "Quit"
+msgstr "Вихід"
+
+#: netops/gui/main_window.py:1547
+msgid "monitoring paused"
+msgstr "моніторинг призупинено"
+
+#: netops/gui/main_window.py:155
+msgid "Probing the router…"
+msgstr "Зондування роутера…"
+
+#: netops/gui/main_window.py:156
+msgid "Starting and arranging charts…"
+msgstr "Запуск і компонування графіків…"
+
+#: netops/gui/main_window.py:1576
+msgid "Monitoring paused"
+msgstr "Моніторинг призупинено"
+
+#: netops/gui/main_window.py:1708
+msgid "Found {n} devices on the LAN"
+msgstr "Знайдено {n} пристроїв у LAN"
+
+#: netops/gui/main_window.py:1709
+msgid " (+{n} new)"
+msgstr " (+{n} нових)"
+
+#: netops/gui/main_window.py:1710
+msgid " ({n} offline)"
+msgstr " ({n} офлайн)"
+
+#: netops/gui/main_window.py:1730
+msgid "Router ({driver}): {n} clients"
+msgstr "Роутер ({driver}): клієнтів — {n}"
+
+#: netops/gui/main_window.py:1753
+msgid "Traceroute: {paths} targets, {hops} nodes"
+msgstr "Traceroute: {paths} цілей, {hops} вузлів"
+
+#: netops/gui/main_window.py:1796
+msgid "Collectors running"
+msgstr "Колектори запущені"
+
+#: netops/gui/main_window.py:1832
+msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
+msgstr "Dead Zone продовжує моніторинг у треї. Щоб вийти, скористайтеся меню піктограми в треї."
+
+#: netops/gui/main_window.py:352
+#: netops/gui/main_window.py:729
+msgid " Dashboard"
+msgstr " Дашборд"
+
+#: netops/gui/main_window.py:353
+#: netops/gui/main_window.py:730
+msgid " Topology"
+msgstr " Топологія"
+
+#: netops/gui/main_window.py:354
+#: netops/gui/main_window.py:731
+msgid " Devices"
+msgstr " Пристрої"
+
+#: netops/gui/main_window.py:355
+#: netops/gui/main_window.py:732
+msgid " Events"
+msgstr " Події"
+
+#: netops/gui/main_window.py:356
+#: netops/gui/main_window.py:733
+msgid " Recommendations"
+msgstr " Рекомендації"
+
+#: netops/gui/main_window.py:363
+#: netops/gui/main_window.py:734
+msgid " Settings"
+msgstr " Налаштування"
+
+#: netops/gui/main_window.py:373
+#: netops/gui/main_window.py:738
+msgid " Initializing"
+msgstr " Ініціалізація"
+
+#: netops/gui/main_window.py:410
+#: netops/gui/main_window.py:740
+msgid " Probe Router"
+msgstr " Зондувати роутер"
+
+#: netops/gui/main_window.py:530
+msgid "Gateway:"
+msgstr "Шлюз:"
+
+#: netops/gui/main_window.py:531
+msgid "Method:"
+msgstr "Метод:"
+
+#: netops/gui/main_window.py:532
+msgid "Interface:"
+msgstr "Інтерфейс:"
+
+#: netops/gui/main_window.py:533
+msgid "Uptime:"
+msgstr "Аптайм:"
+
+#: netops/gui/main_window.py:534
+msgid "Devices:"
+msgstr "Пристроїв:"
+
+#: netops/gui/main_window.py:536
+msgid "Connection:"
+msgstr "Підключення:"
+
+#: netops/gui/main_window.py:537
+msgid "Signal:"
+msgstr "Сигнал:"
+
+#: netops/gui/main_window.py:538
+msgid "Mobile data:"
+msgstr "Мобільні дані:"
+
+#: netops/gui/main_window.py:565
+#: netops/gui/main_window.py:724
+msgid "Open navigation menu"
+msgstr "Відкрити меню навігації"
+
+#: netops/gui/main_window.py:589
+#: netops/gui/main_window.py:726
+msgid "Settings"
+msgstr "Налаштування"
+
+#: netops/gui/main_window.py:972
+msgid "Scanning network…"
+msgstr "Сканування мережі…"
+
+#: netops/gui/recommendations.py:103
 msgid "Secure the network perimeter"
 msgstr "Захистіть периметр мережі"
 
-#: netops/gui/recommendations.py:101
+#: netops/gui/recommendations.py:104
 msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
 msgstr "Увімкніть SPI Firewall на роутері. Деактивуйте UPnP, якщо він не потрібен. Змініть стандартні облікові дані адміністратора. Регулярно оновлюйте прошивку. Увімкніть Network Address Translation (NAT) і при можливості — IDS/IPS (Intrusion Detection/Prevention System)."
 
-#: netops/gui/recommendations.py:112
+#: netops/gui/recommendations.py:115
 msgid "AI recommendations"
 msgstr "AI-рекомендації"
 
-#: netops/gui/recommendations.py:112
+#: netops/gui/recommendations.py:115
 msgid "Free"
 msgstr "Безкоштовно"
 
-#: netops/gui/recommendations.py:112
+#: netops/gui/recommendations.py:115
 msgid "QoS Wizard"
 msgstr "QoS Wizard"
 
-#: netops/gui/recommendations.py:112
+#: netops/gui/recommendations.py:115
 msgid "Traffic analysis"
 msgstr "Аналіз трафіку"
 
-#: netops/gui/recommendations.py:113
+#: netops/gui/recommendations.py:116
 msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
 msgstr "Натисніть «Аналізувати мережу» для запуску автоматичної перевірки топології. Система виявить точки відмови, вузькі місця та нестабільні вузли."
 
-#: netops/gui/recommendations.py:174
-#: netops/gui/recommendations.py:186
+#: netops/gui/recommendations.py:184
+#: netops/gui/recommendations.py:196
 msgid "Source: {source}"
 msgstr "Джерело: {source}"
 
-#: netops/gui/recommendations.py:225
-#: netops/gui/recommendations.py:297
+#: netops/gui/recommendations.py:236
+#: netops/gui/recommendations.py:303
 msgid "Automatic network analyzer and optimizer"
 msgstr "Автоматичний аналізатор та оптимізатор мережі"
 
-#: netops/gui/recommendations.py:233
-#: netops/gui/recommendations.py:298
+#: netops/gui/recommendations.py:244
+#: netops/gui/recommendations.py:304
 msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
 msgstr "Глибокий аналіз топології, виявлення вузьких місць, точок відмови, автоматичне налаштування QoS та персональні рекомендації на основі реальних даних вашої мережі."
 
-#: netops/gui/recommendations.py:261
-#: netops/gui/recommendations.py:301
+#: netops/gui/recommendations.py:267
+#: netops/gui/recommendations.py:306
 msgid "Download\nOptimizer"
 msgstr "Завантажити\nOptimizer"
 
-#: netops/gui/recommendations.py:309
+#: netops/gui/recommendations.py:318
 msgid "Coming soon — Dead Zone Optimizer download"
 msgstr "Незабаром — завантаження Dead Zone Optimizer"
 
-#: netops/gui/recommendations.py:310
+#: netops/gui/recommendations.py:319
 msgid "Download and start Dead Zone Optimizer (administrator rights are required)"
 msgstr "Завантажити й запустити Dead Zone Optimizer (потрібні права адміністратора)"
 
-#: netops/gui/recommendations.py:33
+#: netops/gui/recommendations.py:36
 msgid "Minimize RTT between client and server"
 msgstr "Мінімізуйте RTT між клієнтом і сервером"
 
-#: netops/gui/recommendations.py:34
-msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
-msgstr "Розташовуйте серверні ресурси якомога ближче до користувачів. Використовуйте CDN (Content Delivery Network) для статичних активів. Кожні 10 мс RTT знижують TCP-throughput на ~1–2% через обмеження вікна закладення."
-
-#: netops/gui/recommendations.py:357
-#: netops/gui/recommendations.py:473
+#: netops/gui/recommendations.py:366
+#: netops/gui/recommendations.py:486
 msgid "Network Optimization Recommendations"
 msgstr "Рекомендації щодо оптимізації мережі"
 
-#: netops/gui/recommendations.py:365
-#: netops/gui/recommendations.py:474
+#: netops/gui/recommendations.py:37
+msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
+msgstr "Розташовуйте серверні ресурси якомога ближче до користувачів. Використовуйте CDN (Content Delivery Network) для статичних активів. Кожні 10 мс RTT знижують TCP-throughput на ~1–2% через обмеження вікна закладення."
+
+#: netops/gui/recommendations.py:376
+#: netops/gui/recommendations.py:487
 msgid "Analyze Network"
 msgstr "Аналізувати мережу"
 
-#: netops/gui/recommendations.py:392
-#: netops/gui/recommendations.py:475
+#: netops/gui/recommendations.py:403
+#: netops/gui/recommendations.py:488
 msgid "What if…"
 msgstr "Що, якби…"
 
-#: netops/gui/recommendations.py:398
-#: netops/gui/recommendations.py:476
-#: netops/gui/recommendations.py:537
+#: netops/gui/recommendations.py:409
+#: netops/gui/recommendations.py:489
+#: netops/gui/recommendations.py:550
 msgid "Export report"
 msgstr "Експорт звіту"
 
-#: netops/gui/recommendations.py:417
-#: netops/gui/recommendations.py:477
+#: netops/gui/recommendations.py:428
+#: netops/gui/recommendations.py:490
 msgid "Your network analysis"
 msgstr "Аналіз вашої мережі"
 
-#: netops/gui/recommendations.py:435
-#: netops/gui/recommendations.py:484
+#: netops/gui/recommendations.py:446
+#: netops/gui/recommendations.py:497
 msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
 msgstr "ЗАГАЛЬНІ РЕКОМЕНДАЦІЇ (BEST PRACTICES)"
 
-#: netops/gui/recommendations.py:44
-msgid "Enable QoS / Traffic Shaping"
-msgstr "Увімкніть QoS / Traffic Shaping"
-
-#: netops/gui/recommendations.py:45
-msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
-msgstr "Пріоритезуйте критичний трафік (VoIP, відеоконференції) над масовими завантаженнями. Використовуйте DSCP-маркування та WMM на точках доступу Wi-Fi. Cisco рекомендує 5 черг: EF (голос), AF41 (відео), AF21 (бізнес-дані), BE (звичайний), CS1 (фоновий)."
-
-#: netops/gui/recommendations.py:457
-#: netops/gui/recommendations.py:485
+#: netops/gui/recommendations.py:469
+#: netops/gui/recommendations.py:498
 msgid "DEAD ZONE TOOLS"
 msgstr "ІНСТРУМЕНТИ DEAD ZONE"
 
-#: netops/gui/recommendations.py:505
-#: netops/gui/recommendations.py:481
+#: netops/gui/recommendations.py:47
+msgid "Enable QoS / Traffic Shaping"
+msgstr "Увімкніть QoS / Traffic Shaping"
+
+#: netops/gui/recommendations.py:48
+msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
+msgstr "Пріоритезуйте критичний трафік (VoIP, відеоконференції) над масовими завантаженнями. Використовуйте DSCP-маркування та WMM на точках доступу Wi-Fi. Cisco рекомендує 5 черг: EF (голос), AF41 (відео), AF21 (бізнес-дані), BE (звичайний), CS1 (фоновий)."
+
+#: netops/gui/recommendations.py:518
+#: netops/gui/recommendations.py:494
 msgid "No problems found. The network is operating normally."
 msgstr "Проблем не виявлено. Мережа працює в нормальному режимі."
 
-#: netops/gui/recommendations.py:516
+#: netops/gui/recommendations.py:529
 msgid "No links with known capacity."
 msgstr "Немає каналів з відомою ємністю."
 
-#: netops/gui/recommendations.py:521
-#: netops/gui/recommendations.py:516
+#: netops/gui/recommendations.py:534
+#: netops/gui/recommendations.py:529
 msgid "What if"
 msgstr "Що, якби"
 
-#: netops/gui/recommendations.py:522
+#: netops/gui/recommendations.py:535
 msgid "Capacity of the additional link {src} → {dst}, Mbps:"
 msgstr "Ємність додаткового каналу {src} → {dst}, Мбіт/с:"
 
-#: netops/gui/recommendations.py:538
+#: netops/gui/recommendations.py:551
 msgid "Choose the report format."
 msgstr "Оберіть формат звіту."
 
-#: netops/gui/recommendations.py:539
+#: netops/gui/recommendations.py:552
 msgid "HTML report"
 msgstr "HTML-звіт"
 
-#: netops/gui/recommendations.py:540
+#: netops/gui/recommendations.py:553
 msgid "CSV files"
 msgstr "CSV-файли"
 
-#: netops/gui/recommendations.py:549
+#: netops/gui/recommendations.py:554
+msgid "Week report"
+msgstr "Звіт за тиждень"
+
+#: netops/gui/recommendations.py:555
+msgid "Month report"
+msgstr "Звіт за місяць"
+
+#: netops/gui/recommendations.py:565
 msgid "Database is unavailable."
 msgstr "База даних недоступна."
 
-#: netops/gui/recommendations.py:549
-#: netops/gui/recommendations.py:566
-#: netops/gui/recommendations.py:558
+#: netops/gui/recommendations.py:565
+#: netops/gui/recommendations.py:594
+#: netops/gui/recommendations.py:574
 msgid "Export"
 msgstr "Експорт"
 
-#: netops/gui/recommendations.py:55
-msgid "Optimize Wi-Fi settings"
-msgstr "Оптимізуйте налаштування Wi-Fi"
-
-#: netops/gui/recommendations.py:555
+#: netops/gui/recommendations.py:571
+#: netops/gui/recommendations.py:584
 msgid "Save report"
 msgstr "Зберегти звіт"
 
-#: netops/gui/recommendations.py:558
+#: netops/gui/recommendations.py:574
+#: netops/gui/recommendations.py:592
 msgid "Report saved:\n{path}"
 msgstr "Звіт збережено:\n{path}"
 
-#: netops/gui/recommendations.py:56
-msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
-msgstr "Переключіться на діапазон 5 ГГц або 6 ГГц (Wi-Fi 6E) для меншого перевантаження каналів. Встановіть ширину каналу 80 МГц (або 160 МГц для Wi-Fi 6). Увімкніть MU-MIMO та BSS Coloring. Розмістіть точку доступу у центрі приміщення на висоті 2–3 м без перешкод."
-
-#: netops/gui/recommendations.py:560
+#: netops/gui/recommendations.py:576
 msgid "CSV folder"
 msgstr "Папка для CSV"
 
-#: netops/gui/recommendations.py:564
+#: netops/gui/recommendations.py:58
+msgid "Optimize Wi-Fi settings"
+msgstr "Оптимізуйте налаштування Wi-Fi"
+
+#: netops/gui/recommendations.py:580
 msgid "Saved:\n{files}"
 msgstr "Збережено:\n{files}"
 
-#: netops/gui/recommendations.py:566
+#: netops/gui/recommendations.py:59
+msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
+msgstr "Переключіться на діапазон 5 ГГц або 6 ГГц (Wi-Fi 6E) для меншого перевантаження каналів. Встановіть ширину каналу 80 МГц (або 160 МГц для Wi-Fi 6). Увімкніть MU-MIMO та BSS Coloring. Розмістіть точку доступу у центрі приміщення на висоті 2–3 м без перешкод."
+
+#: netops/gui/recommendations.py:594
 msgid "Could not write the file: {exc}"
 msgstr "Не вдалося записати файл: {exc}"
 
-#: netops/gui/recommendations.py:67
+#: netops/gui/recommendations.py:70
 msgid "Use modern transport protocols"
 msgstr "Використовуйте сучасні протоколи транспортного рівня"
 
-#: netops/gui/recommendations.py:68
+#: netops/gui/recommendations.py:71
 msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
 msgstr "Увімкніть HTTP/3 (QUIC) на серверах — він краще переносить втрати пакетів порівняно з TCP. Активуйте BBR (Bottleneck Bandwidth and RTT) як алгоритм контролю перевантажень замість CUBIC для підвищення пропускної здатності на довгих або втратних каналах."
 
-#: netops/gui/recommendations.py:78
+#: netops/gui/recommendations.py:81
 msgid "Consider SD-WAN or a VPN with split tunneling"
 msgstr "Розгляньте SD-WAN або VPN зі split tunneling"
 
-#: netops/gui/recommendations.py:79
+#: netops/gui/recommendations.py:82
 msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
 msgstr "SD-WAN дозволяє динамічно маршрутизувати трафік по найкращому каналу. Split tunneling у VPN зменшує латентність для локального трафіку. Для гомереж: налаштуйте DNS-over-HTTPS (DoH) або DNS-over-TLS (DoT) замість незашифрованого DNS для конфіденційності та захисту від спуфінгу."
 
-#: netops/gui/recommendations.py:89
+#: netops/gui/recommendations.py:92
 msgid "Monitor and analyze metrics regularly"
 msgstr "Регулярно моніторте та аналізуйте метрики"
 
-#: netops/gui/recommendations.py:90
+#: netops/gui/recommendations.py:93
 msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
 msgstr "Відстежуйте: RTT < 50 мс (локал), < 150 мс (міжнародний), Jitter < 10 мс (VoIP), Packet Loss < 0.1% (критично). Використовуйте SNMP v3 або gNMI для збору метрик з мережевого обладнання. Налаштуйте алерти при перевищенні порогів — рання реакція зменшує downtime."
 
-#: netops/gui/settings_tab.py:124
+#: netops/gui/settings_tab.py:119
+msgid "Router login:"
+msgstr "Логін роутера:"
+
+#: netops/gui/settings_tab.py:120
+msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
+msgstr "Використовується лише для читання списку клієнтів з роутера. Зберігається в диспетчері облікових даних Windows."
+
+#: netops/gui/settings_tab.py:125
+msgid "Password:"
+msgstr "Пароль:"
+
+#: netops/gui/settings_tab.py:129
+msgid "Router driver:"
+msgstr "Драйвер роутера:"
+
+#: netops/gui/settings_tab.py:137
+msgid "Allow experimental drivers (Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+msgstr "Дозволити експериментальні драйвери (Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+
+#: netops/gui/settings_tab.py:138
+msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
+msgstr "Ці драйвери працюють через неофіційні вебінтерфейси. Вони лише читають дані й вимикаються після першої помилки."
+
+#: netops/gui/settings_tab.py:142
+msgid "Learn device names from DHCP requests (requires Npcap)"
+msgstr "Дізнаватися імена пристроїв із запитів DHCP (потрібен Npcap)"
+
+#: netops/gui/settings_tab.py:143
+msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
+msgstr "Пристрої самі повідомляють своє ім'я, коли підключаються до мережі. Dead Zone лише слухає; працює з будь-яким роутером."
+
+#: netops/gui/settings_tab.py:160
+#: netops/gui/settings_tab.py:532
+msgid "Automatic"
+msgstr "Автоматично"
+
+#: netops/gui/settings_tab.py:177
+msgid "⟳ Looking for a router driver…"
+msgstr "⟳ Пошук драйвера роутера…"
+
+#: netops/gui/settings_tab.py:181
+msgid "Router driver is off."
+msgstr "Драйвер роутера вимкнено."
+
+#: netops/gui/settings_tab.py:189
+msgid "No router driver works."
+msgstr "Жоден драйвер роутера не працює."
+
+#: netops/gui/settings_tab.py:199
+msgid "⟳ Probing…"
+msgstr "⟳ Зондування…"
+
+#: netops/gui/settings_tab.py:201
+msgid "not detected"
+msgstr "не визначено"
+
+#: netops/gui/settings_tab.py:202
+msgid "Method: {method}"
+msgstr "Метод: {method}"
+
+#: netops/gui/settings_tab.py:236
 msgid "SYSTEM SETTINGS"
 msgstr "НАЛАШТУВАННЯ СИСТЕМИ"
 
-#: netops/gui/settings_tab.py:130
+#: netops/gui/settings_tab.py:242
 msgid "Interface language"
 msgstr "Мова інтерфейсу"
 
-#: netops/gui/settings_tab.py:140
+#: netops/gui/settings_tab.py:252
 msgid "Gateway / Router"
 msgstr "Шлюз / Роутер"
 
-#: netops/gui/settings_tab.py:146
+#: netops/gui/settings_tab.py:258
 msgid "Router IP:"
 msgstr "IP роутера:"
 
-#: netops/gui/settings_tab.py:165
+#: netops/gui/settings_tab.py:277
 msgid "Probe now"
 msgstr "Зондувати зараз"
 
-#: netops/gui/settings_tab.py:177
+#: netops/gui/settings_tab.py:290
 msgid "Polling intervals (seconds)"
 msgstr "Інтервали опитування (секунди)"
 
-#: netops/gui/settings_tab.py:181
+#: netops/gui/settings_tab.py:294
 msgid "Traffic:"
 msgstr "Трафік:"
 
-#: netops/gui/settings_tab.py:186
+#: netops/gui/settings_tab.py:299
 msgid "Ping:"
 msgstr "Пінг:"
 
-#: netops/gui/settings_tab.py:194
+#: netops/gui/settings_tab.py:307
 msgid "Alerts and links"
 msgstr "Сповіщення та канали"
 
-#: netops/gui/settings_tab.py:200
+#: netops/gui/settings_tab.py:313
 msgid "Warning, %:"
 msgstr "Попередження, %:"
 
-#: netops/gui/settings_tab.py:204
+#: netops/gui/settings_tab.py:317
 msgid "Critical, %:"
 msgstr "Критично, %:"
 
-#: netops/gui/settings_tab.py:208
+#: netops/gui/settings_tab.py:321
 msgid "After N samples:"
 msgstr "Після N вимірів:"
 
-#: netops/gui/settings_tab.py:216
+#: netops/gui/settings_tab.py:329
 msgid "WAN capacity, Mbps (0 = measure):"
 msgstr "Ємність WAN, Мбіт/с (0 = виміряти):"
 
-#: netops/gui/settings_tab.py:223
+#: netops/gui/settings_tab.py:336
 msgid "Measure link capacity (test download once an hour)"
 msgstr "Вимірювати ємність каналу (тестове завантаження раз на годину)"
 
-#: netops/gui/settings_tab.py:228
+#: netops/gui/settings_tab.py:341
 msgid "Real packet capture on this PC for the animation (requires Npcap)"
 msgstr "Справжнє захоплення пакетів цього ПК для анімації (потрібен Npcap)"
 
-#: netops/gui/settings_tab.py:229
+#: netops/gui/settings_tab.py:342
 msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
 msgstr "Читаються лише заголовки пакетів цього ПК (адреси, протокол, розмір), вміст не читається.\nПотрібні scapy і драйвер Npcap; може знадобитися запуск від імені адміністратора."
 
-#: netops/gui/settings_tab.py:235
-msgid "Notify only about unknown (untrusted) devices"
-msgstr "Сповіщати лише про незнайомі (недовірені) пристрої"
-
-#: netops/gui/settings_tab.py:236
-msgid "A system notification appears for new or returning devices only if they are not marked as your own on the Devices page. All devices are still logged either way."
-msgstr "Системне сповіщення зʼявляється для нових або повернених пристроїв, лише якщо вони не позначені своїми на сторінці «Пристрої». У журналі лишаються всі пристрої незалежно від цього."
-
-#: netops/gui/settings_tab.py:242
+#: netops/gui/settings_tab.py:348
 msgid "Packets shown on the topology:"
 msgstr "Пакетів на топології:"
 
-#: netops/gui/settings_tab.py:243
+#: netops/gui/settings_tab.py:349
 msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
 msgstr "Частка пакетів в анімації топології. Зменшіть значення, коли мережа завантажена і схема гальмує."
 
-#: netops/gui/settings_tab.py:254
+#: netops/gui/settings_tab.py:360
 #: netops/gui/topology.py:876
 #: netops/gui/topology.py:964
 msgid "Auto"
 msgstr "Авто"
 
-#: netops/gui/settings_tab.py:255
+#: netops/gui/settings_tab.py:361
 #: netops/gui/topology.py:880
 #: netops/gui/topology.py:965
 msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
 msgstr "Автоматично підбирати частку пакетів, щоб схема йшла з частотою 45 кадрів/с"
 
-#: netops/gui/settings_tab.py:264
+#: netops/gui/settings_tab.py:370
 msgid "Router SNMP community:"
 msgstr "SNMP community роутера:"
 
-#: netops/gui/settings_tab.py:282
+#: netops/gui/settings_tab.py:38
+msgid "New device:"
+msgstr "Новий пристрій:"
+
+#: netops/gui/settings_tab.py:39
+msgid "Device back online:"
+msgstr "Пристрій повернувся:"
+
+#: netops/gui/settings_tab.py:396
 msgid "×  Reset settings"
 msgstr "×  Скинути налаштування"
 
-#: netops/gui/settings_tab.py:283
+#: netops/gui/settings_tab.py:397
 msgid "Restore the default settings. The language menu appears again at the next start."
 msgstr "Повернути початкові налаштування. Меню вибору мови знову з’явиться при наступному запуску."
 
-#: netops/gui/settings_tab.py:290
+#: netops/gui/settings_tab.py:40
+msgid "Device lost:"
+msgstr "Пристрій зник:"
+
+#: netops/gui/settings_tab.py:404
 msgid "Save"
 msgstr "Зберегти"
 
-#: netops/gui/settings_tab.py:375
+#: netops/gui/settings_tab.py:41
+msgid "Link load:"
+msgstr "Навантаження каналу:"
+
+#: netops/gui/settings_tab.py:414
+msgid "Notifications"
+msgstr "Сповіщення"
+
+#: netops/gui/settings_tab.py:419
+msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
+msgstr "Сповіщення - журнал і системне сповіщення; Лише журнал - без сповіщення; Вимкнено - подія ігнорується."
+
+#: netops/gui/settings_tab.py:42
+msgid "High latency:"
+msgstr "Висока затримка:"
+
+#: netops/gui/settings_tab.py:43
+msgid "Packet loss:"
+msgstr "Втрати пакетів:"
+
+#: netops/gui/settings_tab.py:438
+msgid "Notify only about unknown (untrusted) devices"
+msgstr "Сповіщати лише про незнайомі (недовірені) пристрої"
+
+#: netops/gui/settings_tab.py:439
+msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
+msgstr "Сповіщення про нові або повернені пристрої з'являються лише для пристроїв, не позначених своїми на сторінці «Пристрої». У журнал однаково записуються всі пристрої."
+
+#: netops/gui/settings_tab.py:44
+msgid "Mobile data limit:"
+msgstr "Ліміт мобільних даних:"
+
+#: netops/gui/settings_tab.py:445
+msgid "Latency, ms - warning:"
+msgstr "Затримка, мс - попередження:"
+
+#: netops/gui/settings_tab.py:449
+#: netops/gui/settings_tab.py:461
+msgid "critical:"
+msgstr "критично:"
+
+#: netops/gui/settings_tab.py:45
+msgid "Capacity measured:"
+msgstr "Виміряно ємність:"
+
+#: netops/gui/settings_tab.py:457
+msgid "Packet loss, % - warning:"
+msgstr "Втрати пакетів, % - попередження:"
+
+#: netops/gui/settings_tab.py:46
+msgid "System messages:"
+msgstr "Системні повідомлення:"
+
+#: netops/gui/settings_tab.py:469
+msgid "Quiet hours from"
+msgstr "Тихі години з"
+
+#: netops/gui/settings_tab.py:470
+msgid "No system notifications during these hours; events are still logged."
+msgstr "У ці години системних сповіщень немає; події однаково пишуться в журнал."
+
+#: netops/gui/settings_tab.py:475
+msgid "to"
+msgstr "до"
+
+#: netops/gui/settings_tab.py:487
+msgid "Mobile and metered connection"
+msgstr "Мобільне та лімітне з'єднання"
+
+#: netops/gui/settings_tab.py:49
+msgid "Notification"
+msgstr "Сповіщення"
+
+#: netops/gui/settings_tab.py:499
+msgid "Metered connection:"
+msgstr "Лімітне з'єднання:"
+
+#: netops/gui/settings_tab.py:50
+msgid "Journal only"
+msgstr "Лише журнал"
+
+#: netops/gui/settings_tab.py:500
+msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
+msgstr "Автоматично - як повідомляє Windows; якщо Windows не знає, точка доступу телефону чи мобільний модем вважаються лімітними."
+
+#: netops/gui/settings_tab.py:51
+#: netops/gui/settings_tab.py:163
+msgid "Off"
+msgstr "Вимкнено"
+
+#: netops/gui/settings_tab.py:510
+msgid "On a metered connection, pause the speed test and trace the route less often"
+msgstr "На лімітному з'єднанні не вимірювати швидкість і рідше перевіряти маршрут"
+
+#: netops/gui/settings_tab.py:514
+msgid "Monthly mobile data limit, MB (0 = none):"
+msgstr "Місячний ліміт мобільних даних, МБ (0 - без ліміту):"
+
+#: netops/gui/settings_tab.py:515
+msgid "Traffic of this PC is counted only while the connection is metered."
+msgstr "Трафік цього ПК рахується лише тоді, коли з'єднання лімітне."
+
+#: netops/gui/settings_tab.py:520
+msgid "warn at, %:"
+msgstr "попередити на, %:"
+
+#: netops/gui/settings_tab.py:532
+msgid "Always metered"
+msgstr "Завжди лімітне"
+
+#: netops/gui/settings_tab.py:532
+msgid "Never metered"
+msgstr "Ніколи не лімітне"
+
+#: netops/gui/settings_tab.py:543
+msgid "Background work"
+msgstr "Робота у фоні"
+
+#: netops/gui/settings_tab.py:548
+msgid "Closing the window keeps Dead Zone running in the tray"
+msgstr "Закриття вікна залишає Dead Zone працювати в треї"
+
+#: netops/gui/settings_tab.py:549
+msgid "Monitoring and notifications continue. Quit from the tray icon menu."
+msgstr "Моніторинг і сповіщення тривають. Вийти можна з меню піктограми в треї."
+
+#: netops/gui/settings_tab.py:557
+msgid "Start with Windows (minimized to the tray)"
+msgstr "Запускати разом з Windows (згорнуто в трей)"
+
+#: netops/gui/settings_tab.py:560
+msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
+msgstr "Додає Dead Zone до програм автозапуску Windows. Права адміністратора не потрібні."
+
+#: netops/gui/settings_tab.py:564
+msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
+msgstr "Доступно лише у зібраній програмі (Dead Zone.exe), а не під час запуску з вихідного коду."
+
+#: netops/gui/settings_tab.py:581
+msgid "The SNMP community and router password are stored in Windows Credential Manager."
+msgstr "SNMP community і пароль роутера зберігаються в диспетчері облікових даних Windows."
+
+#: netops/gui/settings_tab.py:584
+msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
+msgstr "Диспетчер облікових даних Windows недоступний: секрети зберігаються в config/secrets.json."
+
+#: netops/gui/settings_tab.py:717
 msgid "Thresholds"
 msgstr "Пороги"
 
-#: netops/gui/settings_tab.py:376
+#: netops/gui/settings_tab.py:718
 msgid "The critical threshold must be higher than the warning one."
 msgstr "Критичний поріг має бути більшим за попередній."
 
-#: netops/gui/settings_tab.py:391
+#: netops/gui/settings_tab.py:738
 msgid "Reset settings"
 msgstr "Скидання налаштувань"
 
-#: netops/gui/settings_tab.py:392
+#: netops/gui/settings_tab.py:739
 msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
 msgstr "Повернути всі налаштування до початкових? Меню вибору мови знову з’явиться при наступному запуску."
 
-#: netops/gui/settings_tab.py:394
+#: netops/gui/settings_tab.py:741
 msgid "Reset"
 msgstr "Скинути"
 
-#: netops/gui/settings_tab.py:409
-#: netops/gui/settings_tab.py:82
+#: netops/gui/settings_tab.py:756
+#: netops/gui/settings_tab.py:108
 msgid "Settings were reset. The language menu will appear at the next start."
 msgstr "Налаштування скинуто. Меню вибору мови з’явиться при наступному запуску."
 
-#: netops/gui/settings_tab.py:415
-#: netops/gui/settings_tab.py:83
+#: netops/gui/settings_tab.py:762
+#: netops/gui/settings_tab.py:109
 msgid "Settings saved"
 msgstr "Налаштування збережено"
-
-#: netops/gui/settings_tab.py:87
-msgid "⟳ Probing…"
-msgstr "⟳ Зондування…"
-
-#: netops/gui/settings_tab.py:89
-msgid "not detected"
-msgstr "не визначено"
-
-#: netops/gui/settings_tab.py:90
-msgid "Method: {method}"
-msgstr "Метод: {method}"
 
 #: netops/gui/setup_screen.py:133
 #: netops/gui/setup_screen.py:194
@@ -1600,10 +2182,6 @@ msgstr "Хоп №"
 #: netops/gui/topology.py:643
 msgid "OS (guess)"
 msgstr "ОС (оцінка)"
-
-#: netops/gui/topology.py:643
-msgid "Target"
-msgstr "Ціль"
 
 #: netops/gui/topology.py:755
 #: netops/gui/topology.py:1333

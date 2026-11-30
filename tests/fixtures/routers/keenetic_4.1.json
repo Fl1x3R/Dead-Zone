@@ -1,0 +1,16 @@
+{
+  "_source": "Keenetic RCI; KeeneticOS 4.x answer with 'active', wired 'port', user-defined 'name'",
+  "password": "secret",
+  "routes": [
+    {"method": "GET", "path": "/auth", "status": 401, "headers": {"X-NDM-Realm": "Keenetic Ultra", "X-NDM-Challenge": "CHALLENGE41"}, "text": ""},
+    {"method": "POST", "path": "/auth", "status": 200, "json": {}},
+    {"method": "GET", "path": "/rci/show/version", "json": {"release": "4.1.7", "title": "4.1.7", "model": "Keenetic Ultra"}},
+    {"method": "GET", "path": "/rci/show/ip/hotspot", "json": {"host": [
+      {"mac": "02:ee:00:00:00:01", "ip": "192.168.1.50", "hostname": "DESKTOP-ABC", "name": "Work PC", "active": true,
+       "link": "up", "port": "2", "registered": true},
+      {"mac": "02:ee:00:00:00:02", "ip": "192.168.1.51", "hostname": "iPad", "name": "", "active": true, "link": "up",
+       "ssid": "Home_5G", "rssi": -66, "mode": "11ac"}
+    ]}},
+    {"method": "GET", "path": "/rci/show/interface/stat", "status": 404, "json": {}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "_source": "Huawei HiLink XML API (huawei-lte-api); E3372h USB modem firmware 22.x: no band in device/signal, no CurrentNetworkTypeEx, no LAN/Wi-Fi host list (100002), works without login. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/api/webserver/SesTokInfo", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><SesInfo>SessionID=anon</SesInfo><TokInfo>tok123</TokInfo></response>"},
+    {"method": "GET", "path": "/api/device/basic_information", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error><code>100002</code><message></message></error>"},
+    {"method": "GET", "path": "/api/lan/HostInfo", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error><code>100002</code><message></message></error>"},
+    {"method": "GET", "path": "/api/wlan/host-list", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error><code>100002</code><message></message></error>"},
+    {"method": "GET", "path": "/api/device/signal", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><rsrq>-14dB</rsrq><rsrp>-108dBm</rsrp><rssi>-79dBm</rssi><sinr>&gt;=30dB</sinr><mode>7</mode></response>"},
+    {"method": "GET", "path": "/api/monitoring/status", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><ConnectionStatus>901</ConnectionStatus><SignalIcon>2</SignalIcon><CurrentNetworkType>19</CurrentNetworkType><RoamingStatus>1</RoamingStatus></response>"},
+    {"method": "GET", "path": "/api/net/current-plmn", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><FullName>lifecell</FullName><ShortName>life:)</ShortName></response>"},
+    {"method": "GET", "path": "/api/monitoring/traffic-statistics", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><CurrentUpload>10</CurrentUpload><CurrentDownload>90</CurrentDownload></response>"},
+    {"method": "GET", "path": "/api/monitoring/month_statistics", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error><code>100002</code><message></message></error>"}
+  ]
+}

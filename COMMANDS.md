@@ -1,4 +1,4 @@
-# Команди для Dead Zone 0.4.3
+# Команди для Dead Zone 0.4.4
 
 Команди розраховані на PowerShell, запущений у корені репозиторію.
 
@@ -69,7 +69,7 @@ uv pip install -r requirements.txt --python .\.venv\Scripts\python.exe
 $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Тести ізольовані від ваших даних: фікстури в `tests/conftest.py` підмінюють `config/settings.json`, `config/secrets.json`, `data/netops.db` і `data/layouts.json` тимчасовими файлами (перевіряє `test_main_window_uses_isolated_database`).
+Тести ізольовані від ваших даних: фікстури в `tests/conftest.py` підмінюють `config/settings.json`, `config/secrets.json`, `data/netops.db` і `data/layouts.json` тимчасовими файлами, диспетчер облікових даних — сховищем у пам'яті, а `HKCU\...\Run` — словником (перевіряє `test_main_window_uses_isolated_database`). Головне вікно в тестах не звертається до мережі: не запускає колектори (ping, traceroute, speedtest, LAN-скан), не зондує роутер, не підбирає драйвер і не слухає DHCP, а `SendARP` вимкнено. Колектори й драйвери перевіряються окремими тестами (драйвери — на локальному тестовому HTTP-сервері).
 
 | Файл | Що перевіряє |
 | --- | --- |
@@ -91,7 +91,17 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_devices_tab.py` | Сторінка «Пристрої»: пошук, фільтри, лічильник, подвійний клік, «Позначити всі як свої» з підтвердженням, редагування |
 | `tests/test_device_overrides.py` | Пріоритет перевизначень, збереження після перезапуску, вузол для БД без перевизначень, «схожий пристрій» |
 | `tests/test_db_migration.py` | Міграції схеми `PRAGMA user_version`: v2 (назва → `device_overrides`), v3 (очищення `nodes`) |
-| `tests/test_notifications_filter.py` | Сповіщення лише про незнайомі пристрої через справжній `_on_event`; ізоляція БД у тестах |
+| `tests/test_notifications_filter.py` | Сповіщення в головному вікні: режими, вимкнені типи, затримка, закриття в трей, пауза; ізоляція БД у тестах |
+| `tests/test_secret_store.py` | Секрети в диспетчері облікових даних: перенесення зі `secrets.json`, запис, запасний файл |
+| `tests/test_autostart.py` | Автозапуск: запис і видалення значення в `HKCU\...\Run`, лише для exe |
+| `tests/test_notify_policy.py` | Режими типів подій, тихі години, «лише незнайомі», сумісність і скидання |
+| `tests/test_presence.py` | Історія доступності: інтервали, час онлайн, очищення, аварійне завершення |
+| `tests/test_period_report.py` | Звіт за тиждень / місяць (HTML з SVG, CSV), колонка «Онлайн за 7 днів», пороги RTT і втрат |
+| `tests/test_router_drivers.py` | Драйвери роутерів на фікстурах (по дві версії прошивки), вибір драйвера, пояснення, вимкнення після помилок |
+| `tests/test_mobile_networks.py` | LTE-драйвери (Huawei HiLink, ZTE, Nighthawk M) на фікстурах, `netsh mbn` англійською й українською, лімітне з'єднання, хотспот телефону, IPv6-only і 464XLAT, лічильник мобільних даних |
+| `tests/test_mobile_window.py` | Головне вікно: speedtest на лімітному з'єднанні, хотспот без зонда роутера, ping/traceroute через IPv6, ліміт мобільних даних, сигнал у бічній панелі |
+| `tests/test_dhcp_and_router_names.py` | Розбір DHCP-пакетів, підказка про ОС, імена з DHCP і роутера в графі, підтверджені зв'язки лише з портом |
+| `tests/test_recommendations_layout.py` | Сторінка «Рекомендації» вміщується у вузьке вікно, позначки не обрізаються |
 | `tests/test_model_names.py` | Торгові назви моделей Apple з офлайн-таблиці |
 | `tests/test_reports_and_downloads.py` | Модель у звітах CSV і HTML, відмова завантажувача без SHA256 |
 | `tests/test_optimizer.py` | Кнопка Optimizer, завантаження з перевіркою SHA256, запуск від адміністратора (без справжнього UAC) |
@@ -159,6 +169,36 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -c "import socket; s=socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(2); s.sendto(b'M-SEARCH * HTTP/1.1\r\nHOST: 192.168.0.1:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 1\r\nST: urn:schemas-upnp-org:device:InternetGatewayDevice:1\r\n\r\n', ('192.168.0.1', 1900)); print(s.recvfrom(4096)[0].decode(errors='ignore'))"
 ```
 
+Підібрати драйвер роутера (клієнти, імена, порти) з логіном і паролем із налаштувань. Показує стан кожного перевіреного драйвера; на роутері нічого не змінюється:
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.config.settings import Settings; from netops.collectors.router.drivers import registry; s=Settings.instance(); d, st = registry.select_driver(s.get('router_ip') or '192.168.0.1', s.get_secret('router_username',''), s.get_secret('router_password',''), s.get_secret('snmp_community','public'), allow_experimental=True); print(*[x.describe() for x in st], sep='\n'); print(len(d.clients()) if d else 'no driver')"
+```
+
+Послухати DHCP 60 секунд (потрібен Npcap; перепідключіть телефон до Wi-Fi, щоб побачити його запит):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from scapy.all import sniff; from netops.collectors.dhcp_sniff import BPF_FILTER, parse_dhcp; sniff(filter=BPF_FILTER, timeout=60, prn=lambda p: print(parse_dhcp(p)), store=False)"
+```
+
+Поточне підключення: тип, лімітне за Windows, IPv4/IPv6, NAT64 (нічого не надсилається, крім DNS-запиту `ipv4only.arpa`):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors import connection as c; print(c.connection_profile()); print(c.ip_families()); print('NAT64:', c.detect_nat64())"
+```
+
+Модем, вбудований у ПК (WWAN): оператор і сигнал так, як їх бачить Dead Zone:
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.connection import wwan_interfaces; print(wwan_interfaces())"
+```
+
+Сигнал LTE-роутера (Huawei / ZTE / Nighthawk M; підставте адресу й пароль):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.router.drivers.huawei import HuaweiHilinkDriver as D; d=D('192.168.8.1', 'admin', ''); print(d.detect(), d.mobile_signal())"
+```
+
 Traceroute:
 
 ```powershell
@@ -190,7 +230,19 @@ Traceroute:
 ## Конфігурація
 
 - Параметри змінюються на сторінці налаштувань (⚙) або в `config/settings.json`. Цей файл, `config/secrets.json`, `data/netops.db` і `data/layouts.json` створюються програмою на першому запуску і не зберігаються в Git (див. `.gitignore`).
-- Секрети (SNMP community, логін і пароль роутера) — у `config/secrets.json`.
+- Секрети (SNMP community, логін і пароль роутера) — у диспетчері облікових даних Windows (Панель керування → Диспетчер облікових даних → Облікові дані Windows, записи `DeadZone`). `config/secrets.json` — лише якщо диспетчер недоступний.
+
+Де зберігаються секрети зараз (значення не друкуються):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.config.settings import Settings; s=Settings.instance(); print('Credential Manager' if s.secrets_in_credential_manager else 'config/secrets.json'); print({k: bool(s.get_secret(k)) for k in ('snmp_community','router_username','router_password')})"
+```
+
+Чи увімкнено автозапуск з Windows:
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.core import autostart; print('supported', autostart.is_supported(), 'enabled', autostart.is_enabled())"
+```
 - Адреса роутера, інтервали опитування, speedtest і SNMP community діють після перезапуску.
 - Повне скидання — кнопка «× Скинути налаштування» на сторінці ⚙.
 

@@ -1,0 +1,24 @@
+{
+  "_source": "Huawei HiLink XML API (huawei-lte-api: api/webserver/SesTokInfo, user/login password_type 4, device/signal, monitoring/status, net/current-plmn, lan/HostInfo); B525/B535-style firmware with band and HostInfo. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/api/webserver/SesTokInfo", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><SesInfo>SessionID=anon</SesInfo><TokInfo>tok123</TokInfo></response>"},
+    {"method": "GET", "path": "/api/device/basic_information", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><productfamily>LTE</productfamily><devicename>B525s-23a</devicename><SoftwareVersion>11.0.1.2(H322SP3C00)</SoftwareVersion></response>"},
+    {"method": "GET", "path": "/api/user/state-login", "require_cookie": {"SessionID": "logged"},
+     "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><State>0</State><Username>admin</Username><password_type>4</password_type></response>",
+     "else": {"xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><State>-1</State><Username></Username><password_type>4</password_type></response>"}},
+    {"method": "POST", "path": "/api/user/login", "expect_body": "<Password>NDAxZWVmOWNiMTA3MzBjNjkwN2YzZGU1NTQ1ODUzY2JjNzg2MzIwNmUzZWQzNzY1MjRkYWRlMTk4YjY2Yjk0Nw==</Password>",
+     "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response>OK</response>",
+     "headers": {"Set-Cookie": "SessionID=logged; path=/; HttpOnly", "__RequestVerificationTokenone": "tok456"},
+     "else": {"xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error><code>108006</code><message></message></error>"}},
+    {"method": "GET", "path": "/api/lan/HostInfo", "require_cookie": {"SessionID": "logged"},
+     "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><Hosts><Host><MacAddress>02:4E:00:00:00:01</MacAddress><IpAddress>192.168.8.100;fe80::1</IpAddress><HostName>Galaxy-S21</HostName><ActualName>Mom's phone</ActualName><InterfaceType>Wireless</InterfaceType><Frequency>5GHz</Frequency><Active>1</Active></Host><Host><MacAddress>02:4E:00:00:00:02</MacAddress><IpAddress>192.168.8.101</IpAddress><HostName>DESKTOP-2</HostName><ActualName></ActualName><InterfaceType>Ethernet</InterfaceType><Active>0</Active></Host></Hosts></response>",
+     "else": {"xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error><code>100003</code><message></message></error>"}},
+    {"method": "GET", "path": "/api/device/signal", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><pci>262</pci><cell_id>12345678</cell_id><rsrq>-11.0dB</rsrq><rsrp>-95dBm</rsrp><rssi>-67dBm</rssi><sinr>8dB</sinr><mode>7</mode><band>3</band></response>"},
+    {"method": "GET", "path": "/api/monitoring/status", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><ConnectionStatus>901</ConnectionStatus><SignalIcon>4</SignalIcon><CurrentNetworkType>19</CurrentNetworkType><CurrentNetworkTypeEx>101</CurrentNetworkTypeEx><RoamingStatus>0</RoamingStatus></response>"},
+    {"method": "GET", "path": "/api/net/current-plmn", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><State>0</State><FullName>Kyivstar</FullName><ShortName>KS</ShortName><Numeric>25503</Numeric><Rat>7</Rat></response>"},
+    {"method": "GET", "path": "/api/monitoring/traffic-statistics", "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><CurrentConnectTime>3600</CurrentConnectTime><CurrentUpload>200000</CurrentUpload><CurrentDownload>1000000</CurrentDownload><TotalUpload>9</TotalUpload><TotalDownload>99</TotalDownload></response>"},
+    {"method": "GET", "path": "/api/monitoring/month_statistics", "require_cookie": {"SessionID": "logged"},
+     "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><response><CurrentMonthDownload>5000000000</CurrentMonthDownload><CurrentMonthUpload>500000000</CurrentMonthUpload></response>",
+     "else": {"xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><error><code>100003</code><message></message></error>"}}
+  ]
+}

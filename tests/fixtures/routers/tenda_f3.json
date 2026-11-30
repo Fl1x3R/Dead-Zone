@@ -1,0 +1,10 @@
+{
+  "_source": "Tenda F/N series without admin password: same getQos onlineList, connect type 'wireless'. EXPERIMENTAL",
+  "routes": [
+    {"method": "GET", "path": "/login.html", "status": 404, "text": ""},
+    {"method": "GET", "path": "/", "text": "<html><title>TENDA 11N Wireless Router</title></html>"},
+    {"method": "GET", "path": "/goform/getQos", "json": {"onlineList": [
+      {"qosListHostname": "tablet", "qosListIP": "192.168.0.150", "qosListMac": "02-7F-00-00-00-01", "qosListConnectType": "wireless"}
+    ]}}
+  ]
+}
