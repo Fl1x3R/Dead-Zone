@@ -32,6 +32,7 @@ from netops.collectors.router.drivers.netgear_lte import NetgearLteDriver
 from netops.collectors.router.drivers.openwrt import OpenWrtDriver
 from netops.collectors.router.drivers.snmp import SnmpDriver
 from netops.collectors.router.drivers.tenda import TendaDriver
+from netops.collectors.router.drivers.tplink import TplinkDriver
 from netops.collectors.router.drivers.tr064 import Tr064Driver
 from netops.collectors.router.drivers.unifi import UnifiDriver
 from netops.collectors.router.drivers.zte import ZteDriver
@@ -43,7 +44,7 @@ DRIVER_CLASSES: Tuple[Type[RouterDriver], ...] = (
     MikrotikDriver, OpenWrtDriver, KeeneticDriver, UnifiDriver,   # офіційні API
     Tr064Driver, SnmpDriver,                                       # стандарти
     HuaweiHilinkDriver, ZteDriver, NetgearLteDriver,               # LTE-роутери (експериментально)
-    AsusDriver, NetgearDriver, TendaDriver,                        # неофіційні (експериментально)
+    TplinkDriver, AsusDriver, NetgearDriver, TendaDriver,          # неофіційні (експериментально)
 )
 _BY_NAME: Dict[str, Type[RouterDriver]] = {cls.name: cls for cls in DRIVER_CLASSES}
 

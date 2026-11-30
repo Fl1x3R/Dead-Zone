@@ -20,17 +20,19 @@ from PySide6.QtWidgets import (
 )
 
 from netops.analysis.graph import NetworkGraph
+from netops.core.data_usage import format_bytes
 from netops.core.database import Database
 from netops.core.labels import is_private_vendor, node_state_label, node_type_label, vendor_label
 from netops.core.models import Node, NodeType
 from netops.gui.theme import Colors
 from netops.i18n import N_, _
 
-_COLUMNS = ("name", "type", "vendor", "model", "ip", "mac", "state", "trusted", "online_7d", "last_seen")
+_COLUMNS = ("name", "type", "vendor", "model", "ip", "mac", "state", "trusted", "online_7d", "traffic_24h",
+            "last_seen")
 _HEADERS: Dict[str, str] = {
     "name": N_("Name"), "type": N_("Type"), "vendor": N_("Vendor"), "model": N_("Model"),
     "ip": "IP", "mac": "MAC", "state": N_("State"), "trusted": N_("Own"),
-    "online_7d": N_("Online, 7 days"), "last_seen": N_("Last Active"),
+    "online_7d": N_("Online, 7 days"), "traffic_24h": N_("Traffic, 24 h"), "last_seen": N_("Last Active"),
 }
 _REFRESH_MS = 3000
 _SORT_ROLE = Qt.ItemDataRole.UserRole   # сортування за значенням (години онлайн - числом, а не текстом)
@@ -51,13 +53,15 @@ class _DevicesModel(QAbstractTableModel):
         self._nodes: List[Node] = []
         self.trusted: Dict[str, bool] = {}
         self.online_s: Dict[str, float] = {}   # час онлайн за 7 днів (історія доступності, 0.4.4)
+        self.traffic: Dict[str, tuple] = {}    # mac -> (rx, tx) за 24 год з лічильників роутера (0.4.6)
 
     def set_rows(self, nodes: List[Node], trusted: Dict[str, bool],
-                 online_s: Optional[Dict[str, float]] = None) -> None:
+                 online_s: Optional[Dict[str, float]] = None, traffic: Optional[Dict[str, tuple]] = None) -> None:
         self.beginResetModel()
         self._nodes = nodes
         self.trusted = trusted
         self.online_s = online_s or {}
+        self.traffic = traffic or {}
         self.endResetModel()
 
     def node_at(self, row: int) -> Optional[Node]:
@@ -84,6 +88,8 @@ class _DevicesModel(QAbstractTableModel):
         if role == _SORT_ROLE:
             if column == "online_7d":
                 return self.online_s.get(node.id, 0.0)
+            if column == "traffic_24h":
+                return float(sum(self.traffic.get(node.mac or node.id, (0, 0))))
             if column == "last_seen":
                 return node.last_seen or 0.0
             return self._text(node, column).lower()
@@ -116,6 +122,9 @@ class _DevicesModel(QAbstractTableModel):
             secs = self.online_s.get(node.id, 0.0)
             hours, rem = divmod(int(secs), 3600)
             return _("{h} h {m} min").format(h=hours, m=rem // 60) if secs else dash
+        if column == "traffic_24h":
+            rx, tx = self.traffic.get(node.mac or node.id, (0, 0))
+            return f"↓ {format_bytes(rx)}  ↑ {format_bytes(tx)}" if rx or tx else dash
         if column == "last_seen":
             return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(node.last_seen)) if node.last_seen else dash
         return ""
@@ -185,6 +194,7 @@ class DevicesTab(QWidget):
         super().__init__(parent)
         self._graph = graph
         self._db = db                     # історія доступності (колонка «Онлайн, 7 днів»)
+        self._client_traffic = None       # трафік за 24 год (ClientTrafficTracker, 0.4.6)
         self._model = _DevicesModel()
         self._proxy = _DevicesFilter()
         self._proxy.setSourceModel(self._model)
@@ -305,11 +315,16 @@ class DevicesTab(QWidget):
         online_s = self._db.presence_seconds(time.time() - _WEEK_S) if self._db is not None else {}
         selected_id = self._selected_node_id()
         scroll = self._table.verticalScrollBar().value()   # скидання моделі прокручує вгору - повернути
-        self._model.set_rows(nodes, trusted, online_s)
+        traffic = self._client_traffic.totals(time.time() - 86400) if self._client_traffic is not None else {}
+        self._model.set_rows(nodes, trusted, online_s, traffic)
         if selected_id:
             self._reselect(selected_id)
         self._table.verticalScrollBar().setValue(scroll)
         self._update_count()
+
+    def set_client_traffic(self, tracker) -> None:
+        """Трекер трафіку клієнтів роутера (колонка «Трафік, 24 год»)."""
+        self._client_traffic = tracker
 
     def _update_count(self, *_args) -> None:
         self._lbl_count.setText(_("Devices: {n}").format(n=self._proxy.rowCount()))

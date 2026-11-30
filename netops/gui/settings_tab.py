@@ -134,7 +134,7 @@ class SettingsTab(QWidget):
         self._fill_driver_combo()
 
         self._chk_experimental = self._reg(
-            QCheckBox(), N_("Allow experimental drivers (Huawei, ZTE, ASUS, NETGEAR, Tenda)"),
+            QCheckBox(), N_("Allow experimental drivers (TP-Link, Huawei, ZTE, ASUS, NETGEAR, Tenda)"),
             N_("These drivers use unofficial web interfaces. They only read data and turn themselves off "
                "after the first error."))
         lyt.addWidget(self._chk_experimental)
@@ -364,7 +364,7 @@ class SettingsTab(QWidget):
 
         self._chk_capture = self._reg(
             QCheckBox(),
-            N_("Real packet capture on this PC for the animation (requires Npcap)"),
+            N_("Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"),
             N_("Only packet headers of this PC are read (addresses, protocol, size); content is never read.\n"
                "Requires scapy and the Npcap driver; running as administrator may be needed."),
         )

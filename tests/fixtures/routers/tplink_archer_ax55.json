@@ -1,0 +1,16 @@
+{
+  "_source": "TP-Link Archer AX (Wi-Fi 6) LuCI firmware as implemented by tplinkrouterc6u: same encrypted login, status with guest network list and 6 GHz band. The router side here is a simulator in tests/router_fixtures.py. EXPERIMENTAL",
+  "password": "pa$$w0rd",
+  "routes": [
+    {"method": "POST", "path": "/cgi-bin/luci/;stok=/login", "tplink": {"username": "admin", "seq": 120, "stok": "axstok", "model": "Archer AX55", "status": {}}},
+    {"method": "POST", "path": "/cgi-bin/luci/;stok=axstok/admin/status", "tplink": {"username": "admin", "seq": 120, "stok": "axstok", "status": {
+      "access_devices_wired": [],
+      "access_devices_wireless_host": [
+        {"macaddr": "02-7D-00-00-00-01", "ipaddr": "192.168.1.20", "hostname": "iPhone-15", "wire_type": "6G"}
+      ],
+      "access_devices_wireless_guest": [
+        {"macaddr": "02-7D-00-00-00-02", "ipaddr": "192.168.2.50", "hostname": "Guest-Laptop", "wire_type": "2.4G"}
+      ]
+    }}}
+  ]
+}

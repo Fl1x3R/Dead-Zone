@@ -1,10 +1,48 @@
 {
-  "_source": "UniFi OS console (UDM/UCG): Network application behind /proxy/network, login /api/auth/login with X-CSRF-Token; Network 8.x",
-  "routes": [
-    {"method": "GET", "path": "/proxy/network/status", "json": {"meta": {"rc": "ok", "up": true, "server_version": "8.1.113"}, "data": []}},
-    {"method": "POST", "path": "/api/auth/login", "headers": {"X-CSRF-Token": "csrf-123"}, "json": {"username": "viewer"}},
-    {"method": "GET", "path": "/proxy/network/api/s/default/stat/sta", "json": {"meta": {"rc": "ok"}, "data": [
-      {"mac": "02:f1:00:00:00:01", "ip": "192.168.1.30", "hostname": "MacBook", "is_wired": false, "essid": "Home", "signal": -45}
-    ]}}
-  ]
+ "_source": "UniFi OS console (UDM/UCG): Network application behind /proxy/network, login /api/auth/login with X-CSRF-Token; Network 8.x; stat/sta tx_bytes/rx_bytes (from the access point's point of view)",
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/proxy/network/status",
+   "json": {
+    "meta": {
+     "rc": "ok",
+     "up": true,
+     "server_version": "8.1.113"
+    },
+    "data": []
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/auth/login",
+   "headers": {
+    "X-CSRF-Token": "csrf-123"
+   },
+   "json": {
+    "username": "viewer"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/proxy/network/api/s/default/stat/sta",
+   "json": {
+    "meta": {
+     "rc": "ok"
+    },
+    "data": [
+     {
+      "mac": "02:f1:00:00:00:01",
+      "ip": "192.168.1.30",
+      "hostname": "MacBook",
+      "is_wired": false,
+      "essid": "Home",
+      "signal": -45,
+      "tx_bytes": 900000000,
+      "rx_bytes": 30000000
+     }
+    ]
+   }
+  }
+ ]
 }

@@ -1,0 +1,15 @@
+{
+  "_source": "TP-Link Archer LuCI web UI as implemented by the open-source tplinkrouterc6u client: login?form=keys/auth/login (RSA PKCS#1 v1.5 + AES-128-CBC), admin/status?form=all; Archer C6 v3 style status (wired + 2.4G/5G hosts). The router side here is a simulator in tests/router_fixtures.py. EXPERIMENTAL",
+  "password": "secret",
+  "routes": [
+    {"method": "POST", "path": "/cgi-bin/luci/;stok=/login", "tplink": {"username": "admin", "seq": 357841212, "stok": "c6stok", "model": "Archer C6", "status": {}}},
+    {"method": "POST", "path": "/cgi-bin/luci/;stok=c6stok/admin/status", "tplink": {"username": "admin", "seq": 357841212, "stok": "c6stok", "status": {
+      "access_devices_wired": [{"macaddr": "02-7C-00-00-00-01", "ipaddr": "192.168.0.100", "hostname": "DESKTOP-7"}],
+      "access_devices_wireless_host": [
+        {"macaddr": "02-7C-00-00-00-02", "ipaddr": "192.168.0.101", "hostname": "Galaxy-A52", "wire_type": "5G"},
+        {"macaddr": "02-7C-00-00-00-03", "ipaddr": "192.168.0.102", "hostname": "UNKNOWN", "wire_type": "2.4G"}
+      ],
+      "wan_ipv4_ipaddr": "100.64.1.2"
+    }}}
+  ]
+}

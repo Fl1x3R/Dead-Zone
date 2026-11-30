@@ -8,6 +8,8 @@ MikroTik RouterOS 7 - офіційний REST API (https://help.mikrotik.com/doc
     /rest/interface/wifi/registration-table     Wi-Fi клієнти (RouterOS 7.13+, пакет wifi)
     /rest/interface/wireless/registration-table Wi-Fi клієнти (старий пакет wireless)
     /rest/ip/route + /rest/interface            лічильники WAN (інтерфейс маршруту за замовчуванням)
+    /rest/ip/kid-control/device                 трафік кожного пристрою (bytes-down / bytes-up, 0.4.6)
+    registration-table «bytes»                  трафік Wi-Fi клієнтів, якщо Kid Control немає
 REST повертає всі значення рядками.
 """
 
@@ -18,15 +20,15 @@ from typing import Dict, List, Optional, Tuple
 from requests.auth import HTTPBasicAuth
 
 from netops.collectors.router.drivers.base import (
-    CLIENT_NAMES, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError, RouterDriver,
-    medium_from_name, normalize_mac,
+    CLIENT_NAMES, CLIENT_TRAFFIC, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError,
+    RouterDriver, medium_from_name, normalize_mac, to_bytes,
 )
 
 
 class MikrotikDriver(RouterDriver):
     name = "mikrotik"
     title = "MikroTik RouterOS (REST)"
-    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS})
+    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS, CLIENT_TRAFFIC})
 
     def detect(self) -> bool:
         resp = self._get("/")
@@ -82,6 +84,18 @@ class MikrotikDriver(RouterDriver):
                 c = by_mac.setdefault(mac, ClientInfo(mac=mac))
                 c.port_name, c.medium = reg.get("interface", c.port_name), "wifi"
                 c.signal_dbm = _dbm(reg.get("signal") or reg.get("signal-strength"))
+                # «bytes» - «надіслано клієнту,отримано від клієнта» (з погляду точки доступу)
+                sent, received = _pair(reg.get("bytes"))
+                if sent is not None:
+                    c.rx_bytes, c.tx_bytes = sent, received
+        # Kid Control (RouterOS 7): лічильники кожного пристрою мережі, дротового теж
+        for dev in self._list("/rest/ip/kid-control/device"):
+            mac = normalize_mac(dev.get("mac-address", ""))
+            down, up = to_bytes(dev.get("bytes-down")), to_bytes(dev.get("bytes-up"))
+            if not mac or down is None:
+                continue
+            c = by_mac.setdefault(mac, ClientInfo(mac=mac))
+            c.rx_bytes, c.tx_bytes = down, up
         return list(by_mac.values())
 
     def wan_counters(self) -> Optional[Tuple[int, int]]:
@@ -102,6 +116,14 @@ class MikrotikDriver(RouterDriver):
                 except (TypeError, ValueError):
                     return None
         return None
+
+
+def _pair(value) -> Tuple[Optional[int], Optional[int]]:
+    """'52428800,10485760' -> (52428800, 10485760); інше -> (None, None)."""
+    parts = str(value or "").split(",")
+    if len(parts) != 2:
+        return None, None
+    return to_bytes(parts[0]), to_bytes(parts[1])
 
 
 def _dbm(value) -> Optional[int]:

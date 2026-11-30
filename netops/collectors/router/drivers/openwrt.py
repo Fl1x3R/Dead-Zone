@@ -14,8 +14,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Tuple
 
 from netops.collectors.router.drivers.base import (
-    CLIENT_NAMES, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError, RouterDriver,
-    normalize_mac,
+    CLIENT_NAMES, CLIENT_TRAFFIC, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError,
+    RouterDriver, normalize_mac, to_bytes,
 )
 
 _NULL_SESSION = "0" * 32
@@ -26,7 +26,7 @@ _NOT_FOUND = (4, 5)      # METHOD_NOT_FOUND / NOT_FOUND
 class OpenWrtDriver(RouterDriver):
     name = "openwrt"
     title = "OpenWrt (ubus)"
-    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS})
+    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS, CLIENT_TRAFFIC})
 
     def __init__(self, *args, **kw) -> None:
         super().__init__(*args, **kw)
@@ -108,6 +108,11 @@ class OpenWrtDriver(RouterDriver):
                 c = by_mac.setdefault(mac, ClientInfo(mac=mac))
                 c.port_name, c.medium = dev, "wifi"
                 c.signal_dbm = sta.get("signal")
+                # rx/tx.bytes - з погляду точки доступу: tx (надіслано) = завантажено клієнтом
+                sent = to_bytes((sta.get("tx") or {}).get("bytes"))
+                received = to_bytes((sta.get("rx") or {}).get("bytes"))
+                if sent is not None:
+                    c.rx_bytes, c.tx_bytes = sent, received
         return list(by_mac.values())
 
     def wan_counters(self) -> Optional[Tuple[int, int]]:

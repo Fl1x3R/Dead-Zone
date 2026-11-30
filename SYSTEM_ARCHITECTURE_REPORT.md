@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.4.5
+# Архітектура Dead Zone 0.4.6
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.4.5. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.4.6. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 
@@ -80,6 +80,7 @@ flowchart LR
 | `RouterDriverCollector` | клієнти, імена, порти, сигнал Wi-Fi | драйвер обирає `drivers/registry.select_driver` у фоні (див. «Драйвери роутерів») |
 | `DhcpSnifferCollector` | ім'я хоста, клас вендора, підказка про ОС | пасивне прослуховування DHCP (scapy + Npcap), нічого не надсилає |
 | `ConnectionMonitor` | тип підключення, лімітне, IPv4/IPv6, 464XLAT, модем у ПК | WinRT `GetConnectionCost`, маршрути UDP-сокета, `ipv4only.arpa`, `netsh mbn` (див. «Мобільні мережі») |
+| `PacketCaptureCollector` + `ProtocolStats` | трафік цього ПК за протоколами (0.4.6) | категорія за портами заголовка; захоплення, поки відкрита топологія або вікно «Трафік за протоколами» |
 | `SpeedtestCollector` | ємність WAN | тестове завантаження раз на годину; лише на безлімітному з'єднанні |
 | `PacketCaptureCollector` | заголовки пакетів ПК | scapy + Npcap; пауза, коли топологію закрито |
 
@@ -103,7 +104,8 @@ flowchart LR
 Зонд вище відповідає лише за лічильники WAN. Клієнтів, імена й порти дають **драйвери** в `netops/collectors/router/drivers/`:
 
 - `base.py` — `RouterDriver` (`detect`, `login`, `clients`, `wan_counters`), можливості (`wan_counters`, `clients`, `client_names`, `ports`, `mobile_signal`), `ClientInfo`, `DriverError` / `DriverAuthError`. Драйвери лише читають; HTTP-клієнти власні, через `requests`.
-- Модулі: `mikrotik` (REST RouterOS 7), `openwrt` (ubus JSON-RPC), `keenetic` (RCI, challenge-response), `unifi` (класичний контролер і UniFi OS), `tr064` (SOAP + Digest, FRITZ!Box), `snmp` (ARP + BRIDGE-MIB); експериментальні `asus`, `netgear`, `tenda`.
+- Модулі: `mikrotik` (REST RouterOS 7), `openwrt` (ubus JSON-RPC), `keenetic` (RCI, challenge-response), `unifi` (класичний контролер і UniFi OS), `tr064` (SOAP + Digest, FRITZ!Box), `snmp` (ARP + BRIDGE-MIB); експериментальні `tplink` (LuCI Archer, RSA + AES через `cryptography`, 0.4.6), `asus`, `netgear`, `tenda` і LTE `huawei`, `zte`, `netgear_lte`.
+- Трафік клієнтів (0.4.6): можливість `CLIENT_TRAFFIC`, поля `ClientInfo.rx_bytes` / `tx_bytes` (з погляду клієнта) — MikroTik, OpenWrt, Keenetic, UniFi, ASUS. `core/client_traffic.ClientTrafficTracker` рахує прирости й пише погодинно в `client_traffic`; дані — у вікні дашборду «Топ пристроїв», колонці «Трафік, 24 год» і звіті за період.
 - `registry.py` — порядок перевірки (офіційні API → стандарти → експериментальні), `select_driver` (збережений `router_driver` першим; `router_driver_mode` = `auto` / `off` / ім'я драйвера; експериментальні — лише з `router_drivers_experimental`), `probe_driver` (ніколи не кидає виняток, повертає `DriverStatus`), `RouterDriverCollector` (експериментальний вимикається після першої помилки, інші — після трьох поспіль; сигнал `driver_failed`).
 - `MainWindow._DriverThread` перебирає драйвери у фоні після старту, після ручного зонду й після зміни логіну/драйвера в налаштуваннях. Стан кожного драйвера з поясненням видно на сторінці налаштувань.
 - `NetworkGraph.apply_router_clients` бере імена з роутера, а підтверджений канал `fdb:` створює лише для клієнтів з відомим портом або Wi-Fi-інтерфейсом. `NetworkGraph.apply_dhcp_hint` додає ім'я й ОС з DHCP і пам'ятає їх для MAC, якого ще немає в графі. Дані роутера й DHCP у `extra` не стираються наступним LAN-скануванням.
@@ -153,7 +155,7 @@ flowchart LR
 - `DevicesTab` — таблиця пристроїв LAN (`QAbstractTableModel` + `QSortFilterProxyModel`), пошук, фільтри, редагування (`DeviceEditDialog`), масове «Позначити всі як свої» з підтвердженням; оновлюється лише поки видима.
 - `EventsTab` — журнал за 30 днів.
 - `RecommendationsTab` — аналіз, «Що, якби» (канал на вузькому місці, уявний вузол через `gui/what_if_dialog.py`, прибрати уявні вузли; сигнал `graph_changed` перемальовує топологію), експорт звіту, довідкові поради.
-- `DashboardTab` — розширена інформація біля мишки над KPI-картками (`_HoverDetails` + `_DetailPopup`, 0.4.5): значення по цілях ping, канали, несправні канали, події й середня утилізація за вибраний період.
+- `DashboardTab` — вікна графіків «Топ пристроїв за трафіком» (`_TopDevicesChart`) і «Трафік за протоколами» (`_ProtocolChart`) (0.4.6, типово приховані); розширена інформація біля мишки над KPI-картками (`_HoverDetails` + `_DetailPopup`, 0.4.5): значення по цілях ping, канали, несправні канали, події й середня утилізація за вибраний період.
 - Рядка стану внизу вікна немає (0.4.5): `MainWindow._lbl_status` (`_StatusLog`) пише повідомлення програми в журнал як системні події.
 - `SettingsTab` — сторінка налаштувань (кнопка ⚙), зберігає лише змінені значення, має скидання.
 - `SetupScreen` — екран першого запуску: мова (морф-перехід), 16 мов-заглушок, пакети на топології.
@@ -162,7 +164,7 @@ flowchart LR
 
 ## Сховище
 
-Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`, `presence`, `data_usage` (байти мобільних даних за добу на лімітному з'єднанні); індекси метрик `(id, ts)` і presence `(node_id, start_ts)`, `(end_ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб, закриті інтервали presence — `presence_retention_days` (90).
+Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`, `presence`, `data_usage` (байти мобільних даних за добу на лімітному з'єднанні), `client_traffic` (байти кожного клієнта роутера за годину, 0.4.6); індекси метрик `(id, ts)` і presence `(node_id, start_ts)`, `(end_ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб, закриті інтервали presence — `presence_retention_days` (90).
 
 Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 4`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3); v4 — таблиці `presence` і `data_usage` із DDL. Журнал подій: `get_events`, `count_events(since, until)` (кількість за рівнями — підказки дашборду), `delete_events()` (кнопка з підтвердженням); `metric_summary` повертає й середні rx/tx.
 
@@ -176,4 +178,4 @@ flowchart LR
 
 ## Стек
 
-Python 3.12+, PySide6, pyqtgraph, NumPy, psutil, requests, zeroconf, scapy, pysnmp, NetworkX, SciPy, SQLite, gettext, keyring (секрети), winrt-Windows.Networking.Connectivity (лімітне з'єднання); iperf3 — необов'язкова зовнішня програма; pytest і pytest-httpserver для тестів, PyInstaller для пакування.
+Python 3.12+, PySide6, pyqtgraph, NumPy, psutil, requests, zeroconf, scapy, pysnmp, NetworkX, SciPy, SQLite, gettext, keyring (секрети), cryptography (вхід TP-Link), winrt-Windows.Networking.Connectivity (лімітне з'єднання); iperf3 — необов'язкова зовнішня програма; pytest і pytest-httpserver для тестів, PyInstaller для пакування.

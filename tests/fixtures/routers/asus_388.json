@@ -1,13 +1,43 @@
 {
-  "_source": "Asuswrt-Merlin 388.x: same appGet hooks, 6 GHz band isWL=4, offline client isOnline=0. EXPERIMENTAL",
-  "routes": [
-    {"method": "GET", "path": "/Main_Login.asp", "text": "<html><title>ASUS Login</title><script>asuswrt</script></html>"},
-    {"method": "POST", "path": "/login.cgi", "json": {"asus_token": "TOKEN388"}},
-    {"method": "GET", "path": "/appGet.cgi", "json": {
-      "get_clientlist": {
-        "02:A6:00:00:00:01": {"name": "Pixel", "nickName": "", "ip": "192.168.50.20", "mac": "02:A6:00:00:00:01", "isWL": "4", "isOnline": "1", "rssi": "-40"},
-        "02:A6:00:00:00:02": {"name": "old-tv", "ip": "192.168.50.21", "mac": "02:A6:00:00:00:02", "isWL": "0", "isOnline": "0"}
-      }
-    }}
-  ]
+ "_source": "Asuswrt-Merlin 388.x: same appGet hooks, 6 GHz band isWL=4, offline client isOnline=0. EXPERIMENTAL; 388 firmware get_clientlist totalRx/totalTx",
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/Main_Login.asp",
+   "text": "<html><title>ASUS Login</title><script>asuswrt</script></html>"
+  },
+  {
+   "method": "POST",
+   "path": "/login.cgi",
+   "json": {
+    "asus_token": "TOKEN388"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/appGet.cgi",
+   "json": {
+    "get_clientlist": {
+     "02:A6:00:00:00:01": {
+      "name": "Pixel",
+      "nickName": "",
+      "ip": "192.168.50.20",
+      "mac": "02:A6:00:00:00:01",
+      "isWL": "4",
+      "isOnline": "1",
+      "rssi": "-40",
+      "totalRx": "123456789",
+      "totalTx": "9876543"
+     },
+     "02:A6:00:00:00:02": {
+      "name": "old-tv",
+      "ip": "192.168.50.21",
+      "mac": "02:A6:00:00:00:02",
+      "isWL": "0",
+      "isOnline": "0"
+     }
+    }
+   }
+  }
+ ]
 }

@@ -1,16 +1,76 @@
 {
-  "_source": "Keenetic RCI (help.keenetic.com, 'show ip hotspot' / 'show interface stat' CLI reference, /auth challenge with X-NDM-Realm/X-NDM-Challenge); KeeneticOS 3.x answer without 'active', with 'link'",
-  "password": "secret",
-  "routes": [
-    {"method": "GET", "path": "/auth", "status": 401, "headers": {"X-NDM-Realm": "Keenetic Giga", "X-NDM-Challenge": "CHALLENGE39"}, "text": ""},
-    {"method": "POST", "path": "/auth", "status": 200, "json": {}},
-    {"method": "GET", "path": "/rci/show/version", "json": {"release": "3.9.8", "title": "3.9.8", "model": "Keenetic Giga", "device": "Keenetic Giga"}},
-    {"method": "GET", "path": "/rci/show/ip/hotspot", "json": {"host": [
-      {"mac": "02:dd:00:00:00:01", "via": "02:dd:00:00:00:01", "ip": "192.168.1.33", "hostname": "android-1234", "name": "",
-       "interface": {"id": "Bridge0", "name": "Home"}, "registered": false, "access": "permit", "link": "up",
-       "ssid": "MyWiFi", "ap": "WifiMaster0/AccessPoint0", "rssi": -52},
-      {"mac": "02:dd:00:00:00:02", "ip": "0.0.0.0", "hostname": "old-pc", "name": "Old PC", "registered": true, "link": "down"}
-    ]}},
-    {"method": "GET", "path": "/rci/show/interface/stat", "json": {"rxbytes": 1000000, "txbytes": 200000, "rxpackets": 900}}
-  ]
+ "_source": "Keenetic RCI (help.keenetic.com, 'show ip hotspot' / 'show interface stat' CLI reference, /auth challenge with X-NDM-Realm/X-NDM-Challenge); KeeneticOS 3.x answer without 'active', with 'link'; hotspot host rxbytes/txbytes (router's point of view)",
+ "password": "secret",
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/auth",
+   "status": 401,
+   "headers": {
+    "X-NDM-Realm": "Keenetic Giga",
+    "X-NDM-Challenge": "CHALLENGE39"
+   },
+   "text": ""
+  },
+  {
+   "method": "POST",
+   "path": "/auth",
+   "status": 200,
+   "json": {}
+  },
+  {
+   "method": "GET",
+   "path": "/rci/show/version",
+   "json": {
+    "release": "3.9.8",
+    "title": "3.9.8",
+    "model": "Keenetic Giga",
+    "device": "Keenetic Giga"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/rci/show/ip/hotspot",
+   "json": {
+    "host": [
+     {
+      "mac": "02:dd:00:00:00:01",
+      "via": "02:dd:00:00:00:01",
+      "ip": "192.168.1.33",
+      "hostname": "android-1234",
+      "name": "",
+      "interface": {
+       "id": "Bridge0",
+       "name": "Home"
+      },
+      "registered": false,
+      "access": "permit",
+      "link": "up",
+      "ssid": "MyWiFi",
+      "ap": "WifiMaster0/AccessPoint0",
+      "rssi": -52,
+      "rxbytes": 4000000,
+      "txbytes": 50000000
+     },
+     {
+      "mac": "02:dd:00:00:00:02",
+      "ip": "0.0.0.0",
+      "hostname": "old-pc",
+      "name": "Old PC",
+      "registered": true,
+      "link": "down"
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/rci/show/interface/stat",
+   "json": {
+    "rxbytes": 1000000,
+    "txbytes": 200000,
+    "rxpackets": 900
+   }
+  }
+ ]
 }

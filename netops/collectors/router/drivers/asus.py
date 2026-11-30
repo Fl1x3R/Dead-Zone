@@ -13,8 +13,8 @@ import base64
 from typing import List, Optional, Tuple
 
 from netops.collectors.router.drivers.base import (
-    CLIENT_NAMES, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError, RouterDriver,
-    normalize_mac,
+    CLIENT_NAMES, CLIENT_TRAFFIC, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError,
+    RouterDriver, normalize_mac, to_bytes,
 )
 
 _APP_UA = "asusrouter-Android-DUTUtil-1.0.0.245"   # без нього частина прошивок віддає HTML замість JSON
@@ -24,7 +24,7 @@ _WL_BANDS = {"1": "2.4 GHz", "2": "5 GHz", "3": "5 GHz-2", "4": "6 GHz"}
 class AsusDriver(RouterDriver):
     name = "asus"
     title = "ASUS (Asuswrt)"
-    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS})
+    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS, CLIENT_TRAFFIC})
     experimental = True
 
     def __init__(self, *args, **kw) -> None:
@@ -74,7 +74,9 @@ class AsusDriver(RouterDriver):
                 mac=mac, ip=c.get("ip", ""), hostname=c.get("nickName") or c.get("name", ""),
                 port_name=_WL_BANDS.get(band, "Wi-Fi") if wifi else "LAN", medium="wifi" if wifi else "wired",
                 active=str(c.get("isOnline", "1")) == "1",
-                signal_dbm=int(rssi) if wifi and str(rssi).lstrip("-").isdigit() and int(rssi) != 0 else None))
+                signal_dbm=int(rssi) if wifi and str(rssi).lstrip("-").isdigit() and int(rssi) != 0 else None,
+                # totalRx / totalTx - лише на прошивках з аналізатором трафіку (388+); curRx/curTx - швидкість, не байти
+                rx_bytes=to_bytes(c.get("totalRx")), tx_bytes=to_bytes(c.get("totalTx"))))
         return result
 
     def wan_counters(self) -> Optional[Tuple[int, int]]:

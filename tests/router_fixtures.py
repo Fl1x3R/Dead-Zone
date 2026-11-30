@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -54,6 +55,8 @@ def _handler(route: dict, fx: dict):
             if sub is None:
                 return Response("", status=404)
             return _handler(sub, fx)(request)
+        if "tplink" in route:
+            return _tplink(request, route["tplink"], fx)
         if "ubus" in route:
             return _ubus(request, route["ubus"], fx.get("password", ""))
         if "soap" in route:
@@ -89,6 +92,72 @@ def _ubus(request, table: dict, password: str):
     if key not in table:
         return _rpc({"jsonrpc": "2.0", "id": 1, "result": [4]})       # METHOD_NOT_FOUND
     return _rpc({"jsonrpc": "2.0", "id": 1, "result": [0, table[key]]})
+
+
+def _tplink_state(fx: dict) -> dict:
+    """Ключі імітатора TP-Link (1024 біти: cryptography не генерує 512-бітні, як у справжніх роутерах)."""
+    if "_tplink" not in fx:
+        from cryptography.hazmat.primitives.asymmetric import rsa
+
+        fx["_tplink"] = {"pwd": rsa.generate_private_key(65537, 1024),
+                         "sign": rsa.generate_private_key(65537, 1024), "aes": None}
+    return fx["_tplink"]
+
+
+def _rsa_decrypt_hex(private_key, hex_text: str) -> str:
+    from cryptography.hazmat.primitives.asymmetric import padding
+
+    width = private_key.key_size // 8 * 2
+    return "".join(private_key.decrypt(bytes.fromhex(hex_text[i:i + width]), padding.PKCS1v15()).decode()
+                   for i in range(0, len(hex_text), width))
+
+
+def _pub(private_key) -> list:
+    nums = private_key.public_key().public_numbers()
+    return [format(nums.n, "x"), format(nums.e, "x")]
+
+
+def _tplink(request, spec: dict, fx: dict):
+    """
+    Імітатор вебінтерфейсу TP-Link Archer (LuCI): справді розшифровує підпис (RSA) і дані (AES), перевіряє
+    md5(логін + пароль), пароль і seq, шифрує відповіді ключем сесії - як описано в драйвері tplink.py.
+    """
+    from urllib.parse import parse_qs, unquote
+
+    from netops.collectors.router.drivers.tplink import aes_decrypt_b64, aes_encrypt_b64
+
+    state = _tplink_state(fx)
+    form = request.args.get("form", "")
+    body = request.get_data(as_text=True)
+    if form in ("keys", "auth") and "operation=read" in body:
+        if form == "keys":
+            return _rpc({"success": True, "data": {"password": _pub(state["pwd"])}})
+        return _rpc({"success": True, "data": {"key": _pub(state["sign"]), "seq": spec["seq"]}})
+    fields = {k: v[0] for k, v in parse_qs(body, keep_blank_values=True).items()}
+    sign = _rsa_decrypt_hex(state["sign"], fields.get("sign", ""))
+    params = dict(part.split("=", 1) for part in sign.split("&"))
+    data = unquote(fields.get("data", ""))
+    if int(params["s"]) != spec["seq"] + len(data):
+        return Response("bad seq", status=403)
+    if form == "login":
+        key, iv = params["k"], params["i"]
+        state["aes"] = (key, iv)
+        plain = dict(p.split("=", 1) for p in aes_decrypt_b64(data, key, iv).split("&"))
+        password = _rsa_decrypt_hex(state["pwd"], plain["password"])
+        expected = hashlib.md5((spec["username"] + fx["password"]).encode()).hexdigest()
+        if password != fx["password"] or params["h"] != expected:
+            answer = {"success": False, "errorcode": "login failed", "data": {"failureCount": 1}}
+            return _rpc({"data": aes_encrypt_b64(json.dumps(answer), key, iv)})
+        answer = {"success": True, "data": {"stok": spec["stok"], "model": spec.get("model", "")}}
+        return Response(json.dumps({"data": aes_encrypt_b64(json.dumps(answer), key, iv)}),
+                        headers={"Set-Cookie": "sysauth=s1; path=/cgi-bin/luci"}, content_type="application/json")
+    if request.cookies.get("sysauth") != "s1" or state["aes"] is None:
+        return Response("", status=403)
+    key, iv = state["aes"]
+    if aes_decrypt_b64(data, key, iv) != "operation=read":
+        return Response("bad request", status=400)
+    answer = {"success": True, "data": spec["status"]}
+    return _rpc({"data": aes_encrypt_b64(json.dumps(answer), key, iv)})
 
 
 def _rpc(payload: dict):

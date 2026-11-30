@@ -30,12 +30,14 @@ CLIENTS = "clients"               # список клієнтів (MAC, IP)
 CLIENT_NAMES = "client_names"     # імена клієнтів (DHCP / вручну на роутері)
 PORTS = "ports"                   # порт / Wi-Fi-інтерфейс, на якому видно клієнта
 MOBILE_SIGNAL = "mobile_signal"   # оператор, RSRP/RSRQ/SINR (LTE-роутери, етап 3)
+CLIENT_TRAFFIC = "client_traffic" # лічильники байтів кожного клієнта (версія 0.4.6)
 
 CAPABILITY_LABELS = {
     WAN_COUNTERS: N_("WAN traffic"),
     CLIENTS: N_("clients"),
     CLIENT_NAMES: N_("client names"),
     PORTS: N_("ports"),
+    CLIENT_TRAFFIC: N_("client traffic"),
     MOBILE_SIGNAL: N_("mobile signal"),
 }
 
@@ -58,13 +60,28 @@ class ClientInfo:
     medium: str = "unknown"   # wifi | wired | unknown
     active: bool = True
     signal_dbm: Optional[int] = None
+    # Наростаючі лічильники байтів з погляду КЛІЄНТА (0.4.6): rx - завантажено клієнтом (роутер -> клієнт),
+    # tx - вивантажено. None - роутер цього не дає. Лічильник може скидатися (перепідключення клієнта).
+    rx_bytes: Optional[int] = None
+    tx_bytes: Optional[int] = None
     extra: Dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, Any]:
         """Формат, який розуміє NetworkGraph.apply_router_clients."""
         return {"mac": normalize_mac(self.mac), "ip": self.ip, "hostname": self.hostname,
                 "port_name": self.port_name, "medium": self.medium, "active": self.active,
-                "signal_dbm": self.signal_dbm}
+                "signal_dbm": self.signal_dbm, "rx_bytes": self.rx_bytes, "tx_bytes": self.tx_bytes}
+
+
+def to_bytes(value: Any) -> Optional[int]:
+    """'123456' / 123456 / 1.2e6 -> 123456; порожньо, від'ємне чи не число -> None."""
+    if value in (None, "") or isinstance(value, bool):
+        return None
+    try:
+        number = int(float(str(value).strip()))
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 0 else None
 
 
 @dataclass

@@ -19,6 +19,7 @@ from netops.core.labels import (
     event_type_label, level_label, link_state_label, link_type_label, node_name_label,
     node_state_label, node_type_label, vendor_label,
 )
+from netops.core.data_usage import format_bytes
 from netops.core.messages import render_msg
 from netops.core.models import EventType, NodeState, NodeType
 from netops.i18n import N_, _, current_language, pgettext
@@ -177,6 +178,8 @@ class DeviceUptime:
     mac: str
     online_s: float
     share_pct: float
+    rx_bytes: int = 0          # трафік за період з лічильників роутера (0.4.6); 0 - немає даних
+    tx_bytes: int = 0
 
 
 @dataclass
@@ -189,6 +192,7 @@ class PeriodReport:
     event_counts: Dict[str, int] = field(default_factory=dict)                 # рівень -> кількість
     ping: List[Tuple[str, Optional[float], Optional[float], int]] = field(default_factory=list)
     metrics_since: Optional[float] = None    # з якого часу є виміри ping (метрики зберігаються 7 діб)
+    has_traffic: bool = False                # роутер давав трафік клієнтів за період
 
 
 def build_period_report(db: Database, graph: NetworkGraph, days: int, now: Optional[float] = None) -> PeriodReport:
@@ -199,13 +203,16 @@ def build_period_report(db: Database, graph: NetworkGraph, days: int, now: Optio
     period = until - since
 
     online = db.presence_seconds(since, until)
+    traffic = db.client_traffic_totals(since, until)
+    report.has_traffic = bool(traffic)
     for node in graph.get_all_nodes():
         if node.node_type in (NodeType.HOP, NodeType.INTERNET) or node.is_virtual:
             continue
         secs = online.get(node.id, 0.0)
         report.devices.append(DeviceUptime(
             node_id=node.id, name=node_name_label(node.known_name()) or node.id, ip=node.ip or "",
-            mac=node.mac or "", online_s=secs, share_pct=100.0 * secs / period if period else 0.0))
+            mac=node.mac or "", online_s=secs, share_pct=100.0 * secs / period if period else 0.0,
+            rx_bytes=traffic.get(node.mac or node.id, (0, 0))[0], tx_bytes=traffic.get(node.mac or node.id, (0, 0))[1]))
     report.devices.sort(key=lambda d: (-d.online_s, d.name.lower()))
 
     for ev in db.get_events(since_ts=since, limit=100000):
@@ -262,8 +269,13 @@ def export_period_html(path: Path, report: PeriodReport) -> Path:
     def row(cells) -> str:
         return "<tr>" + "".join(f"<td>{e(str(c))}</td>" for c in cells) + "</tr>"
 
-    device_rows = "".join(row([d.name, d.ip, d.mac, _duration(d.online_s), f"{d.share_pct:.1f}%"])
+    def traffic_cells(d) -> list:
+        return [format_bytes(d.rx_bytes), format_bytes(d.tx_bytes)] if report.has_traffic else []
+
+    device_rows = "".join(row([d.name, d.ip, d.mac, _duration(d.online_s), f"{d.share_pct:.1f}%"] + traffic_cells(d))
                           for d in report.devices)
+    down_h, up_h = e(_("Downloaded")), e(_("Uploaded"))
+    traffic_head = f"<th>{down_h}</th><th>{up_h}</th>" if report.has_traffic else ""
     new_rows = "".join(row([_ts(ts), name]) for ts, name in report.new_devices) \
         or row([_("No new devices."), ""])
     event_rows = "".join(row([level_label(code), report.event_counts.get(code, 0)])
@@ -289,7 +301,7 @@ th {{ background: #f3f3f3; }}
 <h2>{e(_("Time online"))}</h2>
 {_uptime_svg(report.devices)}
 <table><tr><th>{e(_("Name"))}</th><th>IP</th><th>MAC</th><th>{e(_("Time online"))}</th>
-<th>{e(_("Share of the period"))}</th></tr>{device_rows}</table>
+<th>{e(_("Share of the period"))}</th>{traffic_head}</tr>{device_rows}</table>
 <h2>{e(_("New devices"))}</h2>
 <table><tr><th>{e(_("Time"))}</th><th>{e(_("Name"))}</th></tr>{new_rows}</table>
 <h2>{e(_("Events"))}</h2>
@@ -304,6 +316,79 @@ th {{ background: #f3f3f3; }}
     return path
 
 
+def _prepare_for_pdf(html_text: str) -> str:
+    """
+    QTextDocument розуміє лише частину CSS: ширину таблиць і рамки задаємо атрибутами, розміри шрифтів -
+    у пунктах, а перший рядок із <th> загортаємо в <thead>, щоб заголовок повторювався на кожній сторінці.
+    """
+    import re
+
+    css = ("body { color: #222222; } h1 { color: #8A0F0F; font-size: 16pt; } "
+           "h2 { color: #222222; font-size: 12pt; margin-top: 12px; } "
+           "td, th { font-size: 8pt; } th { background-color: #f3f3f3; text-align: left; }")
+    text = re.sub(r"<style>.*?</style>", f"<style>{css}</style>", html_text, flags=re.S)
+    attrs = 'border="1" cellspacing="0" cellpadding="3" style="border-color:#bbbbbb; border-style:solid;"'
+    text = re.sub(r'<table class="kpi">', f'<table width="55%" {attrs}>', text)
+    text = text.replace("<table>", f'<table width="100%" {attrs}>')
+    return re.sub(r"(<table[^>]*>)\s*(<tr><th>.*?</tr>)", r"\1<thead>\2</thead>", text, flags=re.S)
+
+
+def html_to_pdf(html_text: str, pdf_path: Path) -> Path:
+    """
+    PDF зі звіту HTML (F-6.6, версія 0.4.6) засобами Qt, без нових залежностей: QTextDocument + QPdfWriter.
+    QTextDocument не малює вбудований <svg>, тому кожна діаграма рендериться QSvgRenderer у зображення
+    й підставляється як ресурс документа. Потрібен запущений QApplication (програма або тест).
+    """
+    import re
+
+    from PySide6.QtCore import QByteArray, QMarginsF, QUrl
+    from PySide6.QtGui import QColor, QFont, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter, QTextDocument
+    from PySide6.QtSvg import QSvgRenderer
+
+    pdf_path = Path(pdf_path)
+    pdf_path.parent.mkdir(parents=True, exist_ok=True)
+    doc = QTextDocument()
+    images = []
+
+    def replace(match) -> str:
+        renderer = QSvgRenderer(QByteArray(match.group(0).encode("utf-8")))
+        size = renderer.defaultSize()
+        if not renderer.isValid() or size.isEmpty():
+            return ""
+        image = QImage(size * 2, QImage.Format.Format_ARGB32)        # удвічі - чіткіше в PDF
+        image.fill(QColor("white"))
+        painter = QPainter(image)
+        renderer.render(painter)
+        painter.end()
+        name = f"svg{len(images)}"
+        images.append((name, image))
+        return f'<p><img src="{name}" width="{size.width()}" height="{size.height()}"></p>'
+
+    body = _prepare_for_pdf(re.sub(r"<svg\b.*?</svg>", replace, html_text, flags=re.S))
+    doc.setDefaultFont(QFont("Segoe UI", 9))
+    for name, image in images:
+        doc.addResource(QTextDocument.ResourceType.ImageResource, QUrl(name), image)
+    doc.setHtml(body)
+    writer = QPdfWriter(str(pdf_path))
+    # 96 dpi - як у екрана: інакше розміри в px зі стилів друкуються при 1200 dpi й текст таблиць не видно
+    writer.setResolution(96)
+    writer.setPageLayout(QPageLayout(QPageSize(QPageSize.PageSizeId.A4), QPageLayout.Orientation.Landscape,
+                                     QMarginsF(10, 10, 10, 10), QPageLayout.Unit.Millimeter))
+    writer.setTitle(re.search(r"<title>(.*?)</title>", html_text, re.S).group(1) if "<title>" in html_text else "")
+    writer.setCreator("Dead Zone")
+    doc.print_(writer)
+    return pdf_path
+
+
+def export_pdf_from_html(export_fn, pdf_path: Path, *args) -> Path:
+    """Зібрати HTML-звіт функцією export_fn(path, *args) у тимчасовий файл і перетворити на PDF."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="deadzone_report_") as tmp:
+        html_path = export_fn(Path(tmp) / "report.html", *args)
+        return html_to_pdf(Path(html_path).read_text(encoding="utf-8"), pdf_path)
+
+
 def export_period_csv(directory: Path, report: PeriodReport) -> List[Path]:
     """uptime_<N>d.csv: час онлайн кожного пристрою за період."""
     directory = Path(directory)
@@ -311,7 +396,10 @@ def export_period_csv(directory: Path, report: PeriodReport) -> List[Path]:
     p = directory / f"uptime_{report.days}d.csv"
     with p.open("w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow([_("Name"), "IP", "MAC", _("Time online, h"), _("Share of the period")])
+        w.writerow([_("Name"), "IP", "MAC", _("Time online, h"), _("Share of the period"),
+                    _("Downloaded, MB"), _("Uploaded, MB")])
         for d in report.devices:
-            w.writerow([d.name, d.ip, d.mac, f"{d.online_s / 3600:.2f}", f"{d.share_pct:.1f}"])
+            w.writerow([d.name, d.ip, d.mac, f"{d.online_s / 3600:.2f}", f"{d.share_pct:.1f}",
+                        f"{d.rx_bytes / 1e6:.1f}" if report.has_traffic else "",
+                        f"{d.tx_bytes / 1e6:.1f}" if report.has_traffic else ""])
     return [p]

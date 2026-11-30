@@ -15,8 +15,8 @@ import hashlib
 from typing import List, Optional, Tuple
 
 from netops.collectors.router.drivers.base import (
-    CLIENT_NAMES, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError, RouterDriver,
-    normalize_mac,
+    CLIENT_NAMES, CLIENT_TRAFFIC, CLIENTS, PORTS, WAN_COUNTERS, ClientInfo, DriverAuthError, DriverError,
+    RouterDriver, normalize_mac, to_bytes,
 )
 
 
@@ -28,7 +28,7 @@ def keenetic_password_hash(login: str, password: str, realm: str, challenge: str
 class KeeneticDriver(RouterDriver):
     name = "keenetic"
     title = "Keenetic (RCI)"
-    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS})
+    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, WAN_COUNTERS, CLIENT_TRAFFIC})
 
     def __init__(self, *args, **kw) -> None:
         super().__init__(*args, **kw)
@@ -81,7 +81,9 @@ class KeeneticDriver(RouterDriver):
             result.append(ClientInfo(
                 mac=mac, ip=h.get("ip", "") if h.get("ip") != "0.0.0.0" else "",
                 hostname=h.get("name") or h.get("hostname", ""), port_name=port, medium=medium,
-                active=bool(active), signal_dbm=int(rssi) if isinstance(rssi, (int, float)) else None))
+                active=bool(active), signal_dbm=int(rssi) if isinstance(rssi, (int, float)) else None,
+                # rxbytes / txbytes - з погляду роутера: txbytes (надіслано) = завантажено клієнтом
+                rx_bytes=to_bytes(h.get("txbytes")), tx_bytes=to_bytes(h.get("rxbytes"))))
         return result
 
     def wan_counters(self) -> Optional[Tuple[int, int]]:

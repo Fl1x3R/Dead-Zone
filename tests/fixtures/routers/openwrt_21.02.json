@@ -1,23 +1,99 @@
 {
-  "_source": "OpenWrt ubus over HTTP (openwrt.org/docs/techref/ubus), luci-rpc methods from luci-base rpcd ucode/lua plugin, iwinfo rpcd plugin; OpenWrt 21.02 naming (wlan0/wlan1, eth0.2 WAN)",
-  "password": "secret",
-  "routes": [
-    {"method": "POST", "path": "/ubus", "ubus": {
-      "system.board": {"kernel": "5.4.154", "hostname": "OpenWrt", "model": "TP-Link Archer C7 v5",
-                       "release": {"distribution": "OpenWrt", "version": "21.02.1", "description": "OpenWrt 21.02.1 r16325-88151b8303"}},
-      "luci-rpc.getDHCPLeases": {"dhcp_leases": [
-        {"expires": 42000, "hostname": "desktop", "macaddr": "02:bb:00:00:00:01", "ipaddr": "192.168.1.141"},
-        {"expires": 30000, "hostname": "pixel-7", "macaddr": "02:bb:00:00:00:02", "ipaddr": "192.168.1.188"}
-      ], "dhcp6_leases": []},
-      "luci-rpc.getHostHints": {
-        "02:bb:00:00:00:01": {"ipaddrs": ["192.168.1.141"], "ip6addrs": [], "name": "desktop"},
-        "02:bb:00:00:00:03": {"ipaddrs": ["192.168.1.20"], "ip6addrs": [], "name": "printer"}
+ "_source": "OpenWrt ubus over HTTP (openwrt.org/docs/techref/ubus), luci-rpc methods from luci-base rpcd ucode/lua plugin, iwinfo rpcd plugin; OpenWrt 21.02 naming (wlan0/wlan1, eth0.2 WAN); iwinfo assoclist rx/tx.bytes (from the access point's point of view)",
+ "password": "secret",
+ "routes": [
+  {
+   "method": "POST",
+   "path": "/ubus",
+   "ubus": {
+    "system.board": {
+     "kernel": "5.4.154",
+     "hostname": "OpenWrt",
+     "model": "TP-Link Archer C7 v5",
+     "release": {
+      "distribution": "OpenWrt",
+      "version": "21.02.1",
+      "description": "OpenWrt 21.02.1 r16325-88151b8303"
+     }
+    },
+    "luci-rpc.getDHCPLeases": {
+     "dhcp_leases": [
+      {
+       "expires": 42000,
+       "hostname": "desktop",
+       "macaddr": "02:bb:00:00:00:01",
+       "ipaddr": "192.168.1.141"
       },
-      "iwinfo.devices": {"devices": ["wlan0", "wlan1"]},
-      "iwinfo.assoclist:wlan0": {"results": []},
-      "iwinfo.assoclist:wlan1": {"results": [{"mac": "02:BB:00:00:00:02", "signal": -57, "noise": -95, "inactive": 30}]},
-      "network.interface.wan.status": {"up": true, "l3_device": "eth0.2", "device": "eth0.2", "proto": "dhcp"},
-      "network.device.status:eth0.2": {"type": "VLAN", "up": true, "statistics": {"rx_bytes": 7340032, "tx_bytes": 1048576, "rx_packets": 5000}}
-    }}
-  ]
+      {
+       "expires": 30000,
+       "hostname": "pixel-7",
+       "macaddr": "02:bb:00:00:00:02",
+       "ipaddr": "192.168.1.188"
+      }
+     ],
+     "dhcp6_leases": []
+    },
+    "luci-rpc.getHostHints": {
+     "02:bb:00:00:00:01": {
+      "ipaddrs": [
+       "192.168.1.141"
+      ],
+      "ip6addrs": [],
+      "name": "desktop"
+     },
+     "02:bb:00:00:00:03": {
+      "ipaddrs": [
+       "192.168.1.20"
+      ],
+      "ip6addrs": [],
+      "name": "printer"
+     }
+    },
+    "iwinfo.devices": {
+     "devices": [
+      "wlan0",
+      "wlan1"
+     ]
+    },
+    "iwinfo.assoclist:wlan0": {
+     "results": []
+    },
+    "iwinfo.assoclist:wlan1": {
+     "results": [
+      {
+       "mac": "02:BB:00:00:00:02",
+       "signal": -57,
+       "noise": -95,
+       "inactive": 30,
+       "rx": {
+        "bytes": 3000000,
+        "packets": 100,
+        "rate": 6000
+       },
+       "tx": {
+        "bytes": 9000000,
+        "packets": 200,
+        "rate": 86700
+       }
+      }
+     ]
+    },
+    "network.interface.wan.status": {
+     "up": true,
+     "l3_device": "eth0.2",
+     "device": "eth0.2",
+     "proto": "dhcp"
+    },
+    "network.device.status:eth0.2": {
+     "type": "VLAN",
+     "up": true,
+     "statistics": {
+      "rx_bytes": 7340032,
+      "tx_bytes": 1048576,
+      "rx_packets": 5000
+     }
+    }
+   }
+  }
+ ]
 }

@@ -14,14 +14,15 @@ from __future__ import annotations
 from typing import List, Optional
 
 from netops.collectors.router.drivers.base import (
-    CLIENT_NAMES, CLIENTS, PORTS, ClientInfo, DriverAuthError, DriverError, RouterDriver, normalize_mac,
+    CLIENT_NAMES, CLIENT_TRAFFIC, CLIENTS, PORTS, ClientInfo, DriverAuthError, DriverError, RouterDriver,
+    normalize_mac, to_bytes,
 )
 
 
 class UnifiDriver(RouterDriver):
     name = "unifi"
     title = "UniFi Network"
-    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS})
+    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, CLIENT_TRAFFIC})
     default_scheme = "https"
 
     def __init__(self, *args, site: str = "default", **kw) -> None:
@@ -86,5 +87,7 @@ class UnifiDriver(RouterDriver):
             result.append(ClientInfo(
                 mac=mac, ip=sta.get("ip", ""), hostname=sta.get("name") or sta.get("hostname", ""),
                 port_name=port, medium="wired" if wired else "wifi",
-                signal_dbm=int(signal) if isinstance(signal, (int, float)) and not wired else None))
+                signal_dbm=int(signal) if isinstance(signal, (int, float)) and not wired else None,
+                # tx_bytes / rx_bytes - з погляду точки доступу: tx (надіслано) = завантажено клієнтом
+                rx_bytes=to_bytes(sta.get("tx_bytes")), tx_bytes=to_bytes(sta.get("rx_bytes"))))
         return result

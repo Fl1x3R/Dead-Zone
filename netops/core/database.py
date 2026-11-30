@@ -133,6 +133,17 @@ CREATE TABLE IF NOT EXISTS presence (
 CREATE INDEX IF NOT EXISTS idx_presence_node ON presence (node_id, start_ts);
 CREATE INDEX IF NOT EXISTS idx_presence_open ON presence (end_ts);
 
+-- Трафік кожного клієнта з лічильників роутера (версія 0.4.6): байти за годину. hour - початок години (Unix)
+-- rx - завантажено клієнтом, tx - вивантажено
+CREATE TABLE IF NOT EXISTS client_traffic (
+    mac  TEXT NOT NULL,
+    hour REAL NOT NULL,
+    rx   INTEGER NOT NULL DEFAULT 0,
+    tx   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (mac, hour)
+);
+CREATE INDEX IF NOT EXISTS idx_client_traffic_hour ON client_traffic (hour);
+
 -- Трафік ПК на лімітному (мобільному) з'єднанні, байти за добу (версія 0.4.4). day - 'YYYY-MM-DD'
 CREATE TABLE IF NOT EXISTS data_usage (
     day TEXT PRIMARY KEY,
@@ -665,6 +676,32 @@ class Database:
         return [(r["start_ts"], r["end_ts"]) for r in rows]
 
     # ------------------------------------------------------------------
+    # Трафік клієнтів роутера (0.4.6)
+    # ------------------------------------------------------------------
+
+    def add_client_traffic(self, mac: str, ts: float, rx: int, tx: int) -> None:
+        """Додати байти клієнта до години, в яку потрапляє ts."""
+        if rx <= 0 and tx <= 0:
+            return
+        hour = float(int(ts // 3600) * 3600)
+        with self._cursor() as cur:
+            cur.execute(
+                "INSERT INTO client_traffic (mac, hour, rx, tx) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(mac, hour) DO UPDATE SET rx = rx + excluded.rx, tx = tx + excluded.tx",
+                (mac, hour, max(int(rx), 0), max(int(tx), 0)),
+            )
+
+    def client_traffic_totals(self, since_ts: float, until_ts: Optional[float] = None) -> Dict[str, tuple]:
+        """{mac: (rx, tx)} за години, що перетинають проміжок."""
+        assert self._conn
+        until_ts = time.time() if until_ts is None else until_ts
+        rows = self._conn.execute(
+            "SELECT mac, SUM(rx), SUM(tx) FROM client_traffic WHERE hour > ? AND hour <= ? GROUP BY mac",
+            (since_ts - 3600, until_ts),
+        ).fetchall()
+        return {r[0]: (int(r[1] or 0), int(r[2] or 0)) for r in rows}
+
+    # ------------------------------------------------------------------
     # Data usage (лімітне з'єднання)
     # ------------------------------------------------------------------
 
@@ -709,6 +746,10 @@ class Database:
             )
             cur.execute(
                 "DELETE FROM presence WHERE end_ts IS NOT NULL AND end_ts < ?",
+                (now - presence_days * 24 * 3600,),
+            )
+            cur.execute(   # трафік клієнтів - як історія доступності
+                "DELETE FROM client_traffic WHERE hour < ?",
                 (now - presence_days * 24 * 3600,),
             )
             cur.execute(   # лічильник трафіку лімітного з'єднання - приблизно 13 місяців

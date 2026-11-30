@@ -28,6 +28,9 @@ keyring>=25.0
 # Лімітне (мобільне) з'єднання: вартість з'єднання з Windows (WinRT). Без пакета - «невідомо»
 winrt-Windows.Networking.Connectivity>=3.0
 
+# Драйвер TP-Link Archer: вхід шифрується RSA + AES (0.4.6). Без пакета драйвер просто не пропонується
+cryptography>=42
+
 # Аналіз графа
 networkx>=3.2.0
 # Лейаут kamada_kawai (networkx його потребує)

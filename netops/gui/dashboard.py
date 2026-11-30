@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QMenu, QToolButton, QMdiArea, QMdiSubWindow,
     QDialog, QDateTimeEdit, QDialogButtonBox,
 )
+from netops.core.data_usage import format_bytes
 from netops.core.database import Database
 from netops.core.models import Metric
 from netops.analysis.graph import NetworkGraph
@@ -76,6 +77,8 @@ def _chart_title(key: str) -> str:
         "latency": _("Latency (RTT)"),
         "jitter": pgettext("chart title", "Jitter"),
         "loss": pgettext("chart title", "Packet Loss"),
+        "top_devices": _("Top devices by traffic"),
+        "protocols": _("Traffic by protocol"),
     }[key]
 
 
@@ -1162,6 +1165,138 @@ class _LossChart(QWidget):
 
 
 
+class _TopDevicesChart(QWidget):
+    """
+    Топ пристроїв за трафіком (F-3.6, версія 0.4.6): горизонтальні смуги «завантажено / вивантажено»
+    з лічильників роутера. Без драйвера з лічильниками клієнтів - пояснення замість порожнього графіка.
+    """
+
+    ROW_H = 30
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._rows: list = []          # [(назва, rx, tx)]
+        self._message = ""
+        self.setMinimumHeight(120)
+
+    def rows(self) -> list:
+        return list(self._rows)
+
+    def message(self) -> str:
+        return self._message
+
+    def set_rows(self, rows: list, message: str = "") -> None:
+        self._rows, self._message = list(rows), message
+        self.setMinimumHeight(max(120, 16 + self.ROW_H * len(self._rows)))
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        font = QFont()
+        font.setFamilies([Fonts.BODY])
+        font.setPixelSize(12)
+        font.setWeight(QFont.Weight.DemiBold)
+        painter.setFont(font)
+        if not self._rows:
+            painter.setPen(QColor(Colors.TEXT_MUTED))
+            painter.drawText(self.rect().adjusted(16, 8, -16, -8),
+                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self._message)
+            return
+        peak = max(rx + tx for _name, rx, tx in self._rows) or 1
+        label_w = min(200, self.width() // 3)
+        value_w = 150
+        bar_w = max(40, self.width() - label_w - value_w - 24)
+        metrics = QFontMetrics(font)
+        for i, (name, rx, tx) in enumerate(self._rows):
+            y = 8 + i * self.ROW_H
+            painter.setPen(QColor(Colors.TEXT_PRIMARY))
+            painter.drawText(QRectF(8, y, label_w - 8, self.ROW_H - 6),
+                             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                             metrics.elidedText(name, Qt.TextElideMode.ElideRight, label_w - 12))
+            x = label_w + 4
+            rx_w = bar_w * rx / peak
+            tx_w = bar_w * tx / peak
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(Colors.RX))
+            painter.drawRoundedRect(QRectF(x, y + 6, rx_w, 12), 3, 3)
+            painter.setBrush(QColor(Colors.TX))
+            painter.drawRoundedRect(QRectF(x + rx_w, y + 6, tx_w, 12), 3, 3)
+            painter.setPen(QColor(Colors.TEXT_DIM))
+            painter.drawText(QRectF(label_w + bar_w + 12, y, value_w, self.ROW_H - 6),
+                             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                             f"↓ {format_bytes(rx)}  ↑ {format_bytes(tx)}")
+
+
+class _ProtocolChart(QWidget):
+    """Трафік цього ПК за протоколами (версія 0.4.6): кільцева діаграма й легенда з частками."""
+
+    _COLORS = {"https": Colors.RX, "quic": Colors.JITTER, "dns": Colors.WARNING, "http": Colors.EVENT_CRITICAL,
+               "games": Colors.CRITICAL, "other": Colors.BORDER_SOFT}
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._data: Dict[str, int] = {}
+        self._message = ""
+        self.setMinimumHeight(160)
+
+    def data(self) -> Dict[str, int]:
+        return dict(self._data)
+
+    def message(self) -> str:
+        return self._message
+
+    def set_data(self, data: Dict[str, int], message: str = "") -> None:
+        self._data = {k: v for k, v in data.items() if v > 0}
+        self._message = message
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        from netops.core.protocol_stats import CATEGORIES, CATEGORY_TITLES
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        font = QFont()
+        font.setFamilies([Fonts.BODY])
+        font.setPixelSize(12)
+        font.setWeight(QFont.Weight.DemiBold)
+        painter.setFont(font)
+        total = sum(self._data.values())
+        if not total:
+            painter.setPen(QColor(Colors.TEXT_MUTED))
+            painter.drawText(self.rect().adjusted(16, 8, -16, -8),
+                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self._message)
+            return
+        size = max(60, min(self.height() - 20, self.width() // 2 - 20))
+        ring = QRectF(12, (self.height() - size) / 2, size, size)
+        angle = 90 * 16
+        for cat in CATEGORIES:
+            value = self._data.get(cat, 0)
+            if not value:
+                continue
+            span = -int(round(value / total * 360 * 16))
+            painter.setPen(QPen(QColor(self._COLORS[cat]), max(10, size // 6), Qt.PenStyle.SolidLine,
+                                Qt.PenCapStyle.FlatCap))
+            painter.drawArc(ring.adjusted(size / 12, size / 12, -size / 12, -size / 12), angle, span)
+            angle += span
+        painter.setPen(QColor(Colors.TEXT_PRIMARY))
+        painter.drawText(ring, Qt.AlignmentFlag.AlignCenter, format_bytes(total))
+        x = ring.right() + 24
+        y = max(8.0, (self.height() - 22 * len(self._data)) / 2)
+        for cat in CATEGORIES:
+            value = self._data.get(cat, 0)
+            if not value:
+                continue
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(self._COLORS[cat]))
+            painter.drawRoundedRect(QRectF(x, y + 4, 12, 12), 3, 3)
+            painter.setPen(QColor(Colors.TEXT_PRIMARY))
+            painter.drawText(QRectF(x + 20, y, self.width() - x - 24, 20),
+                             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                             f"{_(CATEGORY_TITLES[cat])} — {value / total * 100:.0f}% ({format_bytes(value)})")
+            y += 22
+
+
 class DashboardTab(QWidget):
     """
     Вкладка Дашборд.
@@ -1206,10 +1341,13 @@ class DashboardTab(QWidget):
         self._custom_since_ts = 0.0
         self._custom_until_ts = 0.0
         self._settings = Settings.instance()
-        self._chart_keys = ("traffic", "utilization", "latency", "jitter", "loss")
-        saved_charts = self._settings.get("dashboard_visible_charts", list(self._chart_keys))
+        # top_devices і protocols (0.4.6) типово приховані: вмикаються в меню «Вікна графіків»
+        self._chart_keys = ("traffic", "utilization", "latency", "jitter", "loss", "top_devices", "protocols")
+        default_charts = ["traffic", "utilization", "latency", "jitter", "loss"]
+        saved_charts = self._settings.get("dashboard_visible_charts", default_charts)
         if not isinstance(saved_charts, (list, tuple)):
-            saved_charts = list(self._chart_keys)
+            saved_charts = default_charts
+        self._client_traffic = None        # ClientTrafficTracker (задає головне вікно)
         self._visible_chart_keys = set(saved_charts) & set(self._chart_keys)
 
         self._setup_ui()
@@ -1217,6 +1355,7 @@ class DashboardTab(QWidget):
         # Таймер для оновлення даних з БД (кожні 5 с) при обраному періоді != realtime
         self._period_timer = QTimer(self)
         self._period_timer.timeout.connect(self._load_period_stats)
+        self._period_timer.timeout.connect(self.refresh_breakdowns)
         self._period_timer.start(5000)
 
     def _setup_ui(self) -> None:
@@ -1379,12 +1518,24 @@ class DashboardTab(QWidget):
         self._chart_loss = _LossChart()
         loss_lyt.addWidget(self._chart_loss)
 
+        # Графік 6: Топ пристроїв за трафіком (F-3.6, 0.4.6)
+        self._top_group, top_lyt = _chart_panel()
+        self._chart_top = _TopDevicesChart()
+        top_lyt.addWidget(self._chart_top)
+
+        # Графік 7: Трафік за протоколами (0.4.6)
+        self._proto_group, proto_lyt = _chart_panel()
+        self._chart_protocols = _ProtocolChart()
+        proto_lyt.addWidget(self._chart_protocols)
+
         self._chart_groups = {
             "traffic": self._traffic_group,
             "utilization": self._util_group,
             "latency": self._latency_group,
             "jitter": self._jitter_group,
             "loss": self._loss_group,
+            "top_devices": self._top_group,
+            "protocols": self._proto_group,
         }
         chart_icons = {
             "traffic": Icons.TRAFFIC,
@@ -1392,6 +1543,8 @@ class DashboardTab(QWidget):
             "latency": Icons.LATENCY,
             "jitter": Icons.JITTER,
             "loss": Icons.LOSS,
+            "top_devices": Icons.DEVICE,
+            "protocols": Icons.TRAFFIC,
         }
         self._chart_actions = {}
         for key in self._chart_keys:
@@ -1417,6 +1570,9 @@ class DashboardTab(QWidget):
             window.setWindowIcon(themed_icon(chart_icons[key]))
             window.closed.connect(self._on_chart_window_closed)
             self._chart_area.addSubWindow(window)
+            if key not in self._visible_chart_keys:
+                # без явного hide() вікно показалось би разом з областю - з прихованим (порожнім) вмістом
+                window.hide()
             self._chart_windows[key] = window
 
         self._layout_actions = {}
@@ -1474,6 +1630,7 @@ class DashboardTab(QWidget):
             action.setText(_chart_title(key))
         for key, window in self._chart_windows.items():
             window.setWindowTitle(self._chart_window_title(key))
+        self.refresh_breakdowns()
         for action in self._layout_actions.values():
             action.setText(_layout_title(action.data()))
 
@@ -1669,6 +1826,14 @@ class DashboardTab(QWidget):
             "dashboard_visible_charts",
             [key for key in self._chart_keys if key in selected],
         )
+        if chart_key in ("top_devices", "protocols"):
+            self.refresh_breakdowns()
+
+    def hideEvent(self, event) -> None:
+        from netops.core.protocol_stats import protocol_stats
+
+        protocol_stats().wanted = False          # дашборд сховано - захоплення лише для анімації топології
+        super().hideEvent(event)
 
     def _finish_chart_hide(self, chart_key: str) -> None:
         window = self._chart_windows[chart_key]
@@ -1751,6 +1916,7 @@ class DashboardTab(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        QTimer.singleShot(0, self.refresh_breakdowns)
         if not getattr(self, "_initial_chart_layout_applied", False):
             self._initial_chart_layout_applied = True
             for key in self._visible_chart_keys:
@@ -2175,6 +2341,51 @@ class DashboardTab(QWidget):
             "avg_util": avg_util,
         }
 
+    # --- трафік пристроїв і протоколів (0.4.6) -----------------------------------------------------
+
+    def set_client_traffic(self, tracker) -> None:
+        """Трекер трафіку клієнтів роутера (core.client_traffic) від головного вікна."""
+        self._client_traffic = tracker
+        self.refresh_breakdowns()
+
+    def _node_name(self, mac: str) -> str:
+        node = self._graph.get_node(mac)
+        return node.display_name() if node is not None else mac
+
+    def top_devices(self, limit: int = 10) -> list:
+        """[(назва, rx, tx)] за вибраний період (реальний час - остання година)."""
+        if self._client_traffic is None:
+            return []
+        since, until = self.period_range()
+        return [(self._node_name(mac), rx, tx) for mac, rx, tx in self._client_traffic.top(since, limit, until)]
+
+    def refresh_breakdowns(self) -> None:
+        """Оновити вікна «Топ пристроїв» і «Трафік за протоколами» (лише видимі; протоколи - сигнал захопленню)."""
+        from netops.core.protocol_stats import protocol_stats
+
+        stats = protocol_stats()
+        stats.wanted = "protocols" in self._visible_chart_keys and self.isVisible()
+        if "top_devices" in self._visible_chart_keys:
+            rows = self.top_devices()
+            message = ""
+            if not rows:
+                if self._client_traffic is not None and self._client_traffic.available:
+                    message = _("Collecting data: traffic appears after the second reading of the router "
+                                "counters (about a minute).")
+                else:
+                    message = _("The router does not report traffic per device. Supported: MikroTik, "
+                                "OpenWrt (Wi-Fi clients), Keenetic, UniFi, ASUS (firmware 388+).")
+            self._chart_top.set_rows(rows, message)
+        if "protocols" in self._visible_chart_keys:
+            data = stats.recent()
+            message = ""
+            if not sum(data.values()):
+                ok = bool(self._settings.get("packet_capture_enabled", False))
+                message = _("Waiting for packets…") if ok else _(
+                    "Turn on «Real packet capture» in the settings (requires Npcap): the breakdown is built "
+                    "from packet headers of this PC.")
+            self._chart_protocols.set_data(data, message)
+
     # --- рядки розширеної інформації для карток (показуються біля мишки) ---------------------------
 
     def _period_title(self) -> str:
@@ -2237,11 +2448,16 @@ class DashboardTab(QWidget):
 
         nodes = [n for n in self._graph.get_all_nodes()
                  if not n.is_virtual and n.node_type not in (NodeType.HOP, NodeType.INTERNET, NodeType.ROUTER)]
-        return [_("Devices"),
-                _("Online: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.ONLINE)),
-                _("Offline: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.OFFLINE)),
-                _("Known in total: {n}").format(n=len(nodes)),
-                _("Marked as own: {n}").format(n=sum(1 for n in nodes if self._graph.is_trusted(n.id)))]
+        lines = [_("Devices"),
+                 _("Online: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.ONLINE)),
+                 _("Offline: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.OFFLINE)),
+                 _("Known in total: {n}").format(n=len(nodes)),
+                 _("Marked as own: {n}").format(n=sum(1 for n in nodes if self._graph.is_trusted(n.id)))]
+        top = self.top_devices(limit=3)
+        if top:
+            lines.append(_("Most traffic ({period}):").format(period=self._period_title()))
+            lines += [f"  {name}: ↓ {format_bytes(rx)} ↑ {format_bytes(tx)}" for name, rx, tx in top]
+        return lines
 
     def _utilization_details(self) -> list:
         """Утилізація: зараз, середня за період, ємність, канали й несправні канали, події за період."""

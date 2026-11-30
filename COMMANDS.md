@@ -1,4 +1,4 @@
-# Команди для Dead Zone 0.4.5
+# Команди для Dead Zone 0.4.6
 
 Команди розраховані на PowerShell, запущений у корені репозиторію.
 
@@ -98,6 +98,7 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_presence.py` | Історія доступності: інтервали, час онлайн, очищення, аварійне завершення |
 | `tests/test_period_report.py` | Звіт за тиждень / місяць (HTML з SVG, CSV), колонка «Онлайн за 7 днів», пороги RTT і втрат |
 | `tests/test_router_drivers.py` | Драйвери роутерів на фікстурах (по дві версії прошивки), вибір драйвера, пояснення, вимкнення після помилок |
+| `tests/test_v046.py` | Трафік клієнтів у драйверах (MikroTik, OpenWrt, Keenetic, UniFi, ASUS), трекер і погодинна таблиця, «Топ пристроїв», колонка «Трафік, 24 год», трафік за протоколами, звіт з трафіком і PDF, драйвер TP-Link Archer на імітаторі з RSA + AES |
 | `tests/test_v045.py` | Відмова й відновлення каналу, журнал з фільтрами й пошуком, панель стану, альтернативні маршрути, «що, якби» з вузлами, інтервали, iperf3, підсумок soak |
 | `tests/test_loading_welcome.py` | «Ласкаво просимо» вміщується в картку, не показується перед вибором мови |
 | `tests/test_mobile_networks.py` | LTE-драйвери (Huawei HiLink, ZTE, Nighthawk M) на фікстурах, `netsh mbn` англійською й українською, лімітне з'єднання, хотспот телефону, IPv6-only і 464XLAT, лічильник мобільних даних |
@@ -211,6 +212,12 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from netops.collectors.speedtest import find_iperf3, run_iperf3; e=find_iperf3(); print(e, run_iperf3(e, 'iperf.example.net', reverse=True)/1e6 if e else '')"
+```
+
+Трафік пристроїв за добу з бази (лічильники роутера, найбільші споживачі першими):
+
+```powershell
+.\.venv\Scripts\python.exe -c "import time; from netops.core.database import Database; from netops.core.client_traffic import ClientTrafficTracker; db=Database(); db.open(); print(*ClientTrafficTracker(db).top(time.time()-86400), sep='\n')"
 ```
 
 Traceroute:

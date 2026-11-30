@@ -1,34 +1,165 @@
 {
-  "_source": "RouterOS REST API docs (help.mikrotik.com/docs/display/ROS/REST+API), menu field names from /ip dhcp-server lease, /interface bridge host, /interface wireless registration-table; RouterOS 7.10 with legacy wireless package",
-  "routes": [
-    {"method": "GET", "path": "/", "text": "<html><head><title>RouterOS router configuration page</title></head><body>mikrotik webfig</body></html>"},
-    {"method": "GET", "path": "/rest/system/resource", "json": {
-      "architecture-name": "arm", "board-name": "hAP ac2", "cpu": "ARMv7", "uptime": "3d4h1m",
-      "version": "7.10.2 (stable)", "free-memory": "93159424", "total-memory": "134217728"}},
-    {"method": "GET", "path": "/rest/ip/dhcp-server/lease", "json": [
-      {".id": "*1", "address": "192.168.88.254", "mac-address": "02:11:22:33:44:01", "host-name": "laptop",
-       "status": "bound", "dynamic": "true", "server": "defconf", "comment": ""},
-      {".id": "*2", "address": "192.168.88.253", "mac-address": "02:11:22:33:44:02", "host-name": "android-5f1c",
-       "status": "bound", "dynamic": "true", "server": "defconf", "comment": "Kitchen tablet"},
-      {".id": "*3", "address": "192.168.88.250", "mac-address": "02:11:22:33:44:03", "host-name": "",
-       "status": "waiting", "dynamic": "false", "server": "defconf"}
-    ]},
-    {"method": "GET", "path": "/rest/interface/bridge/host", "json": [
-      {".id": "*a", "mac-address": "02:11:22:33:44:01", "on-interface": "ether3", "interface": "bridge", "local": "false", "dynamic": "true"},
-      {".id": "*b", "mac-address": "02:11:22:33:44:02", "on-interface": "wlan2", "interface": "bridge", "local": "false", "dynamic": "true"},
-      {".id": "*c", "mac-address": "48:8F:5A:00:00:01", "on-interface": "bridge", "interface": "bridge", "local": "true", "dynamic": "false"}
-    ]},
-    {"method": "GET", "path": "/rest/interface/wifi/registration-table", "status": 400, "json": {"error": 400, "message": "Bad Request", "detail": "no such command"}},
-    {"method": "GET", "path": "/rest/interface/wireless/registration-table", "json": [
-      {".id": "*5", "interface": "wlan2", "mac-address": "02:11:22:33:44:02", "signal-strength": "-61@HT40-7", "tx-rate": "300Mbps"}
-    ]},
-    {"method": "GET", "path": "/rest/ip/route", "json": [
-      {".id": "*8000000", "dst-address": "0.0.0.0/0", "gateway": "100.64.0.1", "immediate-gw": "100.64.0.1%ether1", "active": "true", "distance": "1"},
-      {".id": "*8000001", "dst-address": "192.168.88.0/24", "gateway": "bridge", "immediate-gw": "bridge", "active": "true"}
-    ]},
-    {"method": "GET", "path": "/rest/interface", "json": [
-      {".id": "*1", "name": "ether1", "type": "ether", "rx-byte": "9876543210", "tx-byte": "1234567890", "running": "true"},
-      {".id": "*2", "name": "ether3", "type": "ether", "rx-byte": "1000", "tx-byte": "2000", "running": "true"}
-    ]}
-  ]
+ "_source": "RouterOS REST API docs (help.mikrotik.com/docs/display/ROS/REST+API), menu field names from /ip dhcp-server lease, /interface bridge host, /interface wireless registration-table; RouterOS 7.10 with legacy wireless package; registration-table 'bytes' = sent to client,received from client",
+ "routes": [
+  {
+   "method": "GET",
+   "path": "/",
+   "text": "<html><head><title>RouterOS router configuration page</title></head><body>mikrotik webfig</body></html>"
+  },
+  {
+   "method": "GET",
+   "path": "/rest/system/resource",
+   "json": {
+    "architecture-name": "arm",
+    "board-name": "hAP ac2",
+    "cpu": "ARMv7",
+    "uptime": "3d4h1m",
+    "version": "7.10.2 (stable)",
+    "free-memory": "93159424",
+    "total-memory": "134217728"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/rest/ip/dhcp-server/lease",
+   "json": [
+    {
+     ".id": "*1",
+     "address": "192.168.88.254",
+     "mac-address": "02:11:22:33:44:01",
+     "host-name": "laptop",
+     "status": "bound",
+     "dynamic": "true",
+     "server": "defconf",
+     "comment": ""
+    },
+    {
+     ".id": "*2",
+     "address": "192.168.88.253",
+     "mac-address": "02:11:22:33:44:02",
+     "host-name": "android-5f1c",
+     "status": "bound",
+     "dynamic": "true",
+     "server": "defconf",
+     "comment": "Kitchen tablet"
+    },
+    {
+     ".id": "*3",
+     "address": "192.168.88.250",
+     "mac-address": "02:11:22:33:44:03",
+     "host-name": "",
+     "status": "waiting",
+     "dynamic": "false",
+     "server": "defconf"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/rest/interface/bridge/host",
+   "json": [
+    {
+     ".id": "*a",
+     "mac-address": "02:11:22:33:44:01",
+     "on-interface": "ether3",
+     "interface": "bridge",
+     "local": "false",
+     "dynamic": "true"
+    },
+    {
+     ".id": "*b",
+     "mac-address": "02:11:22:33:44:02",
+     "on-interface": "wlan2",
+     "interface": "bridge",
+     "local": "false",
+     "dynamic": "true"
+    },
+    {
+     ".id": "*c",
+     "mac-address": "48:8F:5A:00:00:01",
+     "on-interface": "bridge",
+     "interface": "bridge",
+     "local": "true",
+     "dynamic": "false"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/rest/interface/wifi/registration-table",
+   "status": 400,
+   "json": {
+    "error": 400,
+    "message": "Bad Request",
+    "detail": "no such command"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/rest/interface/wireless/registration-table",
+   "json": [
+    {
+     ".id": "*5",
+     "interface": "wlan2",
+     "mac-address": "02:11:22:33:44:02",
+     "signal-strength": "-61@HT40-7",
+     "tx-rate": "300Mbps",
+     "bytes": "52428800,10485760"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/rest/ip/route",
+   "json": [
+    {
+     ".id": "*8000000",
+     "dst-address": "0.0.0.0/0",
+     "gateway": "100.64.0.1",
+     "immediate-gw": "100.64.0.1%ether1",
+     "active": "true",
+     "distance": "1"
+    },
+    {
+     ".id": "*8000001",
+     "dst-address": "192.168.88.0/24",
+     "gateway": "bridge",
+     "immediate-gw": "bridge",
+     "active": "true"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/rest/interface",
+   "json": [
+    {
+     ".id": "*1",
+     "name": "ether1",
+     "type": "ether",
+     "rx-byte": "9876543210",
+     "tx-byte": "1234567890",
+     "running": "true"
+    },
+    {
+     ".id": "*2",
+     "name": "ether3",
+     "type": "ether",
+     "rx-byte": "1000",
+     "tx-byte": "2000",
+     "running": "true"
+    }
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/rest/ip/kid-control/device",
+   "status": 400,
+   "json": {
+    "error": 400,
+    "message": "Bad Request",
+    "detail": "no such command prefix"
+   }
+  }
+ ]
 }

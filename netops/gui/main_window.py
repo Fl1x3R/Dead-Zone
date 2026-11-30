@@ -60,6 +60,7 @@ from netops.collectors.connection import (
     detect_hotspot,
 )
 from netops.core.data_usage import OVER, DataUsageMeter, format_bytes
+from netops.core.client_traffic import ClientTrafficTracker
 
 from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
@@ -303,6 +304,7 @@ class MainWindow(QMainWindow):
             warn_pct=float(self._settings.get("mobile_data_warn_pct", 80) or 80))
         self._data_ui_ts = 0.0
         self._ping_loss: dict = {}                      # останні втрати кожної цілі ping (відмова каналів)
+        self._client_traffic = ClientTrafficTracker(self._db)   # трафік пристроїв з лічильників роутера (0.4.6)
 
         # Вимір ємності каналу (F-1.6): тестове завантаження раз на інтервал
         self._last_speedtest_bps = 0.0
@@ -380,6 +382,8 @@ class MainWindow(QMainWindow):
         )
         self._tab_devices.node_activated.connect(self._on_device_activated)
         self._tab_recommendations.graph_changed.connect(self._tab_topology.refresh_from_graph)
+        self._tab_dashboard.set_client_traffic(self._client_traffic)
+        self._tab_devices.set_client_traffic(self._client_traffic)
 
         self._tabs.addTab(self._tab_dashboard,       _(" Dashboard"))
         self._tabs.addTab(self._tab_topology,        _(" Topology"))
@@ -1796,6 +1800,7 @@ class MainWindow(QMainWindow):
             return                       # цикл лише сигналу мобільної мережі
         clients = data.get("clients", [])
         self._graph.apply_router_clients(clients, source=data.get("source", "snmp"))
+        self._client_traffic.update(clients)          # трафік пристроїв (драйвери з CLIENT_TRAFFIC, 0.4.6)
         for c in clients:
             node = self._graph.get_node_for_storage(str(c.get("mac", "")).upper())
             if node is not None:

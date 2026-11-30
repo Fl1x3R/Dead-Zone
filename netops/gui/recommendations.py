@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 from netops.analysis.graph import NetworkGraph
 from netops.analysis.recommendations import RecommendationEngine
 from netops.analysis.report import (
-    build_period_report, export_csv, export_html, export_period_csv, export_period_html,
+    build_period_report, export_csv, export_html, export_pdf_from_html, export_period_csv, export_period_html,
 )
 from netops.gui.flow_layout import FlowLayout
 from netops.i18n import N_, _
@@ -631,9 +631,13 @@ class RecommendationsTab(QWidget):
         try:
             if choice == "html":
                 path, _filter = QFileDialog.getSaveFileName(
-                    self, _("Save report"), "deadzone_report.html", "HTML (*.html)")
+                    self, _("Save report"), "deadzone_report.html", "HTML (*.html);;PDF (*.pdf)")
                 if path:
-                    export_html(Path(path), self._graph, self._db, self._engine.get_recommendations())
+                    recs = self._engine.get_recommendations()
+                    if path.lower().endswith(".pdf"):
+                        export_pdf_from_html(export_html, Path(path), self._graph, self._db, recs)
+                    else:
+                        export_html(Path(path), self._graph, self._db, recs)
                     QMessageBox.information(self, _("Export"), _("Report saved:\n{path}").format(path=path))
             elif choice == "csv":
                 folder = QFileDialog.getExistingDirectory(self, _("CSV folder"))
@@ -644,12 +648,14 @@ class RecommendationsTab(QWidget):
             elif choice in ("week", "month"):
                 days = 7 if choice == "week" else 30
                 path, _filter = QFileDialog.getSaveFileName(
-                    self, _("Save report"), f"deadzone_{days}d.html", "HTML (*.html);;CSV (*.csv)")
+                    self, _("Save report"), f"deadzone_{days}d.html", "HTML (*.html);;PDF (*.pdf);;CSV (*.csv)")
                 if path:
                     report = build_period_report(self._db, self._graph, days)
                     if path.lower().endswith(".csv"):
                         files = export_period_csv(Path(path).parent, report)
                         saved = "\n".join(str(f) for f in files)
+                    elif path.lower().endswith(".pdf"):
+                        saved = str(export_pdf_from_html(export_period_html, Path(path), report))
                     else:
                         saved = str(export_period_html(Path(path), report))
                     QMessageBox.information(self, _("Export"), _("Report saved:\n{path}").format(path=saved))
