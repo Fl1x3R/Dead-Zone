@@ -222,51 +222,7 @@ def test_dashboard_network_state(win):
     assert state["faulty"] >= 1 and state["down"] == 1
     assert state["warnings"] >= 1 and state["critical"] >= 1
     assert state["avg_util"] == pytest.approx(50.0)
-    assert not hasattr(tab, "_lbl_state")                           # окремого рядка стану більше немає
-    util = tab._kpi_util.details()
-    assert util[0] == "Утилізація" and any("Несправних каналів: 1" in line for line in util)
-    assert any("відмов: 1" in line for line in util) and any("50" in line for line in util)
-    assert any("Аварій" in line for line in tab._kpi_loss.details())
-
-
-def test_kpi_cards_show_details_near_mouse(win):
-    from PySide6.QtCore import QPoint
-
-    tab = win._tab_dashboard
-    tab.on_ping_metric(Metric(id="ping:gateway", rtt_ms=3.0, jitter_ms=0.5, loss_pct=0.0))
-    tab.on_ping_metric(Metric(id="ping:external", rtt_ms=30.0, jitter_ms=2.0, loss_pct=0.0))
-    rtt = tab._kpi_rtt.details()
-    assert rtt[0] == "RTT" and any(line.startswith("Шлюз") for line in rtt) \
-        and any(line.startswith("Інтернет") for line in rtt)
-    tab.on_iface_metrics({"eth": Metric(id="iface:eth", rx_bps=8e6, tx_bps=1e6)})
-    rx = tab._kpi_rx.details()
-    assert rx[0] == "Прийом" and any("Локальний ПК" in line for line in rx)
-    assert tab._kpi_dev.details()[0] == tab._kpi_dev._title_lbl.text()
-    tab._kpi_rtt._show_details(QPoint(100, 100))
-    popup = tab._kpi_rtt.popup()
-    assert popup.isVisible() and popup.lines() == rtt and popup.width() > 50
-    popup.hide()
-
-
-def test_kpi_details_not_recomputed_on_mouse_move(win):
-    """Рух мишки лише пересуває підказку: дані рахуються при наведенні й таймером раз на секунду."""
-    from PySide6.QtCore import QEvent, QPoint, QPointF
-    from PySide6.QtGui import QMouseEvent
-
-    card = win._tab_dashboard._kpi_util
-    calls = []
-    card.set_details(lambda: calls.append(1) or ["Утилізація", "Зараз: 1%"])
-    card._show_details(QPoint(100, 100))
-    popup = card.popup()
-    for i in range(50):
-        pos = QPointF(10 + i, 10)
-        card.mouseMoveEvent(QMouseEvent(QEvent.Type.MouseMove, pos, QPointF(200 + i, 200), Qt.MouseButton.NoButton,
-                                        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier))
-    assert len(calls) == 1 and popup.isVisible() and popup.x() > 200
-    card._refresh_active()                                           # тік таймера
-    assert len(calls) == 2
-    card._hide_details()
-    assert not popup.isVisible() and card._timer is not None and not card._timer.isActive()
+    assert not hasattr(tab, "_lbl_state")                           # окремого рядка стану немає
 
 
 def test_network_state_is_cached(win, monkeypatch):

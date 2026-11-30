@@ -97,7 +97,7 @@ def test_no_old_translation_api_left():
 # Файли, де кирилиця у літералах призначена не для інтерфейсу:
 #   labels.py, messages.py - розпізнавання старих українських записів у базі;
 #   ping.py, netutil.py, connection.py - розбір локалізованого виводу ping/ipconfig/netsh Windows.
-_CYRILLIC_ALLOWED = {"labels.py", "messages.py", "ping.py", "netutil.py", "connection.py"}
+_CYRILLIC_ALLOWED = {"labels.py", "messages.py", "ping.py", "netutil.py", "connection.py", "wifi.py"}
 _LOG_METHODS = {"debug", "info", "warning", "error", "exception", "critical"}
 
 

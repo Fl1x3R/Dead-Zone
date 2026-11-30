@@ -208,6 +208,8 @@ class SideMenu(QWidget):
     PANEL_W = 270       # ширина меню
     EXTRA = 110         # запас справа під випинання межі
     MAX_BULGE = 70      # наскільки сильно випинається край
+    CLOSE_MS = 620      # закривання (раніше 420)
+    EDGE_COLOR = "#969696"
 
     # --- поява пунктів ---
     STAGGER = 110       # мс затримки між пунктами
@@ -273,6 +275,11 @@ class SideMenu(QWidget):
     def is_open(self) -> bool:
         return self._open
 
+    def set_hints(self, texts: List[str]) -> None:
+        """Пояснення пунктів меню (видно з лівим Ctrl)."""
+        for item, text in zip(self._items, texts):
+            item.setToolTip(text)
+
     def set_active_index(self, idx: int) -> None:
         pass
 
@@ -295,7 +302,7 @@ class SideMenu(QWidget):
             return
         self._open = False
         self.open_changed.emit(False)
-        self._run(0.0, 420)
+        self._run(0.0, self.CLOSE_MS)
 
     def _set_visible(self, on: bool) -> None:
         self.setVisible(on)
@@ -361,6 +368,12 @@ class SideMenu(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.fillPath(path, self._bg)
+        # тонка лінія по правому краю відділяє меню від вмісту вікна
+        edge = QPainterPath()
+        edge.moveTo(w - 0.5, 0)
+        edge.quadTo(w - 0.5 + 2 * b, h / 2, w - 0.5, h)
+        p.setPen(QPen(QColor(self.EDGE_COLOR), 1))
+        p.drawPath(edge)
 
     # --- розмір під вікно ---
     def _relayout(self) -> None:
@@ -369,7 +382,7 @@ class SideMenu(QWidget):
             return
         h = parent.height() - self._top
         self.resize(self.PANEL_W + self.EXTRA, h)
-        self._content.resize(self.PANEL_W, h)
+        self._content.resize(self.PANEL_W - 3, h)      # шар пунктів не накриває лінію по краю
 
     def eventFilter(self, obj, e: QEvent) -> bool:
         if obj is self.parentWidget() and e.type() == QEvent.Type.Resize:

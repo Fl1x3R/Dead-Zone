@@ -144,6 +144,20 @@ CREATE TABLE IF NOT EXISTS client_traffic (
 );
 CREATE INDEX IF NOT EXISTS idx_client_traffic_hour ON client_traffic (hour);
 
+-- Погодинні підсумки метрик для базової лінії й прогнозу (версія 0.5.0). hour - початок години (Unix)
+CREATE TABLE IF NOT EXISTS metric_hourly (
+    id          TEXT NOT NULL,
+    hour        REAL NOT NULL,
+    n           INTEGER NOT NULL,
+    rtt_median  REAL,
+    rtt_p95     REAL,
+    loss_mean   REAL,
+    bps_median  REAL,              -- більше з rx/tx кожного виміру
+    bps_p95     REAL,
+    bps_max     REAL,
+    PRIMARY KEY (id, hour)
+);
+
 -- Трафік ПК на лімітному (мобільному) з'єднанні, байти за добу (версія 0.4.4). day - 'YYYY-MM-DD'
 CREATE TABLE IF NOT EXISTS data_usage (
     day TEXT PRIMARY KEY,
@@ -160,6 +174,8 @@ _SCHEMA_VERSION = 4
 _METRICS_MAX_AGE_S: float = 7 * 24 * 3600
 # Події зберігаємо 30 діб
 _EVENTS_MAX_AGE_S:  float = 30 * 24 * 3600
+# Погодинні підсумки метрик (базова лінія й прогноз) - 90 діб
+_HOURLY_MAX_AGE_S:  float = 90 * 24 * 3600
 # Історія доступності (presence) - 90 діб за замовчуванням (налаштування presence_retention_days)
 _PRESENCE_DEFAULT_DAYS: float = 90
 
@@ -553,6 +569,53 @@ class Database:
                 "count": row["n"], "first_ts": row["first"]}
 
     # ------------------------------------------------------------------
+    # Погодинні підсумки (базова лінія, 0.5.0)
+    # ------------------------------------------------------------------
+
+    def aggregate_hours(self, now: Optional[float] = None) -> int:
+        """
+        Згорнути кожну повну годину метрик, якої ще немає в metric_hourly. Викликається при запуску й раз
+        на годину - сирі виміри старші за 7 діб видаляються, а підсумки лишаються. Повертає кількість годин.
+        """
+        from netops.core.baseline import quantile
+
+        assert self._conn
+        now = time.time() if now is None else now
+        current_hour = int(now // 3600) * 3600
+        last = {r[0]: r[1] for r in self._conn.execute("SELECT id, MAX(hour) FROM metric_hourly GROUP BY id")}
+        todo = []
+        for (metric_id,) in self._conn.execute("SELECT DISTINCT id FROM metrics").fetchall():
+            since = last.get(metric_id, -3600.0) + 3600      # лише нові години (індекс id, ts)
+            todo += [(metric_id, float(r[0])) for r in self._conn.execute(
+                "SELECT DISTINCT CAST(ts / 3600 AS INTEGER) * 3600 FROM metrics WHERE id = ? AND ts >= ? "
+                "AND ts < ?", (metric_id, since, current_hour))]
+        for metric_id, hour in todo:
+            data = self._conn.execute(
+                "SELECT rtt_ms, loss_pct, rx_bps, tx_bps FROM metrics WHERE id = ? AND ts >= ? AND ts < ?",
+                (metric_id, hour, hour + 3600)).fetchall()
+            rtt = [r[0] for r in data if r[0] is not None]
+            loss = [r[1] for r in data if r[1] is not None]
+            bps = [max(r[2] or 0.0, r[3] or 0.0) for r in data if r[2] is not None or r[3] is not None]
+            with self._cursor() as cur:
+                cur.execute(
+                    "INSERT OR REPLACE INTO metric_hourly VALUES (?,?,?,?,?,?,?,?,?)",
+                    (metric_id, hour, len(data),
+                     quantile(rtt, 0.5) if rtt else None, quantile(rtt, 0.95) if rtt else None,
+                     sum(loss) / len(loss) if loss else None,
+                     quantile(bps, 0.5) if bps else None, quantile(bps, 0.95) if bps else None,
+                     max(bps) if bps else None))
+        return len(todo)
+
+    def hourly_rows(self, metric_id: str, since_ts: float, until_ts: Optional[float] = None) -> List[dict]:
+        """Погодинні підсумки метрики за проміжок (hour у [since, until))."""
+        assert self._conn
+        until_ts = time.time() if until_ts is None else until_ts
+        rows = self._conn.execute(
+            "SELECT * FROM metric_hourly WHERE id = ? AND hour >= ? AND hour < ? ORDER BY hour",
+            (metric_id, since_ts, until_ts)).fetchall()
+        return [dict(r) for r in rows]
+
+    # ------------------------------------------------------------------
     # Events
     # ------------------------------------------------------------------
 
@@ -748,6 +811,7 @@ class Database:
                 "DELETE FROM presence WHERE end_ts IS NOT NULL AND end_ts < ?",
                 (now - presence_days * 24 * 3600,),
             )
+            cur.execute("DELETE FROM metric_hourly WHERE hour < ?", (now - _HOURLY_MAX_AGE_S,))
             cur.execute(   # трафік клієнтів - як історія доступності
                 "DELETE FROM client_traffic WHERE hour < ?",
                 (now - presence_days * 24 * 3600,),

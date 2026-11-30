@@ -1,4 +1,4 @@
-# Команди для Dead Zone 0.4.6
+# Команди для Dead Zone 0.5.0
 
 Команди розраховані на PowerShell, запущений у корені репозиторію.
 
@@ -98,6 +98,10 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_presence.py` | Історія доступності: інтервали, час онлайн, очищення, аварійне завершення |
 | `tests/test_period_report.py` | Звіт за тиждень / місяць (HTML з SVG, CSV), колонка «Онлайн за 7 днів», пороги RTT і втрат |
 | `tests/test_router_drivers.py` | Драйвери роутерів на фікстурах (по дві версії прошивки), вибір драйвера, пояснення, вимкнення після помилок |
+| `tests/test_ui_stage1.py` | Смуги прокрутки, бейдж підключення, пояснювальні підказки лише з лівим Ctrl, бічне меню |
+| `tests/test_ui_stage2.py` | «Рекомендації» (порядок блоків, «Тест»), «Події» (рівні, календар, переставлені дати, порожній діапазон) |
+| `tests/test_ui_stage3.py` | «Пристрої» (пошук, списки, стрілки, ширина стовпців), «Топологія» (полотно, F, деталі вузла, чому не редагується) |
+| `tests/test_v050.py` | Погодинні підсумки, базова лінія й аномалії, прогноз заповнення каналу, розбір `netsh wlan` (англійська й українська), DNS на локальному сервері, новий пристрій уночі, місячний звіт із прогнозом |
 | `tests/test_v046.py` | Трафік клієнтів у драйверах (MikroTik, OpenWrt, Keenetic, UniFi, ASUS), трекер і погодинна таблиця, «Топ пристроїв», колонка «Трафік, 24 год», трафік за протоколами, звіт з трафіком і PDF, драйвер TP-Link Archer на імітаторі з RSA + AES |
 | `tests/test_v045.py` | Відмова й відновлення каналу, журнал з фільтрами й пошуком, панель стану, альтернативні маршрути, «що, якби» з вузлами, інтервали, iperf3, підсумок soak |
 | `tests/test_loading_welcome.py` | «Ласкаво просимо» вміщується в картку, не показується перед вибором мови |
@@ -218,6 +222,18 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 
 ```powershell
 .\.venv\Scripts\python.exe -c "import time; from netops.core.database import Database; from netops.core.client_traffic import ClientTrafficTracker; db=Database(); db.open(); print(*ClientTrafficTracker(db).top(time.time()-86400), sep='\n')"
+```
+
+Огляд Wi-Fi так, як його бачить Dead Zone (власне з'єднання й сусіди):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors import wifi; c=wifi.WifiCollector(); print(c.poll_once())"
+```
+
+Час відповіді DNS роутера й публічних серверів (підставте адресу роутера):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.dns_check import measure; print(measure('192.168.0.1'))"
 ```
 
 Traceroute:

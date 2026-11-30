@@ -16,9 +16,7 @@ from typing import Any, Dict, Optional
 from netops.core.models import (
     INTERNET_NAME, ISP_ROUTER_CGNAT, ISP_ROUTER_DOUBLE_NAT, VENDOR_PRIVATE, VENDOR_UNKNOWN,
 )
-from netops.i18n import N_, _
-
-_LEVEL = {"INFO": N_("INFO"), "WARNING": N_("WARNING"), "CRITICAL": N_("CRITICAL")}
+from netops.i18n import N_, _, pgettext
 
 _EVENT_TYPE = {
     "link_up": N_("Link up"), "link_down": N_("Link down"), "link_warning": N_("Link warning"),
@@ -71,7 +69,11 @@ def _label(table: Dict[str, str], value: Any) -> str:
 
 
 def level_label(value: Any) -> str:
-    return _label(_LEVEL, value)
+    """Рівень події звичайним регістром («Відомості», «Попередження», «Критично»)."""
+    raw = str(getattr(value, "value", value))
+    labels = {"INFO": pgettext("event level", "Info"), "WARNING": pgettext("event level", "Warning"),
+              "CRITICAL": pgettext("event level", "Critical")}
+    return labels.get(raw, raw)
 
 
 def event_type_label(value: Any) -> str:

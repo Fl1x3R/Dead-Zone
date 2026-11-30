@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 from typing import Dict, List, Optional
 
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QSortFilterProxyModel, Qt, QTimer, Signal
+from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QSortFilterProxyModel, Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu,
@@ -24,7 +24,8 @@ from netops.core.data_usage import format_bytes
 from netops.core.database import Database
 from netops.core.labels import is_private_vendor, node_state_label, node_type_label, vendor_label
 from netops.core.models import Node, NodeType
-from netops.gui.theme import Colors
+from netops.gui import hints
+from netops.gui.theme import ICONS_DIR, SEARCH_STYLE, Colors
 from netops.i18n import N_, _
 
 _COLUMNS = ("name", "type", "vendor", "model", "ip", "mac", "state", "trusted", "online_7d", "traffic_24h",
@@ -34,7 +35,41 @@ _HEADERS: Dict[str, str] = {
     "ip": "IP", "mac": "MAC", "state": N_("State"), "trusted": N_("Own"),
     "online_7d": N_("Online, 7 days"), "traffic_24h": N_("Traffic, 24 h"), "last_seen": N_("Last Active"),
 }
+_HEADER_HINTS: Dict[str, str] = {
+    "name": N_("Name\nName you gave the device, or the one the device reports."),
+    "type": N_("Type\nKind of device: phone, PC, TV, router and so on (can be set by hand)."),
+    "vendor": N_("Vendor\nManufacturer of the network card, found by the MAC address."),
+    "model": N_("Model\nDevice model, if it reports one itself."),
+    "ip": N_("IP address\nAddress of the device in your network; the router may change it."),
+    "mac": N_("MAC address\nHardware address of the network card; phones may use a random one."),
+    "state": N_("State\nOnline if the device answered the last scans, otherwise offline."),
+    "trusted": N_("Own\nWhether you marked the device as yours. Others are treated as unknown."),
+    "online_7d": N_("Online, 7 days\nHow long the device was in the network during the last week."),
+    "traffic_24h": N_("Traffic, 24 h\nDownloaded and uploaded for a day. Only routers with per-device counters."),
+    "last_seen": N_("Last active\nWhen the device was seen for the last time."),
+}
 _REFRESH_MS = 3000
+_MIN_COLUMN = 40
+_NAME_MIN = 120
+_HEADER_EXTRA = 24             # відступи заголовка й місце для стрілки сортування
+# Випадні списки: відступ зліва, щоб текст не прилягав до краю (і в самому списку теж)
+_COMBO_STYLE = ("QComboBox { padding-left: 12px; padding-right: 8px; min-height: 28px; } "
+                "QComboBox QAbstractItemView { padding-left: 6px; } "
+                "QComboBox QAbstractItemView::item { min-height: 26px; padding-left: 8px; }")
+# Таблиця: лінії 1 px, рівні стрілки сортування праворуч від назви стовпця
+_TABLE_STYLE = """
+QTableView {{ background: #252627; alternate-background-color: #2a2b2d; border: 1px solid #555759;
+             gridline-color: #3a3b3d; }}
+QHeaderView {{ border: none; }}
+QHeaderView::section {{ background: #252627; color: #969696; font-weight: bold; border: none;
+                       border-right: 1px solid #555759; border-bottom: 1px solid #555759;
+                       padding: 5px 20px 5px 8px; }}
+QHeaderView::section:last {{ border-right: none; }}
+QHeaderView::up-arrow {{ image: url({up}); width: 10px; height: 10px; subcontrol-position: center right;
+                        subcontrol-origin: padding; right: 6px; }}
+QHeaderView::down-arrow {{ image: url({down}); width: 10px; height: 10px; subcontrol-position: center right;
+                          subcontrol-origin: padding; right: 6px; }}
+"""
 _SORT_ROLE = Qt.ItemDataRole.UserRole   # сортування за значенням (години онлайн - числом, а не текстом)
 _WEEK_S = 7 * 86400
 
@@ -76,6 +111,8 @@ class _DevicesModel(QAbstractTableModel):
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
         if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
             return _(_HEADERS[_COLUMNS[section]])
+        if role == Qt.ItemDataRole.ToolTipRole and orientation == Qt.Orientation.Horizontal:
+            return _(_HEADER_HINTS[_COLUMNS[section]])
         return None
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole):
@@ -259,9 +296,15 @@ class DevicesTab(QWidget):
         self._btn_trust_all = QPushButton()
         self._btn_trust_all.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_trust_all.clicked.connect(self._on_trust_all)
+        hints.attach(self._btn_trust_all, N_("Mark all as own\nEvery device seen now becomes yours; unknown ones will be new from now on."))
         toolbar.addWidget(self._btn_trust_all)
         root.addLayout(toolbar)
 
+        hints.attach(self._txt_search, N_("Search\nFind devices by name, IP, MAC or vendor."))
+        hints.attach(self._cmb_type, N_("Type filter\nShow only devices of one kind."))
+        hints.attach(self._cmb_state, N_("State filter\nShow only online or only offline devices."))
+        hints.attach(self._cmb_trust, N_("Own filter\nShow your devices or unknown ones."))
+        hints.attach(self._chk_private, N_("Private MAC\nShow only devices that use a random (private) MAC address."))
         self._table = QTableView()
         self._table.setModel(self._proxy)
         self._table.setSortingEnabled(True)
@@ -270,18 +313,53 @@ class DevicesTab(QWidget):
         self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.verticalHeader().setVisible(False)
+        self._table.setStyleSheet(_TABLE_STYLE.format(up=(ICONS_DIR / "scroll_up.png").as_posix(),
+                                                      down=(ICONS_DIR / "scroll_down.png").as_posix()))
+        # Стовпці самі займають усю ширину вікна (_fit_columns): за вмістом, пропорційно стиснуті чи розтягнуті
         header = self._table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header.setMinimumSectionSize(_MIN_COLUMN)
+        self._table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._table.viewport().installEventFilter(self)
+        self._txt_search.setStyleSheet(SEARCH_STYLE)
+        for combo in (self._cmb_type, self._cmb_state, self._cmb_trust):
+            combo.setStyleSheet(_COMBO_STYLE)
+            combo.setMinimumWidth(150)
+        self._txt_search.setMinimumWidth(220)
         self._table.doubleClicked.connect(self._on_row_activated)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_context_menu)
         root.addWidget(self._table, stretch=1)
 
         self._lbl_count = QLabel()
+        hints.attach(self._lbl_count, N_("Devices\nHow many devices are shown with the current filters."))
         self._lbl_count.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
         root.addWidget(self._lbl_count)
 
         self.retranslate_ui()
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.Type.Resize and watched is self._table.viewport():
+            self._fit_columns()
+        return super().eventFilter(watched, event)
+
+    def _fit_columns(self) -> None:
+        """Ширини стовпців за вмістом, масштабовані так, щоб разом заповнити видиму ширину таблиці."""
+        available = self._table.viewport().width()
+        header = self._table.horizontalHeader()
+        count = header.count()
+        if available <= 0 or not count:
+            return
+        wanted = [max(header.sectionSizeHint(i) + _HEADER_EXTRA, self._table.sizeHintForColumn(i), _MIN_COLUMN)
+                  for i in range(count)]
+        scale = available / sum(wanted)
+        widths = [max(_MIN_COLUMN, int(w * scale)) for w in wanted]
+        widths[0] = max(widths[0], min(wanted[0], _NAME_MIN))   # назву не стискати до кількох літер
+        # різницю (залишок чи надлишок) бере на себе найширший з інших стовпців
+        widest = max(range(1, count), key=widths.__getitem__) if count > 1 else 0
+        widths[widest] = max(_MIN_COLUMN, widths[widest] + available - sum(widths))
+        for i, width in enumerate(widths):
+            header.resizeSection(i, width)
 
     def retranslate_ui(self) -> None:
         self._txt_search.setPlaceholderText(_("Search: name, IP, MAC, vendor…"))
@@ -320,6 +398,7 @@ class DevicesTab(QWidget):
         if selected_id:
             self._reselect(selected_id)
         self._table.verticalScrollBar().setValue(scroll)
+        self._fit_columns()
         self._update_count()
 
     def set_client_traffic(self, tracker) -> None:

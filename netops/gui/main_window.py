@@ -61,6 +61,9 @@ from netops.collectors.connection import (
 )
 from netops.core.data_usage import OVER, DataUsageMeter, format_bytes
 from netops.core.client_traffic import ClientTrafficTracker
+from netops.core.baseline import AnomalyDetector, Baseline
+from netops.analysis.forecast import forecast_text, wan_forecast
+from netops.collectors import dns_check, wifi as wifi_scan
 
 from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
@@ -73,6 +76,7 @@ from netops.core.messages import encode_msg, render_msg
 from netops.i18n import N_, _, current_language, set_language
 from netops.gui.theme import Fonts, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
 from netops.gui.side_menu import SideMenu, BurgerButton
+from netops.gui import hints, scrollbars
 
 logger = logging.getLogger(__name__)
 
@@ -305,6 +309,18 @@ class MainWindow(QMainWindow):
         self._data_ui_ts = 0.0
         self._ping_loss: dict = {}                      # останні втрати кожної цілі ping (відмова каналів)
         self._client_traffic = ClientTrafficTracker(self._db)   # трафік пристроїв з лічильників роутера (0.4.6)
+        # Розумний аналіз (0.5.0): базова лінія з погодинних підсумків, огляд Wi-Fi, перевірка DNS
+        self._baseline = Baseline(self._db)
+        self._anomalies = AnomalyDetector(self._baseline, self._on_anomaly,
+                                          samples=int(self._settings.get("anomaly_samples", 5)))
+        self._next_aggregate = time.time() + 10
+        self._wifi_state: dict = {"own": None, "networks": []}
+        self._dns_state: dict = {"router": None, "results": {}}
+        self._wifi_collector = wifi_scan.WifiCollector()
+        self._wifi_collector.updated.connect(self._on_wifi)
+        self._dns_collector = dns_check.DnsCollector(
+            router=lambda: str(self._settings.get("dns_server", "") or self._gateway_ip or "") or None)
+        self._dns_collector.updated.connect(self._on_dns)
 
         # Вимір ємності каналу (F-1.6): тестове завантаження раз на інтервал
         self._last_speedtest_bps = 0.0
@@ -384,6 +400,7 @@ class MainWindow(QMainWindow):
         self._tab_recommendations.graph_changed.connect(self._tab_topology.refresh_from_graph)
         self._tab_dashboard.set_client_traffic(self._client_traffic)
         self._tab_devices.set_client_traffic(self._client_traffic)
+        self._tab_recommendations.set_insights([self._wifi_tips, self._dns_tips, self._forecast_tips])
 
         self._tabs.addTab(self._tab_dashboard,       _(" Dashboard"))
         self._tabs.addTab(self._tab_topology,        _(" Topology"))
@@ -416,6 +433,7 @@ class MainWindow(QMainWindow):
         )
         self._side_menu.item_clicked.connect(self._on_side_menu_item_clicked)
         self._side_menu.open_changed.connect(self._btn_toggle_topbar.set_open)
+        self._retranslate_menu_hints()
 
         # Встановлення іконки вікна
         icon_path = APP_ICON_PATH
@@ -608,6 +626,8 @@ class MainWindow(QMainWindow):
         # Статус роутера / API
         self._lbl_conn_topbar = QLabel(".HTTP_API")
         self._lbl_conn_topbar.setObjectName("badgeApi")
+        self._lbl_conn_topbar.setFixedHeight(34)          # як кнопка налаштувань
+        self._lbl_conn_topbar.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self._lbl_conn_topbar)
 
         # Кнопка налаштувань ⚙
@@ -633,6 +653,15 @@ class MainWindow(QMainWindow):
         """Перемкнути стан виїзного меню за кнопкою гамбургера."""
         if hasattr(self, "_side_menu"):
             self._side_menu.toggle()
+
+    def _retranslate_menu_hints(self) -> None:
+        self._side_menu.set_hints([
+            _("Live charts: traffic, ping, signal and devices"),
+            _("Network diagram with devices and the route to the internet"),
+            _("All devices: search, filters, own names"),
+            _("Event journal with filters and search"),
+            _("Analysis, what-if tests, reports and advice"),
+        ])
 
     def _on_side_menu_item_clicked(self, idx: int) -> None:
         """Обробка натискання пункту анімованого меню."""
@@ -746,6 +775,8 @@ class MainWindow(QMainWindow):
         if conn_msgid:
             self._set_conn_status(conn_msgid)
         # Бічна панель, підказки верхньої смуги
+        if hasattr(self, "_side_menu"):
+            self._retranslate_menu_hints()
         for lbl, msgid in getattr(self, "_info_key_labels", []):
             lbl.setText(_(msgid))
         self._refresh_connection_ui()
@@ -783,6 +814,9 @@ class MainWindow(QMainWindow):
 
     def _apply_dark_theme(self) -> None:
         """Темна тема Carbon Black (#252627) з акцентним стилем (#8A0F0F / #969696)."""
+        app = QApplication.instance()
+        scrollbars.install(app)          # смуги прокрутки в діалогах і випадних списках
+        hints.install(app)               # підказки лише з лівим Ctrl
         self.setStyleSheet("""
             /* ── Основний фон ─────────────────────────────── */
             QMainWindow, QWidget {
@@ -866,8 +900,8 @@ class MainWindow(QMainWindow):
                 font-weight: 800;
                 background-color: rgba(138, 15, 15, 31);
                 border: 1px solid #8A0F0F;
-                border-radius: 12px;
-                padding: 4px 12px;
+                border-radius: 8px;
+                padding: 0 12px;
             }
 
             /* ── Кнопка налаштувань (⚙) ───────────────────── */
@@ -942,7 +976,7 @@ class MainWindow(QMainWindow):
                 font-family: "Montserrat", sans-serif;
                 font-weight: 600;
             }
-        """)
+        """ + scrollbars.stylesheet())
 
     # ------------------------------------------------------------------
     # Signals & Slots
@@ -1451,6 +1485,71 @@ class MainWindow(QMainWindow):
             for _i in range(n):
                 emit_packet(src, dst, "flow", 1500, real=False)
 
+    # ------------------------------------------------------------------
+    # Розумний аналіз (0.5.0)
+    # ------------------------------------------------------------------
+
+    def _sync_analysis_collectors(self) -> None:
+        """Увімкнути / вимкнути огляд Wi-Fi і перевірку DNS згідно з налаштуваннями."""
+        for collector, key in ((self._wifi_collector, "wifi_scan_enabled"),
+                               (self._dns_collector, "dns_check_enabled")):
+            want = bool(self._settings.get(key, True))
+            if want and not collector.collecting:
+                collector.start_collecting()
+            elif not want and collector.collecting:
+                collector.stop_collecting()
+
+    def _aggregate_if_due(self) -> None:
+        """Раз на годину згорнути повні години метрик для базової лінії й прогнозу."""
+        if time.time() < self._next_aggregate:
+            return
+        self._next_aggregate = time.time() + 3600
+        try:
+            if self._db.aggregate_hours():
+                self._baseline.invalidate()
+        except Exception:      # noqa: BLE001
+            logger.exception("Hourly aggregation failed")
+
+    def _on_anomaly(self, metric_id: str, kind: str, value: float, usual: float) -> None:
+        target = metric_id.split(":", 1)[-1]
+        if kind == "rtt":
+            desc = encode_msg("ev_anom_rtt", target=target, value=f"{value:.0f}", usual=f"{usual:.0f}")
+        elif kind == "loss":
+            desc = encode_msg("ev_anom_loss", target=target, value=f"{value:.0f}", usual=f"{usual:.0f}")
+        else:
+            desc = encode_msg("ev_anom_bps", value=f"{value / 1e6:.0f}", usual=f"{usual / 1e6:.0f}")
+        self._on_event(Event(level=EventLevel.WARNING, event_type=EventType.ANOMALY, obj_id=metric_id,
+                             description=desc))
+
+    def _is_night(self) -> bool:
+        """Тихі години, якщо ввімкнені, інакше 23:00-07:00."""
+        cfg = merged_config(self._settings.get("notifications"))["quiet_hours"]
+        start = cfg["start"] if cfg["enabled"] else "23:00"
+        end = cfg["end"] if cfg["enabled"] else "07:00"
+        now = time.strftime("%H:%M")
+        return (start <= now < end) if start < end else (now >= start or now < end)
+
+    @Slot(object)
+    def _on_wifi(self, data: dict) -> None:
+        self._wifi_state = dict(data)
+        self._tab_dashboard.add_wifi_sample(data.get("own"))
+
+    @Slot(object)
+    def _on_dns(self, data: dict) -> None:
+        self._dns_state = dict(data)
+
+    def _wifi_tips(self) -> list:
+        return wifi_scan.recommend(self._wifi_state.get("networks") or [], self._wifi_state.get("own"))
+
+    def _dns_tips(self) -> list:
+        return dns_check.recommend(self._dns_state.get("router"), self._dns_state.get("results") or {})
+
+    def _forecast_tips(self) -> list:
+        link_id = self._graph.wan_link_id()
+        link = self._graph.get_link(link_id) if link_id else None
+        result = wan_forecast(self._db, float(link.capacity_bps or 0) if link else 0.0)
+        return [forecast_text(result)] if result else []
+
     def _sync_packet_capture(self) -> None:
         """Увімкнути/вимкнути справжнє захоплення пакетів (етап 2) згідно з налаштуванням."""
         want = bool(self._settings.get("packet_capture_enabled", False))
@@ -1475,6 +1574,8 @@ class MainWindow(QMainWindow):
 
     def _on_router_metric_alerts(self, metric) -> None:
         """Навантаження WAN з роутера -> канал «до інтернету» і сповіщення про перевантаження."""
+        if self._settings.get("anomaly_enabled", True):
+            self._anomalies.check(metric.id, "bps", max(metric.rx_bps or 0, metric.tx_bps or 0), metric.ts)
         link_id = self._graph.wan_link_id()
         if link_id is None:
             return
@@ -1535,6 +1636,9 @@ class MainWindow(QMainWindow):
         )
         self._apply_wan_capacity()
         self._sync_packet_capture()
+        self._anomalies.samples = max(1, int(self._settings.get("anomaly_samples", 5)))
+        if not self._paused:
+            self._sync_analysis_collectors()
         # Інтервали опитування (F-1.7): з наступного циклу кожного колектора, без перезапуску
         self._iface_collector.interval_s = float(self._settings.get("interval_traffic_s", 1.0))
         self._ping_collector.interval_s = float(self._settings.get("interval_ping_s", 5.0))
@@ -1650,6 +1754,9 @@ class MainWindow(QMainWindow):
         """RTT і втрати кожної цілі ping -> пороги затримки/втрат (EventEngine.check_metric) і відмова каналів."""
         self._event_engine.check_metric(metric)
         self._check_link_failures(metric)
+        if self._settings.get("anomaly_enabled", True):
+            self._anomalies.check(metric.id, "rtt", metric.rtt_ms, metric.ts)
+            self._anomalies.check(metric.id, "loss", metric.loss_pct, metric.ts)
 
     def _check_link_failures(self, metric: Metric) -> None:
         """
@@ -1748,13 +1855,16 @@ class MainWindow(QMainWindow):
                 name = node.display_name()
                 match_id = self._graph.possible_match(node_id)
                 match_node = self._graph.get_node(match_id) if match_id else None
+                night = self._is_night()
+                level = EventLevel.WARNING if night else EventLevel.INFO
                 if match_node is not None:
-                    description = encode_msg("ev_device_new_hint", name=name, vendor=node.vendor or VENDOR_UNKNOWN,
+                    description = encode_msg("ev_device_new_night_hint" if night else "ev_device_new_hint", name=name, vendor=node.vendor or VENDOR_UNKNOWN,
                                              match=match_node.display_name())
                 else:
-                    description = encode_msg("ev_device_new", name=name, vendor=node.vendor or VENDOR_UNKNOWN)
+                    description = encode_msg("ev_device_new_night" if night else "ev_device_new",
+                                             name=name, vendor=node.vendor or VENDOR_UNKNOWN)
                 evt = Event(
-                    level=EventLevel.INFO,
+                    level=level,
                     event_type=EventType.NODE_DISCOVERED,
                     obj_id=node_id,
                     description=description,
@@ -1840,6 +1950,7 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def _update_status(self) -> None:
+        self._aggregate_if_due()
         # Оновити аптайм у сайдбарі
         if hasattr(self, "_info_uptime") and hasattr(self, "_sidebar_uptime_start"):
             elapsed = int(time.time() - self._sidebar_uptime_start)
@@ -1869,6 +1980,7 @@ class MainWindow(QMainWindow):
         if self._dhcp_sniffer is not None:
             self._dhcp_sniffer.start_sniffing()
         self._connection_monitor.start_collecting()
+        self._sync_analysis_collectors()
         if self._connection_known:
             self._apply_metered_policy(announce=False)    # speedtest - лише на безлімітному з'єднанні
         self._lbl_status.setText(_("Collectors running"))
@@ -1888,6 +2000,8 @@ class MainWindow(QMainWindow):
         if self._speedtest_collector is not None:
             self._speedtest_collector.stop_collecting()
         self._connection_monitor.stop_collecting()
+        self._wifi_collector.stop_collecting()
+        self._dns_collector.stop_collecting()
         self._data_meter.flush()
         self._data_meter.reset_clock()
         if self._capture is not None:

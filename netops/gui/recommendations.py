@@ -13,7 +13,7 @@ from PySide6.QtGui import QColor
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QDialog, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton,
+    QBoxLayout, QDialog, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton,
     QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QGraphicsDropShadowEffect,
 )
 
@@ -22,6 +22,7 @@ from netops.analysis.recommendations import RecommendationEngine
 from netops.analysis.report import (
     build_period_report, export_csv, export_html, export_pdf_from_html, export_period_csv, export_period_html,
 )
+from netops.gui import hints
 from netops.gui.flow_layout import FlowLayout
 from netops.i18n import N_, _
 
@@ -196,6 +197,9 @@ class _RecommendationCard(QFrame):
         self._src_lbl.setText(_("Source: {source}").format(source=self._source))
 
 
+_PROMO_NARROW_PX = 700
+
+
 class _OptimizerPromoCard(QFrame):
     """Промо-картка завантаження Dead Zone Optimizer."""
 
@@ -216,7 +220,9 @@ class _OptimizerPromoCard(QFrame):
         shadow.setColor(QColor(138, 15, 15, 60))
         self.setGraphicsEffect(shadow)
 
-        lyt = QHBoxLayout(self)
+        lyt = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
+        self._row = lyt
+        self.setMinimumWidth(1)            # на вузькому вікні кнопка переходить під текст (resizeEvent)
         lyt.setContentsMargins(20, 16, 20, 16)
         lyt.setSpacing(16)
 
@@ -299,6 +305,13 @@ class _OptimizerPromoCard(QFrame):
 
         lyt.addLayout(btn_lyt)
 
+    def resizeEvent(self, event) -> None:
+        direction = QBoxLayout.Direction.TopToBottom if event.size().width() < _PROMO_NARROW_PX \
+            else QBoxLayout.Direction.LeftToRight
+        if self._row.direction() != direction:
+            self._row.setDirection(direction)
+        super().resizeEvent(event)
+
     def retranslate(self) -> None:
         self._promo_title.setText(_("Automatic network analyzer and optimizer"))
         self._promo_desc.setText(_("Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."))
@@ -365,15 +378,7 @@ class RecommendationsTab(QWidget):
 
         # ── Заголовок ───────────────────────────────────────────────────
         header_row = FlowLayout(spacing=8)
-        self._header = QLabel(_("Network Optimization Recommendations"))
-        self._header.setStyleSheet(
-            "font-size: 16px; font-weight: 800; color: #CAC9C9; "
-            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-        )
-        self._header.setWordWrap(True)
-        lyt.addWidget(self._header)
-        # Кнопки окремим рядком під заголовком: в одному рядку із заголовком вони задавали
-        # мінімальну ширину ~750 px, і на вузькому вікні картки обрізалися праворуч.
+        # Кнопки переносяться на новий рядок, якщо вікно вузьке (FlowLayout)
 
         self._btn_analyze = QPushButton(_("Analyze Network"))
         self._btn_analyze.setObjectName("btnAnalyzeNetwork")
@@ -402,7 +407,7 @@ class RecommendationsTab(QWidget):
             "border-radius: 8px; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 12px; "
             "padding: 0 14px; } QPushButton:hover { background: #8A0F0F; }"
         )
-        self._btn_what_if = QPushButton(_("What if…"))
+        self._btn_what_if = QPushButton(_("Test"))
         self._btn_what_if.setFixedHeight(34)
         self._btn_what_if.setStyleSheet(btn_style)
         self._what_if_menu = QMenu(self._btn_what_if)
@@ -421,6 +426,8 @@ class RecommendationsTab(QWidget):
         self._btn_export.setStyleSheet(btn_style)
         self._btn_export.clicked.connect(self._export_report)
         header_row.addWidget(self._btn_export)
+        for btn in (self._btn_analyze, self._btn_what_if, self._btn_export):
+            btn.setMinimumWidth(1)         # дуже вузьке вікно: кнопка вужчає, а не вилазить за край
         lyt.addLayout(header_row)
 
         # Результат авто-аналізу (з нашого движка)
@@ -452,6 +459,24 @@ class RecommendationsTab(QWidget):
         analysis_lyt.addWidget(self._lbl_analysis_body)
         lyt.addWidget(self._analysis_frame)
 
+        hints.attach(self._btn_analyze, N_("Analyze network\nCheck links, bottlenecks, Wi-Fi, DNS and the forecast and list advice."))
+        hints.attach(self._btn_what_if, N_("Test\nTry an extra link or device and see how the network would change."))
+        hints.attach(self._btn_export, N_("Export report\nSave a report as HTML, PDF or CSV, also for a week or a month."))
+        hints.attach(self._analysis_frame, N_("Your network analysis\nAdvice based on what Dead Zone sees in your network."))
+
+        # ── Промо-картка Optimizer ──────────────────────────────────────
+        self._sep_tools = sep_lbl2 = QLabel(_("DEAD ZONE TOOLS"))
+        sep_lbl2.setWordWrap(True)
+        sep_lbl2.setStyleSheet(
+            "color: #737373; font-size: 10px; font-weight: 800; "
+            "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
+            "background: transparent; border: none;"
+        )
+        lyt.addWidget(sep_lbl2)
+        self._promo = _OptimizerPromoCard()
+        hints.attach(self._promo, N_("Dead Zone Optimizer\nA separate program with extra tools, downloaded only when you ask."))
+        lyt.addWidget(self._promo)
+
         # ── Розділювач ───────────────────────────────────────────────────
         self._sep_best = sep_lbl = QLabel(_("GENERAL RECOMMENDATIONS (BEST PRACTICES)"))
         sep_lbl.setWordWrap(True)
@@ -472,20 +497,9 @@ class RecommendationsTab(QWidget):
                 body=rec["body"],
                 source=rec["source"],
             )
+            hints.attach(card, N_("Best practice\nGeneral advice from industry guidance; it does not depend on your network."))
             self._cards.append(card)
             lyt.addWidget(card)
-
-        # ── Промо-картка Optimizer ──────────────────────────────────────
-        self._sep_tools = sep_lbl2 = QLabel(_("DEAD ZONE TOOLS"))
-        sep_lbl2.setWordWrap(True)
-        sep_lbl2.setStyleSheet(
-            "color: #737373; font-size: 10px; font-weight: 800; "
-            "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
-            "background: transparent; border: none;"
-        )
-        lyt.addWidget(sep_lbl2)
-        self._promo = _OptimizerPromoCard()
-        lyt.addWidget(self._promo)
 
         lyt.addStretch()
         scroll.setWidget(content)
@@ -493,9 +507,8 @@ class RecommendationsTab(QWidget):
 
     def retranslate_ui(self) -> None:
         """Перекласти текстові елементи вкладки рекомендацій."""
-        self._header.setText(_("Network Optimization Recommendations"))
         self._btn_analyze.setText(_("Analyze Network"))
-        self._btn_what_if.setText(_("What if…"))
+        self._btn_what_if.setText(_("Test"))
         self._retranslate_what_if()
         self._btn_export.setText(_("Export report"))
         self._lbl_analysis_title.setText(_("Your network analysis"))
@@ -537,12 +550,12 @@ class RecommendationsTab(QWidget):
         else:
             candidates = [lk for lk in self._graph.get_all_links() if lk.capacity_bps]
             if not candidates:
-                QMessageBox.information(self, _("What if"), _("No links with known capacity."))
+                QMessageBox.information(self, _("Test"), _("No links with known capacity."))
                 return
             busiest = max(candidates, key=lambda lk: lk.utilization or 0)
             src, dst = busiest.src_id, busiest.dst_id
         mbps, ok = QInputDialog.getDouble(
-            self, _("What if"),
+            self, _("Test"),
             _("Capacity of the additional link {src} → {dst}, Mbps:").format(src=src, dst=dst),
             100.0, 1.0, 100000.0, 0,
         )
@@ -553,6 +566,10 @@ class RecommendationsTab(QWidget):
         self._analysis_render = lambda: self._engine.what_if_text(src, dst, extra_bps)
         self._lbl_analysis_body.setText(self._analysis_render())
         self._show_analysis("#e0c00e")
+
+    def set_insights(self, providers: list) -> None:
+        """Поради від головного вікна: Wi-Fi, DNS, прогноз заповнення каналу (0.5.0)."""
+        self._engine.insight_providers = list(providers)
 
     def _retranslate_what_if(self) -> None:
         self._act_link.setText(_("Additional link at the bottleneck…"))
@@ -580,7 +597,7 @@ class RecommendationsTab(QWidget):
         """«Що, якби» з вузлом (F-2.6): уявний вузол на графі й порівняння до / після."""
         candidates = self._what_if_candidates()
         if not candidates:
-            QMessageBox.information(self, _("What if"), _("The network has not been discovered yet."))
+            QMessageBox.information(self, _("Test"), _("The network has not been discovered yet."))
             return
         values = self.ask_what_if_node(candidates)
         if not values:
@@ -622,6 +639,11 @@ class RecommendationsTab(QWidget):
         choices = {html_btn: "html", csv_btn: "csv", week_btn: "week", month_btn: "month"}
         return next((value for btn, value in choices.items() if clicked is btn), "")
 
+    def _wan_capacity(self) -> float:
+        link_id = self._graph.wan_link_id()
+        link = self._graph.get_link(link_id) if link_id else None
+        return float(link.capacity_bps or 0) if link else 0.0
+
     def _export_report(self) -> None:
         """Експорт звіту (F-6.6): HTML-файл або CSV-файли у вибрану папку."""
         if self._db is None:
@@ -650,7 +672,7 @@ class RecommendationsTab(QWidget):
                 path, _filter = QFileDialog.getSaveFileName(
                     self, _("Save report"), f"deadzone_{days}d.html", "HTML (*.html);;PDF (*.pdf);;CSV (*.csv)")
                 if path:
-                    report = build_period_report(self._db, self._graph, days)
+                    report = build_period_report(self._db, self._graph, days, capacity_bps=self._wan_capacity())
                     if path.lower().endswith(".csv"):
                         files = export_period_csv(Path(path).parent, report)
                         saved = "\n".join(str(f) for f in files)

@@ -8,12 +8,15 @@ analysis/recommendations.py
 """
 from __future__ import annotations
 
+import logging
 from typing import List, Optional
 
 import networkx as nx
 
 from netops.analysis.graph import NetworkGraph, _INTERNET_NODE_ID
 from netops.i18n import _, ngettext
+
+logger = logging.getLogger(__name__)
 
 
 def _mbps(bps: Optional[float]) -> str:
@@ -33,6 +36,8 @@ class RecommendationEngine:
         self.graph = graph
         self.warn_pct = warn_pct
         self.crit_pct = crit_pct
+        # Додаткові поради (Wi-Fi, DNS, прогноз; 0.5.0): функції без аргументів -> список рядків
+        self.insight_providers: list = []
 
     def _label(self, node_id: str) -> str:
         node = self.graph.get_node(node_id)
@@ -122,6 +127,12 @@ class RecommendationEngine:
                 "Node {name} carries the largest share of transit traffic between network devices. "
                 "It is overloaded first, so it is better to offload it."
             ).format(name=self._label(node_id)))
+
+        for provider in self.insight_providers:
+            try:
+                recs += list(provider())
+            except Exception:      # noqa: BLE001  (одна порада не має ламати аналіз)
+                logger.exception("Insight provider failed")
 
         return recs
 

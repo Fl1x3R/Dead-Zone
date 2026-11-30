@@ -24,9 +24,11 @@ from typing import Dict, List, Optional, Tuple
 
 from PySide6.QtCore import Qt, Signal, Slot, QTimer, QSize
 from PySide6.QtGui import (
+    QKeySequence, QShortcut,
     QBrush, QColor, QFont, QPainter, QPen, QWheelEvent,
 )
 from PySide6.QtWidgets import (
+    QMessageBox,
     QCheckBox, QComboBox, QDialog, QFrame, QGraphicsEllipseItem, QGraphicsItem, QGraphicsLineItem,
     QGraphicsScene, QGraphicsTextItem, QGraphicsPixmapItem, QGraphicsView, QHBoxLayout,
     QInputDialog, QLabel, QSlider, QTextEdit, QVBoxLayout, QWidget, QPushButton,
@@ -39,6 +41,7 @@ from netops.core.models import Node, Link, NodeState, LinkState, NodeType, LinkT
 from netops.core.labels import (
     device_caption, is_private_vendor, node_name_label, node_state_label, node_type_label, vendor_label,
 )
+from netops.gui import hints
 from netops.gui.loading_screen import LoadingScreen
 from netops.gui.theme import Colors, Fonts, Icons, NODE_ICONS, themed_pixmap, themed_icon
 from netops.i18n import N_, _, pgettext
@@ -508,6 +511,9 @@ class TopologyScene(QGraphicsScene):
 # TopologyView
 # ---------------------------------------------------------------------------
 
+_CANVAS = 100_000      # половина сторони «нескінченного» полотна
+
+
 class TopologyView(QGraphicsView):
     """Відображення сцени з масштабуванням коліщатком."""
 
@@ -518,6 +524,11 @@ class TopologyView(QGraphicsView):
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
         self.setBackgroundBrush(QBrush(_BG_COLOR))
         self.setStyleSheet("border: none;")
+        # Умовно нескінченне полотно: схему можна тягнути мишкою в будь-який бік, смуг прокрутки немає
+        self.setSceneRect(-_CANVAS, -_CANVAS, 2 * _CANVAS, 2 * _CANVAS)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._centered = False
         self._zoom = 1.0
         self._overlay: Optional[QWidget] = None   # панель поверх сцени (лічильник пакетів і слайдер)
         self.frames = 0                           # кадрів намальовано з моменту останнього скидання (для «Авто»)
@@ -540,6 +551,14 @@ class TopologyView(QGraphicsView):
         super().resizeEvent(event)
         self._place_overlay()
 
+    def center_once(self) -> None:
+        """Перший показ: поставити схему в центр (далі користувач рухає полотно сам)."""
+        bounds = self.scene().itemsBoundingRect()
+        if self._centered or bounds.isEmpty() or not self.isVisible():
+            return
+        self.centerOn(bounds.center())
+        self._centered = True
+
     def paintEvent(self, event) -> None:
         self.frames += 1
         super().paintEvent(event)
@@ -552,7 +571,13 @@ class TopologyView(QGraphicsView):
             self._zoom = new_zoom
 
     def fit_view(self) -> None:
-        self.fitInView(self.scene().itemsBoundingRect(), Qt.AspectRatioMode.KeepAspectRatio)
+        bounds = self.scene().itemsBoundingRect()
+        if bounds.isEmpty():
+            return
+        self.resetTransform()
+        self.fitInView(bounds.adjusted(-30, -30, 30, 30), Qt.AspectRatioMode.KeepAspectRatio)
+        self.centerOn(bounds.center())
+        self._centered = True
         self._zoom = 1.0
 
 
@@ -570,13 +595,15 @@ class NodeDetailPanel(QFrame):
         self._current_node: Optional[Node] = None
         self.routes_fn = None          # node_id -> список маршрутів до інтернету (задає TopologyTab)
         self.setFixedWidth(270)
+        self.setObjectName("nodeDetail")
+        # Лінія зліва - лише самій панелі: правило для всіх QFrame малювало її й перед написами (QLabel - теж QFrame)
         self.setStyleSheet(f"""
-            QFrame {{
+            QFrame#nodeDetail {{
                 background: {Colors.SURFACE_RAISED};
                 border-left: 1px solid {Colors.BORDER};
-                font-family: 'Montserrat', sans-serif;
             }}
-            QLabel {{ color: {Colors.TEXT_PRIMARY}; font-family: 'Montserrat', sans-serif; }}
+            QLabel {{ color: {Colors.TEXT_PRIMARY}; background: transparent; border: none;
+                     font-family: 'Montserrat', sans-serif; }}
         """)
 
         lyt = QVBoxLayout(self)
@@ -642,15 +669,24 @@ class NodeDetailPanel(QFrame):
         self._btn_rename.setVisible(False)
         self._detail_text.setPlainText(_("Click on any node\nto view details."))
 
+    def _set_details(self, lines: list) -> None:
+        """Рядки деталей; None - роздільник на всю ширину (однакові відступи зліва й справа)."""
+        parts = []
+        for line in lines:
+            if line is None:
+                parts.append(f'<hr style="background-color: {Colors.BORDER};">')
+            else:
+                parts.append(f'<p style="margin: 2px 0; white-space: pre-wrap;">{html.escape(str(line))}</p>')
+        self._detail_text.setHtml("".join(parts))
+
     def show_node(self, node: Node) -> None:
         self._current_node = node
-        # Хопам, «Інтернету» й віртуальним вузлам назву не задають
-        self._btn_rename.setVisible(
-            node.node_type not in (NodeType.HOP, NodeType.INTERNET) and not node.is_virtual)
+        # Кнопка є для кожного вузла: якщо змінювати не можна, програма пояснить чому
+        self._btn_rename.setVisible(True)
         dash = "—"
         lines = [
             node_name_label(node.display_name()),
-            "─" * 28,
+            None,
             "{}:        {}".format(_("Type"), node_type_label(node.node_type)),
             "{}:       {}".format(_("State"), node_state_label(node.state)),
             f"IP:          {node.ip or dash}",
@@ -671,7 +707,7 @@ class NodeDetailPanel(QFrame):
             lines.append(routes_text)
 
         if node.extra:
-            lines.append("─" * 28)
+            lines.append(None)
             labels = {"hop": _("Hop #"), "rtt_ms": "RTT", "target": _("Target"), "os_guess": _("OS (guess)")}
             _hidden = ("model", "model_source", "custom_name", "trusted", "notes")   # показано вище
             for k, v in node.extra.items():
@@ -684,9 +720,8 @@ class NodeDetailPanel(QFrame):
                     lines.append(f"{labels.get(k, k):12s}{val_str}")
 
         ts = time.strftime("%H:%M:%S", time.localtime(node.last_seen))
-        lines += ["─" * 28, "{}: {}".format(_("Last Active"), ts)]
-
-        self._detail_text.setPlainText("\n".join(lines))
+        lines += [None, "{}: {}".format(_("Last Active"), ts)]
+        self._set_details(lines)
 
 
 # ---------------------------------------------------------------------------
@@ -731,6 +766,8 @@ class TopologyTab(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self._view.setFocus()
+        QTimer.singleShot(0, self._view.center_once)
         self._set_active(True)
 
     def hideEvent(self, event) -> None:
@@ -829,6 +866,10 @@ class TopologyTab(QWidget):
         self._btn_fit.setIcon(themed_icon(Icons.FIT))
         self._btn_fit.setIconSize(QSize(16, 16))
         self._btn_fit.clicked.connect(self._view.fit_view)
+        # «F» - те саме, що кнопка «Вписати» (поки фокус на сторінці топології)
+        self._fit_shortcut = QShortcut(QKeySequence("F"), self)
+        self._fit_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self._fit_shortcut.activated.connect(self._view.fit_view)
         lyt.addWidget(self._btn_fit)
 
         self._btn_layout = QPushButton(pgettext("button", "Layout"))
@@ -856,6 +897,10 @@ class TopologyTab(QWidget):
         self._btn_save_layout.clicked.connect(self._save_current_layout)
         lyt.addWidget(self._btn_save_layout)
 
+        hints.attach(self._btn_fit, N_("Fit view (F)\nScale the diagram so that all devices are visible."))
+        hints.attach(self._btn_layout, N_("Layout\nArrange the nodes again using the layout chosen in the list."))
+        hints.attach(self._btn_refresh, N_("Refresh\nScan the network and trace the route again right now."))
+        hints.attach(self._btn_save_layout, N_("Save layout\nRemember the node positions under a name, so you can return to them."))
         self._btn_layout.clicked.disconnect()
         self._btn_layout.clicked.connect(self._on_layout_chosen)
 
@@ -1028,6 +1073,7 @@ class TopologyTab(QWidget):
         self._rebuild_edges()
         self._do_layout()
         self._update_count()
+        self._view.center_once()
 
 
     # ------------------------------------------------------------------
@@ -1378,7 +1424,11 @@ class TopologyTab(QWidget):
     @Slot(object)
     def _on_edit_node(self, node: Node) -> None:
         """Відкрити діалог редагування (назва, тип, нотатки, «свій») і застосувати зміни."""
-        if node is None or not self._graph.can_rename(node.id):
+        if node is None:
+            return
+        reason = self.edit_block_reason(node)
+        if reason:
+            self.show_edit_blocked(reason)
             return
         from netops.gui.device_edit_dialog import DeviceEditDialog
 
@@ -1396,6 +1446,27 @@ class TopologyTab(QWidget):
         if item is not None:
             item.update_node(updated)
         self._detail_panel.show_node(updated)
+
+    def edit_block_reason(self, node) -> str:
+        """Чому вузлу не можна задати назву, тип, нотатки; "" - можна."""
+        if node.is_virtual:
+            return _("This is a what-if node: it exists only for the analysis and disappears when you remove "
+                     "the what-if nodes.")
+        if node.node_type == NodeType.INTERNET:
+            return _("This is the Internet, not a device of your network.")
+        if node.node_type == NodeType.HOP or node.id.startswith(("hop:", "timeout:")):
+            return _("This is a transit router on the way to the internet. It belongs to your provider, so it "
+                     "cannot be changed.")
+        if not node.mac:
+            return _("The MAC address of this device is unknown (it is outside your local network segment), "
+                     "and device settings are stored by MAC address.")
+        if not self._graph.can_rename(node.id):
+            return _("This node is not a device of your local network.")
+        return ""
+
+    def show_edit_blocked(self, reason: str) -> None:
+        """Повідомлення про те, що вузол не редагується (тести підмінюють)."""
+        QMessageBox.information(self, _("This node cannot be edited"), reason)
 
     def focus_node(self, node_id: str) -> None:
         """Відцентрувати сцену на вузлі й показати його деталі (виклик з таблиці пристроїв)."""

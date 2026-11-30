@@ -41,6 +41,7 @@ from netops.core.database import Database
 from netops.core.models import Metric
 from netops.analysis.graph import NetworkGraph
 from netops.config.settings import Settings
+from netops.gui import hints
 from netops.gui.theme import Colors, Fonts, Icons, themed_icon, themed_pixmap
 from netops.i18n import N_, _, pgettext
 
@@ -79,6 +80,7 @@ def _chart_title(key: str) -> str:
         "loss": pgettext("chart title", "Packet Loss"),
         "top_devices": _("Top devices by traffic"),
         "protocols": _("Traffic by protocol"),
+        "wifi": _("Wi-Fi signal of this PC"),
     }[key]
 
 
@@ -396,170 +398,7 @@ class _ValueBubble(QWidget):
 
 
 
-class _DetailPopup(QWidget):
-    """
-    Розширена інформація біля мишки над KPI-карткою (версія 0.4.5): той самий вигляд, що й значення
-    біля мишки на графіках, але кілька рядків - заголовок і «підпис: значення».
-    """
-
-    _PAD_X, _PAD_Y, _OFFSET, _GAP = 16, 10, 16, 4
-
-    def __init__(self) -> None:
-        super().__init__(None, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint)
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        self._lines: list = []
-        self._title_font = QFont()
-        self._title_font.setFamilies([Fonts.DISPLAY, Fonts.BODY])
-        self._title_font.setPixelSize(14)
-        self._title_font.setWeight(QFont.Weight.ExtraBold)
-        self._font = QFont()
-        self._font.setFamilies([Fonts.BODY])
-        self._font.setPixelSize(12)
-        self._font.setWeight(QFont.Weight.DemiBold)
-
-    def lines(self) -> list:
-        return list(self._lines)
-
-    def set_lines(self, lines: list) -> None:
-        """Новий текст: розмір перераховується й вікно перемальовується лише тоді, коли текст змінився."""
-        lines = list(lines)
-        if lines == self._lines:
-            return
-        self._lines = lines
-        if not lines:
-            self.hide()
-            return
-        tm, bm = QFontMetrics(self._title_font), QFontMetrics(self._font)
-        width = max([tm.horizontalAdvance(lines[0])] + [bm.horizontalAdvance(line) for line in lines[1:]]) \
-            + 2 * self._PAD_X
-        height = tm.height() + (len(lines) - 1) * (bm.height() + self._GAP) + 2 * self._PAD_Y + self._GAP
-        if (width, height) != (self.width(), self.height()):
-            self.resize(width, height)
-        self.update()
-
-    def follow(self, global_pos) -> None:
-        """Пересунути до курсора (дешево: без перерахунку тексту й перемальовування)."""
-        if not self._lines:
-            return
-        width, height = self.width(), self.height()
-        x, y = global_pos.x() + self._OFFSET, global_pos.y() + self._OFFSET
-        screen = QApplication.screenAt(global_pos)
-        if screen is not None:
-            area = screen.availableGeometry()
-            if x + width > area.right():                       # біля краю - з іншого боку курсора
-                x = global_pos.x() - self._OFFSET - width
-            if y + height > area.bottom():
-                y = global_pos.y() - self._OFFSET - height
-        if (x, y) != (self.x(), self.y()):
-            self.move(x, y)
-        if not self.isVisible():
-            self.show()
-
-    def show_at(self, global_pos, lines: list) -> None:
-        self.set_lines(lines)
-        if self._lines:
-            self.follow(global_pos)
-
-    def paintEvent(self, event) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        fill = QColor(Colors.APP_BG)
-        fill.setAlpha(225)
-        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        painter.setPen(QPen(QColor(Colors.TEXT_PRIMARY), 1))
-        painter.setBrush(fill)
-        painter.drawRoundedRect(rect, 12, 12)
-        y = self._PAD_Y
-        for i, line in enumerate(self._lines):
-            font = self._title_font if i == 0 else self._font
-            painter.setFont(font)
-            painter.setPen(QColor(Colors.TEXT_PRIMARY if i == 0 else Colors.TEXT_MUTED))
-            h = QFontMetrics(font).height()
-            painter.drawText(QRectF(self._PAD_X, y, self.width() - 2 * self._PAD_X, h),
-                             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
-            y += h + self._GAP + (self._GAP if i == 0 else 0)
-
-
-class _HoverDetails:
-    """
-    Домішка для KPI-карток: provider() -> список рядків, показ біля мишки, поки вона над карткою.
-    Дані рахуються при наведенні й далі раз на секунду (таймер), а рух мишки лише пересуває
-    готову підказку - інакше кожен рух (десятки на секунду) робив запити до БД і підвисав.
-    """
-
-    _popup: Optional[_DetailPopup] = None          # один на всю програму
-    _timer: Optional[QTimer] = None
-    _active = None                                 # картка, над якою зараз мишка
-    REFRESH_MS = 1000
-
-    def set_details(self, provider) -> None:
-        self._details_provider = provider
-        self.setMouseTracking(True)
-        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
-
-    def details(self) -> list:
-        provider = getattr(self, "_details_provider", None)
-        try:
-            return list(provider()) if provider is not None else []
-        except Exception:      # noqa: BLE001  (підказка не має ламати дашборд)
-            return []
-
-    @classmethod
-    def popup(cls) -> _DetailPopup:
-        if _HoverDetails._popup is None:
-            _HoverDetails._popup = _DetailPopup()
-        return _HoverDetails._popup
-
-    @classmethod
-    def _refresh_active(cls) -> None:
-        card = _HoverDetails._active
-        if card is None or _HoverDetails._popup is None:
-            return
-        _HoverDetails._popup.set_lines(card.details())
-        _HoverDetails._popup.follow(QCursor.pos())
-
-    def _show_details(self, global_pos) -> None:
-        """Наведення: порахувати рядки один раз, показати й запустити оновлення раз на секунду."""
-        _HoverDetails._active = self
-        self.popup().show_at(global_pos, self.details())
-        if _HoverDetails._timer is None:
-            _HoverDetails._timer = QTimer()
-            _HoverDetails._timer.setInterval(self.REFRESH_MS)
-            _HoverDetails._timer.timeout.connect(_HoverDetails._refresh_active)
-        _HoverDetails._timer.start()
-
-    def _hide_details(self) -> None:
-        if _HoverDetails._active is not self:
-            return
-        _HoverDetails._active = None
-        if _HoverDetails._timer is not None:
-            _HoverDetails._timer.stop()
-        if _HoverDetails._popup is not None:
-            _HoverDetails._popup.hide()
-
-    def enterEvent(self, event) -> None:
-        self._show_details(event.globalPosition().toPoint())
-        super().enterEvent(event)
-
-    def mouseMoveEvent(self, event) -> None:
-        if _HoverDetails._active is not self:
-            self._show_details(event.globalPosition().toPoint())
-        elif _HoverDetails._popup is not None:
-            _HoverDetails._popup.follow(event.globalPosition().toPoint())
-        super().mouseMoveEvent(event)
-
-    def leaveEvent(self, event) -> None:
-        self._hide_details()
-        super().leaveEvent(event)
-
-    def hideEvent(self, event) -> None:
-        self._hide_details()
-        super().hideEvent(event)
-
-
-class _KpiCard(_HoverDetails, QFrame):
+class _KpiCard(QFrame):
     """Сучасна KPI-картка з двосторонніми акцентними смужками (зліва та справа)."""
 
     def __init__(
@@ -621,7 +460,7 @@ class _KpiCard(_HoverDetails, QFrame):
         self._sub_lbl.setText(subtitle)
 
 
-class _UtilizationBar(_HoverDetails, QFrame):
+class _UtilizationBar(QFrame):
     """Картка утилізації з прогрес-баром (F-3.2)."""
 
     def __init__(self, parent=None) -> None:
@@ -1297,6 +1136,65 @@ class _ProtocolChart(QWidget):
             y += 22
 
 
+class _WifiChart(QWidget):
+    """Сигнал власного Wi-Fi ПК у часі (0.5.0); без Wi-Fi - пояснення."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self._points: deque = deque(maxlen=240)     # (ts, %)
+        self._title = ""
+        self.setMinimumHeight(120)
+
+    def points(self) -> list:
+        return list(self._points)
+
+    def message(self) -> str:
+        return "" if self._points else _("No Wi-Fi connection: the signal appears when this PC uses Wi-Fi.")
+
+    def add(self, own: Optional[dict], ts: Optional[float] = None) -> None:
+        if own and own.get("signal_pct") is not None:
+            ts = time.time() if ts is None else ts
+            self._points.append((ts, int(own["signal_pct"])))
+            band = own.get("band") or ""
+            self._title = " · ".join(p for p in (own.get("ssid", ""), f"{band} GHz" if band else "",
+                                                 f"{own['signal_pct']}%") if p)
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        font = QFont()
+        font.setFamilies([Fonts.BODY])
+        font.setPixelSize(12)
+        painter.setFont(font)
+        if not self._points:
+            painter.setPen(QColor(Colors.TEXT_MUTED))
+            painter.drawText(self.rect().adjusted(16, 8, -16, -8),
+                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.message())
+            return
+        left, top = 36, 28
+        w, h = max(10, self.width() - left - 12), max(10, self.height() - top - 12)
+        painter.setPen(QColor(Colors.TEXT_PRIMARY))
+        painter.drawText(QRectF(left, 4, w, 20), Qt.AlignmentFlag.AlignLeft, self._title)
+        for pct in (0, 50, 100):
+            y = top + h - h * pct / 100
+            painter.setPen(QColor(Colors.BORDER_SOFT))
+            painter.drawLine(left, int(y), left + w, int(y))
+            painter.setPen(QColor(Colors.TEXT_MUTED))
+            painter.drawText(QRectF(2, y - 8, left - 6, 16), Qt.AlignmentFlag.AlignRight, f"{pct}%")
+        data = list(self._points)
+        step = w / max(1, len(data) - 1) if len(data) > 1 else 0
+        painter.setPen(QPen(QColor(Colors.RX), 2))
+        prev = None
+        for i, (_ts, pct) in enumerate(data):
+            point = QPointF(left + i * step, top + h - h * pct / 100)
+            if prev is not None:
+                painter.drawLine(prev, point)
+            else:
+                painter.drawEllipse(point, 2, 2)
+            prev = point
+
+
 class DashboardTab(QWidget):
     """
     Вкладка Дашборд.
@@ -1342,7 +1240,7 @@ class DashboardTab(QWidget):
         self._custom_until_ts = 0.0
         self._settings = Settings.instance()
         # top_devices і protocols (0.4.6) типово приховані: вмикаються в меню «Вікна графіків»
-        self._chart_keys = ("traffic", "utilization", "latency", "jitter", "loss", "top_devices", "protocols")
+        self._chart_keys = ("traffic", "utilization", "latency", "jitter", "loss", "top_devices", "protocols", "wifi")
         default_charts = ["traffic", "utilization", "latency", "jitter", "loss"]
         saved_charts = self._settings.get("dashboard_visible_charts", default_charts)
         if not isinstance(saved_charts, (list, tuple)):
@@ -1398,6 +1296,8 @@ class DashboardTab(QWidget):
         self._source_combo.setIconSize(QSize(16, 16))
         self._source_combo.setStyleSheet(self._combo_style())
         self._source_combo.currentIndexChanged.connect(self._on_source_changed)
+        hints.attach(self._source_combo, N_("Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."))
+        hints.attach(self._lbl_source, N_("Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."))
         controls_row.addWidget(self._source_combo)
 
         controls_row.addSpacing(24)
@@ -1414,6 +1314,8 @@ class DashboardTab(QWidget):
         self._period_combo.setFixedWidth(180)
         self._period_combo.setStyleSheet(self._combo_style())
         self._period_combo.currentIndexChanged.connect(self._on_period_changed)
+        hints.attach(self._period_combo, N_("Period\nTime range for the average and maximum values and the charts."))
+        hints.attach(self._lbl_period, N_("Period\nTime range for the average and maximum values and the charts."))
         controls_row.addWidget(self._period_combo)
 
         self._btn_chart_picker = QToolButton()
@@ -1457,13 +1359,14 @@ class DashboardTab(QWidget):
         root.addLayout(controls_row)
 
         # ── Розширена інформація біля мишки над картками (F-6.1 - F-6.3, версія 0.4.5) ─────
-        self._kpi_rx.set_details(lambda: self._traffic_details("rx"))
-        self._kpi_tx.set_details(lambda: self._traffic_details("tx"))
-        self._kpi_rtt.set_details(lambda: self._ping_details("rtt"))
-        self._kpi_jitter.set_details(lambda: self._ping_details("jitter"))
-        self._kpi_loss.set_details(lambda: self._ping_details("loss"))
-        self._kpi_dev.set_details(self._devices_details)
-        self._kpi_util.set_details(self._utilization_details)
+        # Пояснення значень (лівий Ctrl + наведення)
+        hints.attach(self._kpi_rx, N_("Download\nHow much data this PC receives right now. Below - the average and the maximum."))
+        hints.attach(self._kpi_tx, N_("Upload\nHow much data this PC sends right now. Below - the average and the maximum."))
+        hints.attach(self._kpi_rtt, N_("RTT (latency)\nTime for a packet to reach a host and come back, in milliseconds. Lower is better."))
+        hints.attach(self._kpi_jitter, N_("Jitter\nHow much the latency varies between packets. High jitter spoils calls and games."))
+        hints.attach(self._kpi_loss, N_("Packet loss\nShare of ping packets that got no answer. Even a few percent are noticeable."))
+        hints.attach(self._kpi_dev, N_("Devices\nHow many devices of your network are online now."))
+        hints.attach(self._kpi_util, N_("Utilization\nHow full the link is compared with its capacity. Above 70% - warning, above 90% - critical."))
 
         # ── Основна зона: графіки ───────────────────────────────────────
         charts_widget = QWidget()
@@ -1528,6 +1431,11 @@ class DashboardTab(QWidget):
         self._chart_protocols = _ProtocolChart()
         proto_lyt.addWidget(self._chart_protocols)
 
+        # Графік 8: сигнал Wi-Fi цього ПК (0.5.0)
+        self._wifi_group, wifi_lyt = _chart_panel()
+        self._chart_wifi = _WifiChart()
+        wifi_lyt.addWidget(self._chart_wifi)
+
         self._chart_groups = {
             "traffic": self._traffic_group,
             "utilization": self._util_group,
@@ -1536,6 +1444,7 @@ class DashboardTab(QWidget):
             "loss": self._loss_group,
             "top_devices": self._top_group,
             "protocols": self._proto_group,
+            "wifi": self._wifi_group,
         }
         chart_icons = {
             "traffic": Icons.TRAFFIC,
@@ -1545,6 +1454,7 @@ class DashboardTab(QWidget):
             "loss": Icons.LOSS,
             "top_devices": Icons.DEVICE,
             "protocols": Icons.TRAFFIC,
+            "wifi": Icons.UTILIZATION,
         }
         self._chart_actions = {}
         for key in self._chart_keys:
@@ -2343,6 +2253,10 @@ class DashboardTab(QWidget):
 
     # --- трафік пристроїв і протоколів (0.4.6) -----------------------------------------------------
 
+    def add_wifi_sample(self, own: Optional[dict]) -> None:
+        """Черговий вимір сигналу Wi-Fi від WifiCollector (0.5.0)."""
+        self._chart_wifi.add(own)
+
     def set_client_traffic(self, tracker) -> None:
         """Трекер трафіку клієнтів роутера (core.client_traffic) від головного вікна."""
         self._client_traffic = tracker
@@ -2385,93 +2299,3 @@ class DashboardTab(QWidget):
                     "Turn on «Real packet capture» in the settings (requires Npcap): the breakdown is built "
                     "from packet headers of this PC.")
             self._chart_protocols.set_data(data, message)
-
-    # --- рядки розширеної інформації для карток (показуються біля мишки) ---------------------------
-
-    def _period_title(self) -> str:
-        if self._active_period == "realtime":
-            return _("last hour")
-        return _(_PERIOD_TITLES.get(self._active_period, "")) if self._active_period in _PERIOD_TITLES else ""
-
-    def _source_title(self) -> str:
-        return _("Local PC") if self._traffic_source == "local" else _("Router WAN")
-
-    def _traffic_details(self, direction: str) -> list:
-        """Прийом / передача: зараз, середнє й максимум, джерело, ємність, утилізація зараз."""
-        local = self._traffic_source == "local"
-        history = (self._rx_history if direction == "rx" else self._tx_history) if local else ()
-        if local:
-            current = history[-1] if history else None
-        else:
-            current = self._router_rx if direction == "rx" else self._router_tx
-        lines = [_("Download") if direction == "rx" else _("Upload"),
-                 _("Source: {v}").format(v=self._source_title()),
-                 _("Now: {v}").format(v=_bps_str(current or 0))]
-        values = [v for v in history if v is not None]
-        if values:
-            lines.append(_("Average: {v}").format(v=_bps_str(sum(values) / len(values))))
-            lines.append(_("Maximum: {v}").format(v=_bps_str(max(values))))
-        capacity = self._link_capacity_bps()
-        lines.append(_("Link capacity: {v}").format(v=_bps_str(capacity) if capacity else _("unknown")))
-        if capacity and current is not None:
-            lines.append(_("Utilization now: {v}").format(v=_pct_str(min(current / capacity * 100, 100.0))))
-        return lines
-
-    def _event_lines(self) -> list:
-        state = self.network_state()
-        period = self._period_title()
-        return [_("Warnings ({period}): {n}").format(period=period, n=state["warnings"]),
-                _("Critical ({period}): {n}").format(period=period, n=state["critical"])]
-
-    def _ping_details(self, kind: str) -> list:
-        """RTT / jitter / втрати окремо для шлюзу, DNS і інтернету: зараз, середнє, максимум."""
-        title = {"rtt": "RTT", "jitter": _("Jitter"), "loss": _("Packet Loss")}[kind]
-        source = {"rtt": self._rtt_history, "jitter": self._jitter_history, "loss": self._loss_history}[kind]
-        fmt = _pct_str if kind == "loss" else _ms_str
-        names = {"gateway": _("Gateway"), "dns": "DNS", "external": _("Internet")}
-        lines = [title]
-        for label in ("gateway", "dns", "external"):
-            values = [v for v in source.get(label, ()) if v is not None]
-            if not values:
-                continue
-            lines.append(_("{target}: {now} (avg {avg} · max {max})").format(
-                target=names[label], now=fmt(values[-1]), avg=fmt(sum(values) / len(values)),
-                max=fmt(max(values))))
-        if len(lines) == 1:
-            lines.append(_("No measurements yet"))
-        if kind == "loss":
-            lines += self._event_lines()
-        return lines
-
-    def _devices_details(self) -> list:
-        from netops.core.models import NodeState, NodeType
-
-        nodes = [n for n in self._graph.get_all_nodes()
-                 if not n.is_virtual and n.node_type not in (NodeType.HOP, NodeType.INTERNET, NodeType.ROUTER)]
-        lines = [_("Devices"),
-                 _("Online: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.ONLINE)),
-                 _("Offline: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.OFFLINE)),
-                 _("Known in total: {n}").format(n=len(nodes)),
-                 _("Marked as own: {n}").format(n=sum(1 for n in nodes if self._graph.is_trusted(n.id)))]
-        top = self.top_devices(limit=3)
-        if top:
-            lines.append(_("Most traffic ({period}):").format(period=self._period_title()))
-            lines += [f"  {name}: ↓ {format_bytes(rx)} ↑ {format_bytes(tx)}" for name, rx, tx in top]
-        return lines
-
-    def _utilization_details(self) -> list:
-        """Утилізація: зараз, середня за період, ємність, канали й несправні канали, події за період."""
-        state = self.network_state()
-        lines = [_("Utilization"), _("Source: {v}").format(v=self._source_title())]
-        if self._util_history:
-            lines.append(_("Now: {v}").format(v=_pct_str(self._util_history[-1])))
-        avg = state["avg_util"]
-        lines.append(_("Average ({period}): {v}").format(
-            period=self._period_title(), v="—" if avg is None else _pct_str(avg)))
-        capacity = self._link_capacity_bps()
-        lines.append(_("Link capacity: {v}").format(v=_bps_str(capacity) if capacity else _("unknown")))
-        lines.append(_("Links: {n}").format(n=state["links"]))
-        faulty = str(state["faulty"]) + (_(" (failures: {n})").format(n=state["down"]) if state["down"] else "")
-        lines.append(_("Faulty links: {n}").format(n=faulty))
-        return lines + self._event_lines()
-

@@ -31,7 +31,7 @@ MODES = (MODE_POPUP, MODE_LOG, MODE_OFF)
 
 # Категорії в порядку показу в налаштуваннях
 CATEGORIES = ("device_new", "device_online", "device_offline", "link_load", "latency", "loss",
-              "data_usage", "speedtest", "system")
+              "data_usage", "anomaly", "speedtest", "system")
 _DEVICE_CATEGORIES = {"device_new", "device_online"}
 
 # Назви категорій без двокрапки (фільтр журналу подій, версія 0.4.5)
@@ -43,6 +43,7 @@ CATEGORY_TITLES = {
     "latency":        N_("High latency"),
     "loss":           N_("Packet loss"),
     "data_usage":     N_("Mobile data limit"),
+    "anomaly":        N_("Unusual activity"),
     "speedtest":      N_("Capacity measured"),
     "system":         N_("System messages"),
 }
@@ -60,6 +61,7 @@ _CATEGORY_OF_TYPE: Dict[EventType, str] = {
     EventType.LOSS:            "loss",
     EventType.SPEED_RESULT:    "speedtest",
     EventType.DATA_LIMIT:      "data_usage",
+    EventType.ANOMALY:         "anomaly",
     EventType.CONNECTION:      "system",
     EventType.SYSTEM:          "system",
 }
@@ -74,6 +76,7 @@ DEFAULT_NOTIFICATIONS: Dict[str, Any] = {
         "latency":        MODE_POPUP,
         "loss":           MODE_POPUP,
         "data_usage":     MODE_POPUP,
+        "anomaly":        MODE_POPUP,
         "speedtest":      MODE_LOG,
         "system":         MODE_LOG,
     },

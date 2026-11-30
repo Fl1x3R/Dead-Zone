@@ -160,3 +160,7 @@ def themed_icon(path: Path, color: str = Colors.ICON) -> QIcon:
     """Create a tinted QIcon from a shared PNG asset."""
     pixmap = themed_pixmap(path, color)
     return QIcon(pixmap) if not pixmap.isNull() else QIcon()
+
+# Поле пошуку без кольорової підсвітки під ним при наведенні й фокусі (Події, Пристрої)
+SEARCH_STYLE = ("QLineEdit { background: #252627; color: #CAC9C9; border: 1px solid #555759; border-radius: 6px; "
+                "padding: 5px 8px; } QLineEdit:focus, QLineEdit:hover { border: 1px solid #555759; }")

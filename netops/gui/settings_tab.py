@@ -28,7 +28,7 @@ from netops.core import autostart
 from netops.core.notify_policy import CATEGORIES, MODE_LOG, MODE_OFF, MODE_POPUP, merged_config
 from netops.gui.animations import LiquidToggle
 from netops.gui.setup_screen import PRIMARY_LANGUAGES
-from netops.gui.theme import Fonts
+from netops.gui.theme import ICONS_DIR, Fonts
 from netops.i18n import N_, _, current_language, set_language
 
 _MAX_CONTENT_WIDTH = 760   # на широких вікнах форма не розтягується на весь екран
@@ -42,6 +42,7 @@ _CATEGORY_LABELS = {
     "latency":        N_("High latency:"),
     "loss":           N_("Packet loss:"),
     "data_usage":     N_("Mobile data limit:"),
+    "anomaly":        N_("Unusual activity:"),
     "speedtest":      N_("Capacity measured:"),
     "system":         N_("System messages:"),
 }
@@ -50,6 +51,27 @@ _MODE_LABELS = (
     (MODE_LOG,   N_("Journal only")),
     (MODE_OFF,   N_("Off")),
 )
+
+
+def _spin_buttons_style() -> str:
+    """Кнопки +/- лічильників і стрілки випадних списків без темної обводки: лише трикутники."""
+    up, down = (ICONS_DIR / "scroll_up.png").as_posix(), (ICONS_DIR / "scroll_down.png").as_posix()
+    both = "QSpinBox::{0}, QTimeEdit::{0}"
+    return (
+        "QSpinBox, QTimeEdit { padding-right: 44px; }"
+        f"{both.format('up-button')} {{ subcontrol-origin: border; subcontrol-position: center right; right: 22px;"
+        f" width: 18px; height: 18px; border: none; border-radius: 4px; background: transparent; }}"
+        f"{both.format('down-button')} {{ subcontrol-origin: border; subcontrol-position: center right; right: 3px;"
+        f" width: 18px; height: 18px; border: none; border-radius: 4px; background: transparent; }}"
+        f"{both.format('up-button:hover')}, {both.format('down-button:hover')} {{ background: rgba(138, 15, 15, 120); }}"
+        f"{both.format('up-arrow')} {{ image: url({up}); width: 10px; height: 10px; }}"
+        f"{both.format('down-arrow')} {{ image: url({down}); width: 10px; height: 10px; }}"
+        # випадні списки: кнопка зі стрілкою без окремої темної рамки
+        "QComboBox { padding-right: 26px; }"
+        "QComboBox::drop-down { subcontrol-origin: border; subcontrol-position: center right; right: 3px;"
+        " width: 20px; height: 20px; border: none; border-radius: 4px; background: transparent; }"
+        f"QComboBox::down-arrow {{ image: url({down}); width: 10px; height: 10px; }}"
+    )
 
 
 class SettingsTab(QWidget):
@@ -352,6 +374,19 @@ class SettingsTab(QWidget):
         self._chk_speedtest = self._reg(QCheckBox(), N_("Measure link capacity (test download once an hour)"))
         lyt_alerts.addWidget(self._chk_speedtest)
 
+        self._chk_anomaly = self._reg(
+            QCheckBox(), N_("Warn about unusual latency, loss and traffic for this hour"),
+            N_("Compared with the same hours of the last four weeks; needs a few days of history."))
+        lyt_alerts.addWidget(self._chk_anomaly)
+        self._chk_wifi = self._reg(
+            QCheckBox(), N_("Check Wi-Fi channels around and the signal of this PC"),
+            N_("Uses netsh. Windows 11 may require location access for the scan."))
+        lyt_alerts.addWidget(self._chk_wifi)
+        self._chk_dns = self._reg(
+            QCheckBox(), N_("Compare the router DNS with public DNS servers"),
+            N_("Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."))
+        lyt_alerts.addWidget(self._chk_dns)
+
         row_iperf = QHBoxLayout()
         row_iperf.addWidget(self._reg(
             QLabel(), N_("iperf3 server (optional):"),
@@ -644,6 +679,9 @@ class SettingsTab(QWidget):
         self._spn_debounce.setValue(int(s.get("debounce_n", 3)))
         self._spn_wan.setValue(int(float(s.get("wan_capacity_mbps", 0))))
         self._chk_speedtest.setChecked(bool(s.get("speedtest_enabled", True)))
+        self._chk_anomaly.setChecked(bool(s.get("anomaly_enabled", True)))
+        self._chk_wifi.setChecked(bool(s.get("wifi_scan_enabled", True)))
+        self._chk_dns.setChecked(bool(s.get("dns_check_enabled", True)))
         self._txt_iperf.setText(str(s.get("iperf3_server", "") or ""))
         self._chk_capture.setChecked(bool(s.get("packet_capture_enabled", False)))
         self._chk_notify_unknown.setChecked(bool(s.get("notify_only_unknown_devices", False)))
@@ -698,6 +736,9 @@ class SettingsTab(QWidget):
             "debounce_n": int(self._spn_debounce.value()),
             "wan_capacity_mbps": int(self._spn_wan.value()),
             "speedtest_enabled": bool(self._chk_speedtest.isChecked()),
+            "anomaly_enabled": bool(self._chk_anomaly.isChecked()),
+            "wifi_scan_enabled": bool(self._chk_wifi.isChecked()),
+            "dns_check_enabled": bool(self._chk_dns.isChecked()),
             "iperf3_server": self._txt_iperf.text().strip(),
             "packet_capture_enabled": bool(self._chk_capture.isChecked()),
             "notify_only_unknown_devices": bool(self._chk_notify_unknown.isChecked()),
@@ -885,6 +926,7 @@ class SettingsTab(QWidget):
             QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QTimeEdit:focus {
                 border-color: #8A0F0F;
             }
+        """ + _spin_buttons_style() + """
             QPushButton {
                 background-color: #252627;
                 color: #CAC9C9;

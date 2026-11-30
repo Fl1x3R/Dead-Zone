@@ -62,6 +62,8 @@ class FlowLayout(QLayout):
         gap = self.spacing()
         for item in self._items:
             hint = item.sizeHint()
+            if hint.width() > area.width() > 0:          # віджет ширший за рядок - не вилазить за край
+                hint.setWidth(area.width())
             if x > area.x() and x + hint.width() > area.right() + 1:
                 x, y, line_h = area.x(), y + line_h + gap, 0
             if apply:

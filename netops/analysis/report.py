@@ -19,6 +19,7 @@ from netops.core.labels import (
     event_type_label, level_label, link_state_label, link_type_label, node_name_label,
     node_state_label, node_type_label, vendor_label,
 )
+from netops.analysis.forecast import forecast_text, wan_forecast
 from netops.core.data_usage import format_bytes
 from netops.core.messages import render_msg
 from netops.core.models import EventType, NodeState, NodeType
@@ -193,9 +194,11 @@ class PeriodReport:
     ping: List[Tuple[str, Optional[float], Optional[float], int]] = field(default_factory=list)
     metrics_since: Optional[float] = None    # з якого часу є виміри ping (метрики зберігаються 7 діб)
     has_traffic: bool = False                # роутер давав трафік клієнтів за період
+    forecast: str = ""                       # прогноз заповнення каналу (звіт за місяць, 0.5.0)
 
 
-def build_period_report(db: Database, graph: NetworkGraph, days: int, now: Optional[float] = None) -> PeriodReport:
+def build_period_report(db: Database, graph: NetworkGraph, days: int, now: Optional[float] = None,
+                        capacity_bps: float = 0.0) -> PeriodReport:
     """Зібрати звіт за останні `days` діб з таблиць presence, events і metrics."""
     until = time.time() if now is None else now
     since = until - days * 86400
@@ -231,6 +234,9 @@ def build_period_report(db: Database, graph: NetworkGraph, days: int, now: Optio
         if summary["first_ts"]:
             firsts.append(summary["first_ts"])
     report.metrics_since = min(firsts) if firsts else None
+    if days >= 28:
+        result = wan_forecast(db, capacity_bps, until)
+        report.forecast = forecast_text(result) if result else ""
     return report
 
 
@@ -282,6 +288,10 @@ def export_period_html(path: Path, report: PeriodReport) -> Path:
                          for code in ("CRITICAL", "WARNING", "INFO"))
     ping_rows = "".join(row([label, "—" if rtt is None else f"{rtt:.0f}", "—" if loss is None else f"{loss:.1f}",
                              n]) for label, rtt, loss, n in report.ping)
+    forecast_html = ""
+    if report.forecast:
+        heading = e(_("Forecast of the internet link"))
+        forecast_html = f"<h2>{heading}</h2><p>{e(report.forecast)}</p>\n"
     note = ""
     if report.metrics_since and report.metrics_since > report.since + 86400:
         note = "<p>" + e(_("Latency measurements are kept for 7 days: averages cover the period since {ts}.")
@@ -306,7 +316,7 @@ th {{ background: #f3f3f3; }}
 <table><tr><th>{e(_("Time"))}</th><th>{e(_("Name"))}</th></tr>{new_rows}</table>
 <h2>{e(_("Events"))}</h2>
 <table><tr><th>{e(_("Level"))}</th><th>{e(_("Count"))}</th></tr>{event_rows}</table>
-<h2>{e(_("Latency and packet loss"))}</h2>
+{forecast_html}<h2>{e(_("Latency and packet loss"))}</h2>
 {note}
 <table><tr><th>{e(_("Target"))}</th><th>{e(_("Average RTT, ms"))}</th><th>{e(_("Average loss, %"))}</th>
 <th>{e(_("Samples"))}</th></tr>{ping_rows}</table>

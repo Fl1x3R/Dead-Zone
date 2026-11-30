@@ -204,7 +204,6 @@ def test_router_clients_feed_traffic_everywhere(win):
     tab._visible_chart_keys |= {"top_devices"}
     tab.refresh_breakdowns()
     assert tab._chart_top.rows() == [("iPhone", 3_000_000, 200_000)]
-    assert any("iPhone" in line for line in tab._kpi_dev.details())
     devices = win._tab_devices
     devices.refresh()
     row = next(r for r in range(devices._model.rowCount()) if devices._model.node_at(r).id == mac)

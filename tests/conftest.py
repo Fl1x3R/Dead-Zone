@@ -69,6 +69,11 @@ def _no_real_router_or_dhcp(monkeypatch):
     # Speedtest (тестове завантаження 10 МБ з інтернету) вмикається політикою лімітного з'єднання поза
     # _start_collectors: у тестах лише позначка «працює», без потоку й мережі.
     import netops.collectors.speedtest as speedtest_module
+    # Огляд Wi-Fi і DNS (netsh, запити в інтернет) з головного вікна в тестах не стартують
+    import netops.collectors.dns_check as dns_module
+    import netops.collectors.wifi as wifi_module
+    for cls in (dns_module.DnsCollector, wifi_module.WifiCollector):
+        monkeypatch.setattr(cls, "start_collecting", lambda self: None)
     monkeypatch.setattr(speedtest_module.SpeedtestCollector, "start_collecting",
                         lambda self: setattr(self, "_running", True))
     monkeypatch.setattr(dhcp_module.DhcpSnifferCollector, "start_sniffing", lambda self: None)

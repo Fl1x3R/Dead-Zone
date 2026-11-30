@@ -54,6 +54,12 @@ CODES = {
     "ev_gw_up": N_("Connection to the gateway {ip} restored"),
     "ev_wan_down": N_("No internet connection: the gateway responds, but DNS and external hosts do not"),
     "ev_wan_up": N_("Internet connection restored"),
+    # Незвичні значення для цієї години (версія 0.5.0)
+    "ev_anom_rtt": N_("Unusual latency to {target}: {value} ms (usually about {usual} ms at this hour)"),
+    "ev_anom_loss": N_("Unusual packet loss to {target}: {value}% (usually about {usual}% at this hour)"),
+    "ev_anom_bps": N_("Unusual traffic: {value} Mbps (usually about {usual} Mbps at this hour)"),
+    "ev_device_new_night": N_("New device detected at night: {name} ({vendor})"),
+    "ev_device_new_night_hint": N_("New device detected at night: {name} ({vendor}) - possibly the same as {match}"),
 }
 
 # Підписи цілей ping у повідомленнях

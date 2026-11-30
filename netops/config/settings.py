@@ -78,6 +78,11 @@ _DEFAULTS: dict[str, Any] = {
     "wan_capacity_mbps":   0,
     # Вимір ємності каналу (F-1.6)
     "speedtest_enabled":   True,
+    # Розумний аналіз (0.5.0)
+    "anomaly_enabled":     True,        # незвичні затримка, втрати, трафік для цієї години
+    "anomaly_samples":     5,           # вимірів поспіль вище звичайної межі
+    "wifi_scan_enabled":   True,        # огляд Wi-Fi (netsh), сигнал ПК
+    "dns_check_enabled":   True,        # порівняння DNS роутера з 1.1.1.1 / 8.8.8.8
     # iperf3 (необов'язково, 0.4.5): сервер "host" або "host:port"; шлях до iperf3.exe (порожньо - з PATH)
     "iperf3_server":       "",
     "iperf3_path":         "",
