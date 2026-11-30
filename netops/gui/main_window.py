@@ -140,6 +140,36 @@ class _DriverThread(QThread):
             self.driver_selected.emit(driver, statuses)
 
 
+class _StatusLog:
+    """
+    Замість нижнього рядка стану (версія 0.4.5): повідомлення програми («Знайдено 5 пристроїв»,
+    «Колектор роутера активний», помилки колекторів) пишуться в журнал «Події» як системні.
+    Той самий текст повторно - не частіше разу на repeat_after_s, щоб періодичні звіти колекторів
+    (LAN-скан щохвилини) не засмічували журнал.
+    """
+
+    def __init__(self, sink, repeat_after_s: float = 1800.0) -> None:
+        self._sink = sink
+        self._repeat = repeat_after_s
+        self._seen: dict = {}
+        self._text = ""
+
+    def text(self) -> str:
+        return self._text
+
+    def setText(self, text: str, level: EventLevel = EventLevel.INFO) -> None:
+        text = (text or "").strip()
+        if not text:
+            return
+        self._text = text
+        now = time.monotonic()
+        last = self._seen.get(text)
+        if last is not None and now - last < self._repeat:
+            return
+        self._seen[text] = now
+        self._sink(text, level)
+
+
 class MainWindow(QMainWindow):
     """Головне вікно Dead Zone."""
 
@@ -247,7 +277,7 @@ class MainWindow(QMainWindow):
             self._dhcp_sniffer.status_changed.connect(lambda msg: logger.info("DHCP: %s", msg))
 
         # Traceroute-колектор (тиждень 3)
-        tracert_interval = self._settings.get("interval_traceroute_s") or self._settings.get("interval_tracert_s", 300.0)
+        tracert_interval = self._settings.get("interval_tracert_s") or self._settings.get("interval_traceroute_s") or 300.0
         self._traceroute_collector = TracerouteCollector(
             target=self._settings.get("traceroute_target", "8.8.8.8"),
             interval_s=float(tracert_interval),
@@ -272,6 +302,7 @@ class MainWindow(QMainWindow):
             self._db, limit_mb=float(self._settings.get("mobile_data_limit_mb", 0) or 0),
             warn_pct=float(self._settings.get("mobile_data_warn_pct", 80) or 80))
         self._data_ui_ts = 0.0
+        self._ping_loss: dict = {}                      # останні втрати кожної цілі ping (відмова каналів)
 
         # Вимір ємності каналу (F-1.6): тестове завантаження раз на інтервал
         self._last_speedtest_bps = 0.0
@@ -348,6 +379,7 @@ class MainWindow(QMainWindow):
             self._graph, db=self._db, warn_pct=self._warn_pct, crit_pct=self._crit_pct,
         )
         self._tab_devices.node_activated.connect(self._on_device_activated)
+        self._tab_recommendations.graph_changed.connect(self._tab_topology.refresh_from_graph)
 
         self._tabs.addTab(self._tab_dashboard,       _(" Dashboard"))
         self._tabs.addTab(self._tab_topology,        _(" Topology"))
@@ -367,13 +399,8 @@ class MainWindow(QMainWindow):
         content_layout.addWidget(self._tabs, stretch=1)
         root_layout.addWidget(self._content_container, stretch=1)
 
-        # Статусний рядок
-        self._status_bar = QStatusBar()
-        self.setStatusBar(self._status_bar)
-        self._lbl_status = QLabel(_(" Initializing"))
-        self._lbl_time   = QLabel()
-        self._status_bar.addWidget(self._lbl_status, 1)
-        self._status_bar.addPermanentWidget(self._lbl_time)
+        # Нижнього рядка стану немає (0.4.5): повідомлення програми йдуть у журнал «Події»
+        self._lbl_status = _StatusLog(self._log_status)
 
         # ── Анімоване виїзне меню (SideMenu) ──
         self._side_menu = SideMenu(
@@ -734,8 +761,6 @@ class MainWindow(QMainWindow):
             self._tabs.setTabText(5, _(" Settings"))
 
         # Оновити статусний рядок
-        if hasattr(self, "_lbl_status"):
-            self._lbl_status.setText(_(" Initializing"))
         if hasattr(self, "_btn_probe"):
             self._btn_probe.setText(_(" Probe Router"))
 
@@ -1362,7 +1387,11 @@ class MainWindow(QMainWindow):
     @Slot(str)
     def _on_collector_error(self, msg: str) -> None:
         logger.warning("Collector error: %s", msg)
-        self._lbl_status.setText(msg)
+        self._lbl_status.setText(msg, EventLevel.WARNING)
+
+    def _log_status(self, text: str, level: EventLevel) -> None:
+        """Повідомлення програми -> журнал «Події» (тип «системне»; режим задає категорія «Системні»)."""
+        self._on_event(Event(level=level, event_type=EventType.SYSTEM, obj_id="Dead Zone", description=text))
 
     @Slot(object)
     def _on_iface_metrics_sidebar(self, metrics) -> None:
@@ -1464,7 +1493,9 @@ class MainWindow(QMainWindow):
             level=EventLevel.INFO,
             event_type=EventType.SPEED_RESULT,
             obj_id="wan",
-            description=encode_msg("ev_speed", mbps=f"{bps / 1e6:.1f}"),
+            description=encode_msg("ev_speed_iperf", down=f"{bps / 1e6:.1f}",
+                                   up=f"{float(result['upload_bps']) / 1e6:.1f}")
+            if result.get("upload_bps") else encode_msg("ev_speed", mbps=f"{bps / 1e6:.1f}"),
         ))
 
     def _apply_wan_capacity(self) -> None:
@@ -1500,7 +1531,13 @@ class MainWindow(QMainWindow):
         )
         self._apply_wan_capacity()
         self._sync_packet_capture()
-        # Лімітне з'єднання: режим, економія трафіку, ліміт мобільних даних
+        # Інтервали опитування (F-1.7): з наступного циклу кожного колектора, без перезапуску
+        self._iface_collector.interval_s = float(self._settings.get("interval_traffic_s", 1.0))
+        self._ping_collector.interval_s = float(self._settings.get("interval_ping_s", 5.0))
+        self._lan_scan_collector.interval_s = float(self._settings.get("interval_lan_scan_s", 60.0))
+        self._tracert_interval = float(self._settings.get("interval_tracert_s", 300.0) or 300.0)
+        self._traceroute_collector.interval_s = self._tracert_interval
+        # Лімітне з'єднання: режим, економія трафіку, ліміт мобільних даних (і множник traceroute)
         self._data_meter.limit_mb = float(self._settings.get("mobile_data_limit_mb", 0) or 0)
         self._data_meter.warn_pct = float(self._settings.get("mobile_data_warn_pct", 80) or 80)
         if self._connection_known and not self._paused:
@@ -1606,8 +1643,49 @@ class MainWindow(QMainWindow):
 
     @Slot(object)
     def _on_ping_metric_alerts(self, metric: Metric) -> None:
-        """RTT і втрати кожної цілі ping -> пороги затримки/втрат (EventEngine.check_metric)."""
+        """RTT і втрати кожної цілі ping -> пороги затримки/втрат (EventEngine.check_metric) і відмова каналів."""
         self._event_engine.check_metric(metric)
+        self._check_link_failures(metric)
+
+    def _check_link_failures(self, metric: Metric) -> None:
+        """
+        Відмова й відновлення каналів (F-2.4, F-4.3, F-4.4, версія 0.4.5):
+        * «шлюз → цей ПК» - шлюз не відповідає на жоден ping (100 % втрат) debounce_n циклів поспіль;
+        * WAN - шлюз відповідає, а DNS і зовнішній вузол ні.
+        Без відповіді шлюзу стан інтернету невідомий (не оцінюється). Точка доступу телефону, яка
+        може не відповідати на ping, відмовою шлюзу не вважається.
+        """
+        label = metric.id.split(":", 1)[-1]
+        self._ping_loss[label] = 100.0 if metric.loss_pct is None else float(metric.loss_pct)
+        if label == "gateway" and self._gateway_ip and not self._connection.hotspot:
+            gw = self._gateway_ip
+            state = self._event_engine.check_reachability(
+                "gateway", self._ping_loss[label] < 100.0,
+                lambda up: Event(level=EventLevel.INFO if up else EventLevel.CRITICAL,
+                                 event_type=EventType.LINK_UP if up else EventType.LINK_DOWN, obj_id=gw,
+                                 description=encode_msg("ev_gw_up" if up else "ev_gw_down", ip=gw)))
+            self_id = self._self_node_id()
+            if state is not None and self._graph.gateway_id and self_id:
+                self._set_link_down(f"lan:{self._graph.gateway_id}->{self_id}", not state)
+        # Оцінюється раз на цикл ping (ціль external іде останньою), щоб debounce рахував цикли
+        if label == "external" and "dns" in self._ping_loss:
+            if self._event_engine.reachability("gateway") is False:
+                return                       # без шлюзу інтернет недосяжний за визначенням
+            if "gateway" in self._ping_collector.targets and self._ping_loss.get("gateway", 100.0) >= 100.0:
+                return
+            reachable = min(self._ping_loss["dns"], self._ping_loss["external"]) < 100.0
+            state = self._event_engine.check_reachability(
+                "wan", reachable,
+                lambda up: Event(level=EventLevel.INFO if up else EventLevel.CRITICAL,
+                                 event_type=EventType.LINK_UP if up else EventType.LINK_DOWN, obj_id="wan",
+                                 description=encode_msg("ev_wan_up" if up else "ev_wan_down")))
+            wan = self._graph.wan_link_id()
+            if state is not None and wan:
+                self._set_link_down(wan, not state)
+
+    def _set_link_down(self, link_id: str, down: bool) -> None:
+        if self._graph.set_link_down(link_id, down, self._warn_pct, self._crit_pct):
+            self._tab_topology.on_devices_found(self._graph.get_all_nodes())
 
     def _on_event(self, event: Event) -> None:
         """Callback з EventEngine -> зберегти в БД, оновити вкладку подій і системне повідомлення."""
@@ -1615,8 +1693,6 @@ class MainWindow(QMainWindow):
             return   # тип події вимкнено в налаштуваннях
         self._db.insert_event(event)
         self._tab_events.add_event(event)
-        if event.level in (EventLevel.WARNING, EventLevel.CRITICAL):
-            self._lbl_status.setText(render_msg(event.description))
         # Рішення, чи спливати, - у _notify_tray (у т.ч. INFO-події про незнайомі пристрої)
         self._notify_tray(event)
 
@@ -1759,9 +1835,6 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def _update_status(self) -> None:
-        self._lbl_time.setText(
-            time.strftime("  %H:%M:%S  ", time.localtime())
-        )
         # Оновити аптайм у сайдбарі
         if hasattr(self, "_info_uptime") and hasattr(self, "_sidebar_uptime_start"):
             elapsed = int(time.time() - self._sidebar_uptime_start)

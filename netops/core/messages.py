@@ -27,6 +27,7 @@ CODES = {
     "ev_device_new_hint": N_("New device detected: {name} ({vendor}) - possibly the same as {match}"),
     "ev_device_lost": N_("Device not responding: {name}"),
     "ev_speed": N_("Measured link capacity: {mbps} Mbps"),
+    "ev_speed_iperf": N_("Measured link capacity (iperf3): download {down} Mbps, upload {up} Mbps"),
     "ev_link_ok": N_("Link {id}: load back to normal ({util}%)"),
     "ev_link_warn": N_("Link {id}: utilization {util}% > {thr}%"),
     "ev_link_crit": N_("Link {id}: CRITICAL utilization {util}% > {thr}%"),
@@ -48,6 +49,11 @@ CODES = {
     "ev_ipv4_back": N_("IPv4 is available again"),
     "ev_data_warn": N_("Mobile data this month: {used} of {limit} ({pct}%)"),
     "ev_data_over": N_("Mobile data limit reached: {used} of {limit} this month"),
+    # Відмова й відновлення каналів (версія 0.4.5)
+    "ev_gw_down": N_("No connection to the gateway {ip}: this PC is cut off from the local network"),
+    "ev_gw_up": N_("Connection to the gateway {ip} restored"),
+    "ev_wan_down": N_("No internet connection: the gateway responds, but DNS and external hosts do not"),
+    "ev_wan_up": N_("Internet connection restored"),
 }
 
 # Підписи цілей ping у повідомленнях

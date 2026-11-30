@@ -65,6 +65,8 @@ def export_csv(directory: Path, graph: NetworkGraph, db: Database) -> List[Path]
         w = csv.writer(f, delimiter=";")
         w.writerow(_columns("id", "type", "ip", "mac", "vendor", "name", "model", "state", "last_seen"))
         for n in graph.get_all_nodes():
+            if n.is_virtual:
+                continue                       # уявні вузли «що, якби» - не частина мережі
             w.writerow([n.id, node_type_label(n.node_type), n.ip or "", n.mac or "", vendor_label(n.vendor),
                         node_name_label(n.known_name()), _model(n), node_state_label(n.state), _ts(n.last_seen)])
     written.append(p)
@@ -74,6 +76,8 @@ def export_csv(directory: Path, graph: NetworkGraph, db: Database) -> List[Path]
         w = csv.writer(f, delimiter=";")
         w.writerow(_columns("id", "from", "to", "type", "capacity", "rx", "tx", "util_pct", "state"))
         for lk in graph.get_all_links():
+            if lk.is_virtual:
+                continue
             util = lk.utilization
             w.writerow([lk.id, lk.src_id, lk.dst_id, link_type_label(lk.link_type),
                         f"{(lk.capacity_bps or 0) / 1e6:.1f}" if lk.capacity_bps else "",
@@ -98,8 +102,8 @@ def export_html(path: Path, graph: NetworkGraph, db: Database, recommendations: 
     title = title or _("Dead Zone — network report")
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    nodes = graph.get_all_nodes()
-    links = graph.get_all_links()
+    nodes = [n for n in graph.get_all_nodes() if not n.is_virtual]     # без уявних вузлів «що, якби»
+    links = [lk for lk in graph.get_all_links() if not lk.is_virtual]
     lan = [n for n in nodes if n.node_type.value != "hop" and n.node_type.value != "internet"]
     online = sum(1 for n in lan if n.state == NodeState.ONLINE)
     offline = sum(1 for n in lan if n.state == NodeState.OFFLINE)

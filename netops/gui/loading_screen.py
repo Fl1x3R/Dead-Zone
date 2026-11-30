@@ -4,12 +4,27 @@ import time
 from typing import Optional
 
 from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen, QRegion
+from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen, QRegion
 from PySide6.QtWidgets import QApplication, QDialog
 
 from netops.gui.animations import smoothstep, tween
 from netops.gui.theme import Colors, Fonts
 from netops.i18n import _
+
+
+def fitted_font(family: str, weight, text: str, size: int, max_width: float, max_height: float,
+                min_size: int = 8) -> QFont:
+    """
+    Шрифт розміром size, але не більшим, ніж дозволяє місце: текст будь-якою мовою вміщується
+    в max_width x max_height в один рядок (довгі переклади просто менші, а не обрізані).
+    """
+    font = QFont(family, max(size, min_size), weight)
+    while font.pointSize() > min_size:
+        metrics = QFontMetricsF(font)
+        if metrics.horizontalAdvance(text) <= max_width and metrics.height() <= max_height:
+            break
+        font.setPointSize(font.pointSize() - 1)
+    return font
 
 
 class LoadingScreen(QDialog):
@@ -82,14 +97,21 @@ class LoadingScreen(QDialog):
             self._status = status
             self.update()
 
-    def show_welcome(self, on_finished=None) -> None:
-        """Morph from the loading card into a welcome screen, then reveal the app."""
+    def show_welcome(self, on_finished=None, skip_welcome: bool = False) -> None:
+        """
+        Morph from the loading card into a welcome screen, then reveal the app.
+        skip_welcome - одразу відкрити програму без «Ласкаво просимо» (далі йде екран вибору мови,
+        який сам вітає користувача).
+        """
         if self._mode != "loading":
+            return
+        self._on_welcome_finished = on_finished
+        self._timer.stop()
+        if skip_welcome:
+            self._start_reveal()
             return
         self._mode = "welcome"
         self._transition_progress = 0.0
-        self._on_welcome_finished = on_finished
-        self._timer.stop()
         self._welcome_animation.start()
         self.update()
 
@@ -220,12 +242,18 @@ class LoadingScreen(QDialog):
 
     def _paint_welcome_card(self, painter: QPainter, card: QRectF) -> None:
         p = self._transition_progress
+        title = _("WELCOME")
+        title_rect = QRectF(card.left() + 32, card.center().y() - 62, card.width() - 64, 88)
         painter.setPen(QColor(Colors.ACCENT))
-        painter.setFont(QFont(Fonts.DISPLAY, int(30 + 34 * p), QFont.Weight.ExtraBold))
-        painter.drawText(QRectF(card.left() + 20, card.center().y() - 62, card.width() - 40, 88), Qt.AlignmentFlag.AlignCenter, _("WELCOME"))
+        painter.setFont(fitted_font(Fonts.DISPLAY, QFont.Weight.ExtraBold, title,
+                                    int(30 + 34 * p), title_rect.width(), title_rect.height()))
+        painter.drawText(title_rect, Qt.AlignmentFlag.AlignCenter, title)
+        subtitle = f"DEAD ZONE · {_('NETWORK MONITOR')}"
+        sub_rect = QRectF(card.left() + 24, card.center().y() + 36, card.width() - 48, 34)
         painter.setPen(QColor(Colors.TEXT_PRIMARY))
-        painter.setFont(QFont(Fonts.BODY, 12, QFont.Weight.DemiBold))
-        painter.drawText(QRectF(card.left() + 24, card.center().y() + 36, card.width() - 48, 34), Qt.AlignmentFlag.AlignCenter, f"DEAD ZONE · {_('NETWORK MONITOR')}")
+        painter.setFont(fitted_font(Fonts.BODY, QFont.Weight.DemiBold, subtitle, 12,
+                                    sub_rect.width(), sub_rect.height()))
+        painter.drawText(sub_rect, Qt.AlignmentFlag.AlignCenter, subtitle)
 
     def _paint_reveal(self, painter: QPainter) -> None:
         p = self._transition_progress

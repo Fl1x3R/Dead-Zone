@@ -301,6 +301,22 @@ class SettingsTab(QWidget):
         self._spn_ping.setRange(1, 60)
         lyt_intervals.addWidget(self._spn_ping)
 
+        # LAN-скан і маршрут (F-1.7, версія 0.4.5)
+        lyt_intervals.addWidget(self._reg(QLabel(), N_("LAN scan:")))
+        self._spn_lan = QSpinBox()
+        self._spn_lan.setRange(30, 600)
+        self._spn_lan.setSingleStep(10)
+        lyt_intervals.addWidget(self._spn_lan)
+
+        lyt_intervals.addWidget(self._reg(QLabel(), N_("Route:"),
+                                          N_("Route tracing to the internet. On a metered connection it runs "
+                                             "less often.")))
+        self._spn_route = QSpinBox()
+        self._spn_route.setRange(60, 3600)
+        self._spn_route.setSingleStep(60)
+        lyt_intervals.addWidget(self._spn_route)
+        lyt_intervals.addStretch()
+
         layout.addWidget(grp_intervals)
 
         # ── Розділ: Сповіщення та канали (F-4.8, F-1.6) ──────────────────
@@ -335,6 +351,16 @@ class SettingsTab(QWidget):
 
         self._chk_speedtest = self._reg(QCheckBox(), N_("Measure link capacity (test download once an hour)"))
         lyt_alerts.addWidget(self._chk_speedtest)
+
+        row_iperf = QHBoxLayout()
+        row_iperf.addWidget(self._reg(
+            QLabel(), N_("iperf3 server (optional):"),
+            N_("If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: "
+               "download and upload. Format: host or host:port.")))
+        self._txt_iperf = QLineEdit()
+        self._txt_iperf.setPlaceholderText("iperf.example.net:5201")
+        row_iperf.addWidget(self._txt_iperf, stretch=1)
+        lyt_alerts.addLayout(row_iperf)
 
         self._chk_capture = self._reg(
             QCheckBox(),
@@ -611,11 +637,14 @@ class SettingsTab(QWidget):
         self._txt_gw.setText(self._gateway_ip or str(s.get("router_ip", "") or ""))
         self._spn_traffic.setValue(int(float(s.get("interval_traffic_s", 1.0))))
         self._spn_ping.setValue(int(float(s.get("interval_ping_s", 5.0))))
+        self._spn_lan.setValue(int(float(s.get("interval_lan_scan_s", 60.0))))
+        self._spn_route.setValue(int(float(s.get("interval_tracert_s", 300.0))))
         self._spn_warn.setValue(int(float(s.get("warn_pct", 70.0))))
         self._spn_crit.setValue(int(float(s.get("crit_pct", 90.0))))
         self._spn_debounce.setValue(int(s.get("debounce_n", 3)))
         self._spn_wan.setValue(int(float(s.get("wan_capacity_mbps", 0))))
         self._chk_speedtest.setChecked(bool(s.get("speedtest_enabled", True)))
+        self._txt_iperf.setText(str(s.get("iperf3_server", "") or ""))
         self._chk_capture.setChecked(bool(s.get("packet_capture_enabled", False)))
         self._chk_notify_unknown.setChecked(bool(s.get("notify_only_unknown_devices", False)))
         notif = merged_config(s.get("notifications"))
@@ -662,11 +691,14 @@ class SettingsTab(QWidget):
         values: Dict[str, Any] = {
             "interval_traffic_s": float(self._spn_traffic.value()),
             "interval_ping_s": float(self._spn_ping.value()),
+            "interval_lan_scan_s": float(self._spn_lan.value()),
+            "interval_tracert_s": float(self._spn_route.value()),
             "warn_pct": float(self._spn_warn.value()),
             "crit_pct": float(self._spn_crit.value()),
             "debounce_n": int(self._spn_debounce.value()),
             "wan_capacity_mbps": int(self._spn_wan.value()),
             "speedtest_enabled": bool(self._chk_speedtest.isChecked()),
+            "iperf3_server": self._txt_iperf.text().strip(),
             "packet_capture_enabled": bool(self._chk_capture.isChecked()),
             "notify_only_unknown_devices": bool(self._chk_notify_unknown.isChecked()),
             "packet_display_percent": int(self._sld_divisor.value()),

@@ -393,7 +393,170 @@ class _ValueBubble(QWidget):
 
 
 
-class _KpiCard(QFrame):
+class _DetailPopup(QWidget):
+    """
+    Розширена інформація біля мишки над KPI-карткою (версія 0.4.5): той самий вигляд, що й значення
+    біля мишки на графіках, але кілька рядків - заголовок і «підпис: значення».
+    """
+
+    _PAD_X, _PAD_Y, _OFFSET, _GAP = 16, 10, 16, 4
+
+    def __init__(self) -> None:
+        super().__init__(None, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self._lines: list = []
+        self._title_font = QFont()
+        self._title_font.setFamilies([Fonts.DISPLAY, Fonts.BODY])
+        self._title_font.setPixelSize(14)
+        self._title_font.setWeight(QFont.Weight.ExtraBold)
+        self._font = QFont()
+        self._font.setFamilies([Fonts.BODY])
+        self._font.setPixelSize(12)
+        self._font.setWeight(QFont.Weight.DemiBold)
+
+    def lines(self) -> list:
+        return list(self._lines)
+
+    def set_lines(self, lines: list) -> None:
+        """Новий текст: розмір перераховується й вікно перемальовується лише тоді, коли текст змінився."""
+        lines = list(lines)
+        if lines == self._lines:
+            return
+        self._lines = lines
+        if not lines:
+            self.hide()
+            return
+        tm, bm = QFontMetrics(self._title_font), QFontMetrics(self._font)
+        width = max([tm.horizontalAdvance(lines[0])] + [bm.horizontalAdvance(line) for line in lines[1:]]) \
+            + 2 * self._PAD_X
+        height = tm.height() + (len(lines) - 1) * (bm.height() + self._GAP) + 2 * self._PAD_Y + self._GAP
+        if (width, height) != (self.width(), self.height()):
+            self.resize(width, height)
+        self.update()
+
+    def follow(self, global_pos) -> None:
+        """Пересунути до курсора (дешево: без перерахунку тексту й перемальовування)."""
+        if not self._lines:
+            return
+        width, height = self.width(), self.height()
+        x, y = global_pos.x() + self._OFFSET, global_pos.y() + self._OFFSET
+        screen = QApplication.screenAt(global_pos)
+        if screen is not None:
+            area = screen.availableGeometry()
+            if x + width > area.right():                       # біля краю - з іншого боку курсора
+                x = global_pos.x() - self._OFFSET - width
+            if y + height > area.bottom():
+                y = global_pos.y() - self._OFFSET - height
+        if (x, y) != (self.x(), self.y()):
+            self.move(x, y)
+        if not self.isVisible():
+            self.show()
+
+    def show_at(self, global_pos, lines: list) -> None:
+        self.set_lines(lines)
+        if self._lines:
+            self.follow(global_pos)
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        fill = QColor(Colors.APP_BG)
+        fill.setAlpha(225)
+        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+        painter.setPen(QPen(QColor(Colors.TEXT_PRIMARY), 1))
+        painter.setBrush(fill)
+        painter.drawRoundedRect(rect, 12, 12)
+        y = self._PAD_Y
+        for i, line in enumerate(self._lines):
+            font = self._title_font if i == 0 else self._font
+            painter.setFont(font)
+            painter.setPen(QColor(Colors.TEXT_PRIMARY if i == 0 else Colors.TEXT_MUTED))
+            h = QFontMetrics(font).height()
+            painter.drawText(QRectF(self._PAD_X, y, self.width() - 2 * self._PAD_X, h),
+                             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, line)
+            y += h + self._GAP + (self._GAP if i == 0 else 0)
+
+
+class _HoverDetails:
+    """
+    Домішка для KPI-карток: provider() -> список рядків, показ біля мишки, поки вона над карткою.
+    Дані рахуються при наведенні й далі раз на секунду (таймер), а рух мишки лише пересуває
+    готову підказку - інакше кожен рух (десятки на секунду) робив запити до БД і підвисав.
+    """
+
+    _popup: Optional[_DetailPopup] = None          # один на всю програму
+    _timer: Optional[QTimer] = None
+    _active = None                                 # картка, над якою зараз мишка
+    REFRESH_MS = 1000
+
+    def set_details(self, provider) -> None:
+        self._details_provider = provider
+        self.setMouseTracking(True)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover)
+
+    def details(self) -> list:
+        provider = getattr(self, "_details_provider", None)
+        try:
+            return list(provider()) if provider is not None else []
+        except Exception:      # noqa: BLE001  (підказка не має ламати дашборд)
+            return []
+
+    @classmethod
+    def popup(cls) -> _DetailPopup:
+        if _HoverDetails._popup is None:
+            _HoverDetails._popup = _DetailPopup()
+        return _HoverDetails._popup
+
+    @classmethod
+    def _refresh_active(cls) -> None:
+        card = _HoverDetails._active
+        if card is None or _HoverDetails._popup is None:
+            return
+        _HoverDetails._popup.set_lines(card.details())
+        _HoverDetails._popup.follow(QCursor.pos())
+
+    def _show_details(self, global_pos) -> None:
+        """Наведення: порахувати рядки один раз, показати й запустити оновлення раз на секунду."""
+        _HoverDetails._active = self
+        self.popup().show_at(global_pos, self.details())
+        if _HoverDetails._timer is None:
+            _HoverDetails._timer = QTimer()
+            _HoverDetails._timer.setInterval(self.REFRESH_MS)
+            _HoverDetails._timer.timeout.connect(_HoverDetails._refresh_active)
+        _HoverDetails._timer.start()
+
+    def _hide_details(self) -> None:
+        if _HoverDetails._active is not self:
+            return
+        _HoverDetails._active = None
+        if _HoverDetails._timer is not None:
+            _HoverDetails._timer.stop()
+        if _HoverDetails._popup is not None:
+            _HoverDetails._popup.hide()
+
+    def enterEvent(self, event) -> None:
+        self._show_details(event.globalPosition().toPoint())
+        super().enterEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:
+        if _HoverDetails._active is not self:
+            self._show_details(event.globalPosition().toPoint())
+        elif _HoverDetails._popup is not None:
+            _HoverDetails._popup.follow(event.globalPosition().toPoint())
+        super().mouseMoveEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self._hide_details()
+        super().leaveEvent(event)
+
+    def hideEvent(self, event) -> None:
+        self._hide_details()
+        super().hideEvent(event)
+
+
+class _KpiCard(_HoverDetails, QFrame):
     """Сучасна KPI-картка з двосторонніми акцентними смужками (зліва та справа)."""
 
     def __init__(
@@ -455,7 +618,7 @@ class _KpiCard(QFrame):
         self._sub_lbl.setText(subtitle)
 
 
-class _UtilizationBar(QFrame):
+class _UtilizationBar(_HoverDetails, QFrame):
     """Картка утилізації з прогрес-баром (F-3.2)."""
 
     def __init__(self, parent=None) -> None:
@@ -1153,6 +1316,15 @@ class DashboardTab(QWidget):
         controls_row.addStretch()
 
         root.addLayout(controls_row)
+
+        # ── Розширена інформація біля мишки над картками (F-6.1 - F-6.3, версія 0.4.5) ─────
+        self._kpi_rx.set_details(lambda: self._traffic_details("rx"))
+        self._kpi_tx.set_details(lambda: self._traffic_details("tx"))
+        self._kpi_rtt.set_details(lambda: self._ping_details("rtt"))
+        self._kpi_jitter.set_details(lambda: self._ping_details("jitter"))
+        self._kpi_loss.set_details(lambda: self._ping_details("loss"))
+        self._kpi_dev.set_details(self._devices_details)
+        self._kpi_util.set_details(self._utilization_details)
 
         # ── Основна зона: графіки ───────────────────────────────────────
         charts_widget = QWidget()
@@ -1938,4 +2110,152 @@ class DashboardTab(QWidget):
     def set_device_count(self, count: int) -> None:
         """Оновити KPI-картку кількості пристроїв."""
         self._kpi_dev.set_value(str(count))
+
+    # ------------------------------------------------------------------
+    # Загальний стан мережі (F-6.1 - F-6.3, версія 0.4.5)
+    # ------------------------------------------------------------------
+
+    def period_range(self, now: Optional[float] = None) -> tuple:
+        """(since, until) вибраного періоду; «реальний час» - остання година, «увесь час» - з початку."""
+        now = time.time() if now is None else now
+        if self._active_period == "custom" and self._custom_since_ts:
+            return self._custom_since_ts, (self._custom_until_ts or now)
+        if self._active_period == "all":
+            return 0.0, now
+        seconds = _PERIODS.get(self._active_period, 0) or 3600
+        return now - seconds, now
+
+    _STATE_TTL_S = 2.0
+
+    def network_state(self, now: Optional[float] = None) -> Dict[str, object]:
+        """
+        Пристрої онлайн, канали, несправні канали, попередження й аварії та середня утилізація за період.
+        Результат кешується на 2 с (підказка карток оновлюється раз на секунду й питає кілька разів).
+        """
+        key = (self._active_period, self._traffic_source, self._custom_since_ts, self._custom_until_ts,
+               self._link_capacity_bps())
+        cached = getattr(self, "_state_cache", None)
+        if now is None and cached is not None and cached[0] == key and time.monotonic() - cached[1] < self._STATE_TTL_S:
+            return cached[2]
+        state = self._compute_network_state(now)
+        if now is None:
+            self._state_cache = (key, time.monotonic(), state)
+        return state
+
+    def _compute_network_state(self, now: Optional[float] = None) -> Dict[str, object]:
+        from netops.core.models import LinkState, NodeState, NodeType
+
+        since, until = self.period_range(now)
+        nodes = self._graph.get_all_nodes()
+        links = [l for l in self._graph.get_all_links() if not (l.extra or {}).get("virtual")]
+        faulty = [l for l in links if l.state in (LinkState.WARNING, LinkState.CRITICAL, LinkState.DOWN)]
+        try:
+            counts = self._db.count_events(since, until)
+        except Exception:
+            counts = {}
+        avg_util = None
+        capacity = self._link_capacity_bps()
+        if capacity > 0:
+            source_id = "local:all_ifaces" if self._traffic_source == "local" else "router:wan"
+            try:
+                summary = self._db.metric_summary(source_id, since, until)
+                avg_bps = max(summary.get("avg_rx") or 0, summary.get("avg_tx") or 0)
+                if summary.get("count"):
+                    avg_util = min(avg_bps / capacity * 100.0, 100.0)
+            except Exception:
+                avg_util = None
+        return {
+            "devices": sum(1 for n in nodes if n.state == NodeState.ONLINE and not n.is_virtual
+                           and n.node_type not in (NodeType.HOP, NodeType.INTERNET, NodeType.ROUTER)),
+            "links": len(links),
+            "faulty": len(faulty),
+            "down": sum(1 for l in faulty if l.state == LinkState.DOWN),
+            "warnings": int(counts.get("WARNING", 0)),
+            "critical": int(counts.get("CRITICAL", 0)),
+            "avg_util": avg_util,
+        }
+
+    # --- рядки розширеної інформації для карток (показуються біля мишки) ---------------------------
+
+    def _period_title(self) -> str:
+        if self._active_period == "realtime":
+            return _("last hour")
+        return _(_PERIOD_TITLES.get(self._active_period, "")) if self._active_period in _PERIOD_TITLES else ""
+
+    def _source_title(self) -> str:
+        return _("Local PC") if self._traffic_source == "local" else _("Router WAN")
+
+    def _traffic_details(self, direction: str) -> list:
+        """Прийом / передача: зараз, середнє й максимум, джерело, ємність, утилізація зараз."""
+        local = self._traffic_source == "local"
+        history = (self._rx_history if direction == "rx" else self._tx_history) if local else ()
+        if local:
+            current = history[-1] if history else None
+        else:
+            current = self._router_rx if direction == "rx" else self._router_tx
+        lines = [_("Download") if direction == "rx" else _("Upload"),
+                 _("Source: {v}").format(v=self._source_title()),
+                 _("Now: {v}").format(v=_bps_str(current or 0))]
+        values = [v for v in history if v is not None]
+        if values:
+            lines.append(_("Average: {v}").format(v=_bps_str(sum(values) / len(values))))
+            lines.append(_("Maximum: {v}").format(v=_bps_str(max(values))))
+        capacity = self._link_capacity_bps()
+        lines.append(_("Link capacity: {v}").format(v=_bps_str(capacity) if capacity else _("unknown")))
+        if capacity and current is not None:
+            lines.append(_("Utilization now: {v}").format(v=_pct_str(min(current / capacity * 100, 100.0))))
+        return lines
+
+    def _event_lines(self) -> list:
+        state = self.network_state()
+        period = self._period_title()
+        return [_("Warnings ({period}): {n}").format(period=period, n=state["warnings"]),
+                _("Critical ({period}): {n}").format(period=period, n=state["critical"])]
+
+    def _ping_details(self, kind: str) -> list:
+        """RTT / jitter / втрати окремо для шлюзу, DNS і інтернету: зараз, середнє, максимум."""
+        title = {"rtt": "RTT", "jitter": _("Jitter"), "loss": _("Packet Loss")}[kind]
+        source = {"rtt": self._rtt_history, "jitter": self._jitter_history, "loss": self._loss_history}[kind]
+        fmt = _pct_str if kind == "loss" else _ms_str
+        names = {"gateway": _("Gateway"), "dns": "DNS", "external": _("Internet")}
+        lines = [title]
+        for label in ("gateway", "dns", "external"):
+            values = [v for v in source.get(label, ()) if v is not None]
+            if not values:
+                continue
+            lines.append(_("{target}: {now} (avg {avg} · max {max})").format(
+                target=names[label], now=fmt(values[-1]), avg=fmt(sum(values) / len(values)),
+                max=fmt(max(values))))
+        if len(lines) == 1:
+            lines.append(_("No measurements yet"))
+        if kind == "loss":
+            lines += self._event_lines()
+        return lines
+
+    def _devices_details(self) -> list:
+        from netops.core.models import NodeState, NodeType
+
+        nodes = [n for n in self._graph.get_all_nodes()
+                 if not n.is_virtual and n.node_type not in (NodeType.HOP, NodeType.INTERNET, NodeType.ROUTER)]
+        return [_("Devices"),
+                _("Online: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.ONLINE)),
+                _("Offline: {n}").format(n=sum(1 for n in nodes if n.state == NodeState.OFFLINE)),
+                _("Known in total: {n}").format(n=len(nodes)),
+                _("Marked as own: {n}").format(n=sum(1 for n in nodes if self._graph.is_trusted(n.id)))]
+
+    def _utilization_details(self) -> list:
+        """Утилізація: зараз, середня за період, ємність, канали й несправні канали, події за період."""
+        state = self.network_state()
+        lines = [_("Utilization"), _("Source: {v}").format(v=self._source_title())]
+        if self._util_history:
+            lines.append(_("Now: {v}").format(v=_pct_str(self._util_history[-1])))
+        avg = state["avg_util"]
+        lines.append(_("Average ({period}): {v}").format(
+            period=self._period_title(), v="—" if avg is None else _pct_str(avg)))
+        capacity = self._link_capacity_bps()
+        lines.append(_("Link capacity: {v}").format(v=_bps_str(capacity) if capacity else _("unknown")))
+        lines.append(_("Links: {n}").format(n=state["links"]))
+        faulty = str(state["faulty"]) + (_(" (failures: {n})").format(n=state["down"]) if state["down"] else "")
+        lines.append(_("Faulty links: {n}").format(n=faulty))
+        return lines + self._event_lines()
 

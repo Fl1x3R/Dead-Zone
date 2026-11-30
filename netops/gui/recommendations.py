@@ -8,12 +8,12 @@ gui/recommendations.py
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMessageBox, QPushButton,
+    QDialog, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton,
     QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QGraphicsDropShadowEffect,
 )
 
@@ -335,6 +335,8 @@ class _OptimizerPromoCard(QFrame):
 class RecommendationsTab(QWidget):
     """Вкладка рекомендацій щодо оптимізації мережі."""
 
+    graph_changed = Signal()      # «що, якби» додав або прибрав уявні вузли - перемалювати топологію
+
     def __init__(self, graph: NetworkGraph, db=None, parent=None,
                  warn_pct: float = 70.0, crit_pct: float = 90.0) -> None:
         super().__init__(parent)
@@ -403,7 +405,15 @@ class RecommendationsTab(QWidget):
         self._btn_what_if = QPushButton(_("What if…"))
         self._btn_what_if.setFixedHeight(34)
         self._btn_what_if.setStyleSheet(btn_style)
-        self._btn_what_if.clicked.connect(self._run_what_if)
+        self._what_if_menu = QMenu(self._btn_what_if)
+        self._act_link = self._what_if_menu.addAction("", self._run_what_if)
+        self._act_node = self._what_if_menu.addAction("", self._run_what_if_node)
+        self._what_if_menu.addSeparator()
+        self._act_clear = self._what_if_menu.addAction("", self._clear_what_if)
+        self._what_if_menu.aboutToShow.connect(
+            lambda: self._act_clear.setEnabled(bool(self._graph.virtual_nodes())))
+        self._btn_what_if.setMenu(self._what_if_menu)
+        self._retranslate_what_if()
         header_row.addWidget(self._btn_what_if)
 
         self._btn_export = QPushButton(_("Export report"))
@@ -486,6 +496,7 @@ class RecommendationsTab(QWidget):
         self._header.setText(_("Network Optimization Recommendations"))
         self._btn_analyze.setText(_("Analyze Network"))
         self._btn_what_if.setText(_("What if…"))
+        self._retranslate_what_if()
         self._btn_export.setText(_("Export report"))
         self._lbl_analysis_title.setText(_("Your network analysis"))
         if self._analysis_state == "hint":
@@ -542,6 +553,58 @@ class RecommendationsTab(QWidget):
         self._analysis_render = lambda: self._engine.what_if_text(src, dst, extra_bps)
         self._lbl_analysis_body.setText(self._analysis_render())
         self._show_analysis("#e0c00e")
+
+    def _retranslate_what_if(self) -> None:
+        self._act_link.setText(_("Additional link at the bottleneck…"))
+        self._act_node.setText(_("Add a node (router, mesh, LTE modem)…"))
+        self._act_clear.setText(_("Remove what-if nodes"))
+
+    def _what_if_candidates(self) -> list:
+        """Куди можна під'єднати уявний вузол: шлюз першим, далі роутери, комутатори й ПК (без хопів)."""
+        from netops.core.models import NodeType
+
+        gw = self._graph.gateway_id
+        nodes = [n for n in self._graph.get_all_nodes()
+                 if n.node_type not in (NodeType.HOP, NodeType.INTERNET)]
+        order = {NodeType.ROUTER: 1, NodeType.SWITCH: 2, NodeType.PC: 3}
+        return sorted(nodes, key=lambda n: (n.id != gw, order.get(n.node_type, 9), n.display_name()))
+
+    def ask_what_if_node(self, candidates: list):
+        """Діалог уявного вузла: значення або None (тести підмінюють)."""
+        from netops.gui.what_if_dialog import WhatIfNodeDialog
+
+        dlg = WhatIfNodeDialog(candidates, self)
+        return dlg.values() if dlg.exec() == QDialog.DialogCode.Accepted else None
+
+    def _run_what_if_node(self) -> None:
+        """«Що, якби» з вузлом (F-2.6): уявний вузол на графі й порівняння до / після."""
+        candidates = self._what_if_candidates()
+        if not candidates:
+            QMessageBox.information(self, _("What if"), _("The network has not been discovered yet."))
+            return
+        values = self.ask_what_if_node(candidates)
+        if not values:
+            return
+        before = self._graph.network_summary()
+        node_id = self._graph.add_virtual_node(
+            values["name"], values["node_type"], values["connect_to"], values["capacity_bps"],
+            values["uplink_bps"])
+        if node_id is None:
+            return
+        after = self._graph.network_summary()
+        name = self._graph.get_node(node_id).display_name()
+        self._analysis_state = "custom"
+        self._analysis_render = lambda: self._engine.what_if_node_text(name, before, after)
+        self._lbl_analysis_body.setText(self._analysis_render())
+        self._show_analysis("#e0c00e")
+        self.graph_changed.emit()
+
+    def _clear_what_if(self) -> None:
+        if self._graph.clear_virtual():
+            self._analysis_state = "hint"
+            self._lbl_analysis_body.setText(_(_ANALYSIS_HINT))
+            self._show_analysis("#737373")
+            self.graph_changed.emit()
 
     def _ask_export_format(self) -> str:
         """Запитати формат звіту: "html", "csv" або "" (скасовано). Кнопки перекладені самою програмою."""

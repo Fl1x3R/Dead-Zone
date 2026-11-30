@@ -22,6 +22,7 @@ from datetime import datetime, time as dtime
 from typing import Any, Dict, Optional
 
 from netops.core.models import Event, EventLevel, EventType
+from netops.i18n import N_
 
 MODE_POPUP = "popup"
 MODE_LOG = "log"
@@ -32,6 +33,19 @@ MODES = (MODE_POPUP, MODE_LOG, MODE_OFF)
 CATEGORIES = ("device_new", "device_online", "device_offline", "link_load", "latency", "loss",
               "data_usage", "speedtest", "system")
 _DEVICE_CATEGORIES = {"device_new", "device_online"}
+
+# Назви категорій без двокрапки (фільтр журналу подій, версія 0.4.5)
+CATEGORY_TITLES = {
+    "device_new":     N_("New device"),
+    "device_online":  N_("Device back online"),
+    "device_offline": N_("Device lost"),
+    "link_load":      N_("Links and failures"),
+    "latency":        N_("High latency"),
+    "loss":           N_("Packet loss"),
+    "data_usage":     N_("Mobile data limit"),
+    "speedtest":      N_("Capacity measured"),
+    "system":         N_("System messages"),
+}
 
 _CATEGORY_OF_TYPE: Dict[EventType, str] = {
     EventType.NODE_DISCOVERED: "device_new",

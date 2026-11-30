@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.4.4
+# Архітектура Dead Zone 0.4.5
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.4.4. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.4.5. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 
@@ -125,8 +125,10 @@ flowchart LR
 
 - Результат LAN-скану створює події про новий, зниклий і повернений пристрій. Вузол стає «офлайн» після 3 пропущених сканів.
 - `EventEngine.check_link()` викликається для каналу «шлюз → цей ПК» (за найзайнятішим адаптером) і для WAN (за лічильниками роутера): пороги 70/90 %, debounce `debounce_n`.
+- Відмова каналу (0.4.5): `MainWindow._check_link_failures()` за ping → `EventEngine.check_reachability()` (дебаунсинг, тиха початкова норма) → `NetworkGraph.set_link_down()` (`LinkState.DOWN`, `extra["down"]`). Канал «шлюз → ПК» — за шлюзом; WAN — лише коли шлюз відповідає, а DNS і зовнішній вузол ні. Події `LINK_DOWN` / `LINK_UP`; `check_link()` канал у відмові пропускає.
+- Журнал (0.4.5): `EventsTab` фільтрує події з БД за рівнем, категорією, періодом і текстом; видалення — `Database.delete_events()` після підтвердження.
 - Опис події зберігається як `msg:{код, параметри}` і перекладається під час показу; старі українські записи також розпізнаються.
-- Попередження й критичні події показуються в рядку стану та системним сповіщенням Windows.
+- Попередження й критичні події показуються в журналі «Події» та системним сповіщенням Windows (рядка стану з 0.4.5 немає).
 - `EventEngine.check_metric()` (сигнал `PingCollector.data_ready`) оцінює RTT і втрати кожної цілі ping окремими станами дебаунсингу; типи подій `LATENCY` і `LOSS`, перший стабільний стан «норма» без події.
 - Кожна подія проходить через `MainWindow._on_event()` → `_notify_tray()`. Рішення ухвалює `NotificationPolicy` (`core/notify_policy.py`) за блоком `notifications`: режим категорії (`popup` / `log` / `off`), тихі години, `notify_only_unknown_devices` для подій про пристрої. `off` — подія не пишеться навіть у журнал.
 - Трей: меню «Відкрити / Пауза / Вихід» (`show_from_tray`, `toggle_pause`, `quit_app`); `close_to_tray` перетворює закриття вікна на приховування. Автозапуск — `core/autostart.py` (`HKCU\...\Run`, `--minimized`, лише для exe).
@@ -138,7 +140,7 @@ flowchart LR
 
 Перевизначення користувача (`DeviceOverride`: назва, тип, нотатки, довіра) зберігаються в таблиці `device_overrides` за MAC. Граф тримає два набори вузлів: «сирі» (`_raw_nodes`, дані сканера) і показані (`_nodes`, з накладеним `_apply_override`). У таблицю `nodes` пишеться лише сирий вузол (`get_node_for_storage()`), тому скасування перевизначення повертає виявлені тип і назву і після перезапуску. Пріоритет: користувач → mDNS/UPnP → `classify_node` → OUI. API: `set_overrides`, `set_custom_name`, `set_custom_type`, `set_notes`, `set_trusted`, `mark_all_known_as_trusted`, `is_trusted`, `possible_match`.
 
-`RecommendationEngine` визначає: перевантажені канали з оцінкою паралельного каналу, вузьке місце до інтернету (max-flow/min-cut), точки відмови (articulation points), найзавантаженіші транзитні вузли; режим «Що, якби» перераховує ємність і навантаження. Функції `bridges()` та `alternative_paths()` у графі є, але в рекомендаціях ще не використовуються.
+`RecommendationEngine` визначає: перевантажені канали з оцінкою паралельного каналу, вузьке місце до інтернету (max-flow/min-cut), точки відмови (articulation points), найзавантаженіші транзитні вузли; режим «Що, якби» перераховує ємність і навантаження. `alternative_paths()` (0.4.5) — у панелі деталей вузла й у пораді про резервний канал, коли маршрут від шлюзу до інтернету один. «Що, якби» з вузлами (0.4.5): `add_virtual_node()` / `clear_virtual()` — уявні вузли `whatif:N` і канали `is_virtual` лише в пам'яті (не в БД, таблиці пристроїв і звітах), порівняння `network_summary()` до / після. Функція `bridges()` у графі є, але в рекомендаціях ще не використовується.
 
 ## Анімація топології
 
@@ -150,7 +152,9 @@ flowchart LR
 - `TopologyTab` — сцена, деталі вузла, розміщення (зберігаються в `data/layouts.json`), анімація.
 - `DevicesTab` — таблиця пристроїв LAN (`QAbstractTableModel` + `QSortFilterProxyModel`), пошук, фільтри, редагування (`DeviceEditDialog`), масове «Позначити всі як свої» з підтвердженням; оновлюється лише поки видима.
 - `EventsTab` — журнал за 30 днів.
-- `RecommendationsTab` — аналіз, «Що, якби», експорт звіту, довідкові поради.
+- `RecommendationsTab` — аналіз, «Що, якби» (канал на вузькому місці, уявний вузол через `gui/what_if_dialog.py`, прибрати уявні вузли; сигнал `graph_changed` перемальовує топологію), експорт звіту, довідкові поради.
+- `DashboardTab` — розширена інформація біля мишки над KPI-картками (`_HoverDetails` + `_DetailPopup`, 0.4.5): значення по цілях ping, канали, несправні канали, події й середня утилізація за вибраний період.
+- Рядка стану внизу вікна немає (0.4.5): `MainWindow._lbl_status` (`_StatusLog`) пише повідомлення програми в журнал як системні події.
 - `SettingsTab` — сторінка налаштувань (кнопка ⚙), зберігає лише змінені значення, має скидання.
 - `SetupScreen` — екран першого запуску: мова (морф-перехід), 16 мов-заглушок, пакети на топології.
 - `LoadingScreen` — анімований екран завантаження.
@@ -158,9 +162,9 @@ flowchart LR
 
 ## Сховище
 
-Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`, `presence`; індекси метрик `(id, ts)` і presence `(node_id, start_ts)`, `(end_ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб, закриті інтервали presence — `presence_retention_days` (90).
+Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`, `presence`, `data_usage` (байти мобільних даних за добу на лімітному з'єднанні); індекси метрик `(id, ts)` і presence `(node_id, start_ts)`, `(end_ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб, закриті інтервали presence — `presence_retention_days` (90).
 
-Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 4`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3); v4 — таблиця `presence` із DDL.
+Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 4`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3); v4 — таблиці `presence` і `data_usage` із DDL. Журнал подій: `get_events`, `count_events(since, until)` (кількість за рівнями — підказки дашборду), `delete_events()` (кнопка з підтвердженням); `metric_summary` повертає й середні rx/tx.
 
 `presence` — інтервали онлайн: `update_presence(online_ids)` після кожного LAN-скану, `close_presence()` на паузі й виході, `close_dangling_presence()` при відкритті (кінець — `nodes.last_seen`). `presence_seconds(since, until)` обрізає інтервали межами проміжку; на ньому побудовані колонка «Онлайн за 7 днів» (`DevicesTab`) і звіт за період (`build_period_report`, `export_period_html` з вбудованим SVG, `export_period_csv`).
 
@@ -172,4 +176,4 @@ flowchart LR
 
 ## Стек
 
-Python 3.12+, PySide6, pyqtgraph, NumPy, psutil, requests, zeroconf, scapy, pysnmp, NetworkX, SciPy, SQLite, gettext; pytest для тестів, PyInstaller для пакування.
+Python 3.12+, PySide6, pyqtgraph, NumPy, psutil, requests, zeroconf, scapy, pysnmp, NetworkX, SciPy, SQLite, gettext, keyring (секрети), winrt-Windows.Networking.Connectivity (лімітне з'єднання); iperf3 — необов'язкова зовнішня програма; pytest і pytest-httpserver для тестів, PyInstaller для пакування.

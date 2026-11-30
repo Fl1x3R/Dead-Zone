@@ -534,11 +534,12 @@ class Database:
         assert self._conn
         until_ts = time.time() if until_ts is None else until_ts
         row = self._conn.execute(
-            "SELECT AVG(rtt_ms) AS rtt, AVG(loss_pct) AS loss, COUNT(*) AS n, MIN(ts) AS first "
-            "FROM metrics WHERE id = ? AND ts >= ? AND ts <= ?",
+            "SELECT AVG(rtt_ms) AS rtt, AVG(loss_pct) AS loss, AVG(rx_bps) AS rx, AVG(tx_bps) AS tx, "
+            "COUNT(*) AS n, MIN(ts) AS first FROM metrics WHERE id = ? AND ts >= ? AND ts <= ?",
             (obj_id, since_ts, until_ts),
         ).fetchone()
-        return {"rtt": row["rtt"], "loss": row["loss"], "count": row["n"], "first_ts": row["first"]}
+        return {"rtt": row["rtt"], "loss": row["loss"], "avg_rx": row["rx"], "avg_tx": row["tx"],
+                "count": row["n"], "first_ts": row["first"]}
 
     # ------------------------------------------------------------------
     # Events
@@ -582,6 +583,23 @@ class Database:
         params.append(limit)
         rows = self._conn.execute(query, params).fetchall()
         return [_row_to_event(r) for r in rows]
+
+    def delete_events(self) -> int:
+        """Видалити всі події з журналу (кнопка з підтвердженням на сторінці «Події»). Повертає кількість."""
+        with self._cursor() as cur:
+            cur.execute("DELETE FROM events")
+            return cur.rowcount
+
+    def count_events(self, since_ts: float, until_ts: Optional[float] = None) -> Dict[str, int]:
+        """Кількість подій за рівнями за проміжок: {"INFO": n, "WARNING": n, "CRITICAL": n}."""
+        assert self._conn
+        until_ts = time.time() if until_ts is None else until_ts
+        rows = self._conn.execute(
+            "SELECT level, COUNT(*) FROM events WHERE ts >= ? AND ts <= ? GROUP BY level",
+            (since_ts, until_ts)).fetchall()
+        result = {level.value: 0 for level in EventLevel}
+        result.update({r[0]: int(r[1]) for r in rows})
+        return result
 
     # ------------------------------------------------------------------
     # Presence (історія доступності, версія 0.4.4)

@@ -78,6 +78,9 @@ _DEFAULTS: dict[str, Any] = {
     "wan_capacity_mbps":   0,
     # Вимір ємності каналу (F-1.6)
     "speedtest_enabled":   True,
+    # iperf3 (необов'язково, 0.4.5): сервер "host" або "host:port"; шлях до iperf3.exe (порожньо - з PATH)
+    "iperf3_server":       "",
+    "iperf3_path":         "",
     # Лімітне (мобільне) з'єднання (0.4.4): auto - як каже Windows (телефон / модем - лімітне), on, off
     "metered_mode":        "auto",
     "metered_save_traffic": True,       # на лімітному: без speedtest, traceroute у metered_traceroute_factor раз рідше

@@ -93,10 +93,10 @@ class EventEngine:
         if util is None:
             return  # ємність невідома — пропустити
 
-        # Визначаємо поточний рівень
+        # Відмову каналу повідомляє check_reachability (за ping) - тут лише навантаження
         if link.state == LinkState.DOWN:
-            level = "down"
-        elif util >= self.crit_pct:
+            return
+        if util >= self.crit_pct:
             level = "critical"
         elif util >= self.warn_pct:
             level = "warning"
@@ -152,6 +152,29 @@ class EventEngine:
                     self.loss_warn_pct if lvl == "warning" else self.loss_crit_pct),
             )
 
+    # ------------------------------------------------------------------
+    # Відмова / відновлення каналу (F-4.3, F-4.4, версія 0.4.5)
+    # ------------------------------------------------------------------
+
+    def check_reachability(self, obj_id: str, reachable: bool,
+                           make_event: Callable[[bool], Event]) -> Optional[bool]:
+        """
+        Чи є зв'язок через канал (шлюз відповідає / інтернет відповідає). Відмова - після debounce_n
+        вимірів поспіль, відновлення - так само; початковий стан «є зв'язок» події не створює.
+        Повертає усталений стан: True - зв'язок є, False - відмова, None - ще не усталився.
+        """
+        key = f"{obj_id}:reach"
+        self._process(obj_id=key, current_level="up" if reachable else "down", quiet_initial_ok=True,
+                      ok_level="up", make_event=lambda lvl: make_event(lvl == "up"))
+        state = self._states[key].last_emitted_level
+        return None if state is None else state == "up"
+
+    def reachability(self, obj_id: str) -> Optional[bool]:
+        state = self._states.get(f"{obj_id}:reach")
+        if state is None or state.last_emitted_level is None:
+            return None
+        return state.last_emitted_level == "up"
+
     @staticmethod
     def _grade(value: float, warn: float, crit: float) -> str:
         if value >= crit:
@@ -199,10 +222,11 @@ class EventEngine:
         current_level: str,
         make_event:    Callable[[str], Event],
         quiet_initial_ok: bool = False,
+        ok_level: str = "ok",
     ) -> None:
         """
         Загальна логіка дебаунсингу та генерації подій.
-        quiet_initial_ok - перший стабільний стан «ok» запам'ятати без події (нема з чого «повертатись»).
+        quiet_initial_ok - перший стабільний стан ok_level запам'ятати без події (нема з чого «повертатись»).
         """
         state = self._states.setdefault(obj_id, _ObjectState())
 
@@ -222,7 +246,7 @@ class EventEngine:
 
         first = state.last_emitted_level is None
         state.last_emitted_level = current_level
-        if quiet_initial_ok and first and current_level == "ok":
+        if quiet_initial_ok and first and current_level == ok_level:
             return
         event = make_event(current_level)
         self._on_event(event)

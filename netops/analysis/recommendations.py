@@ -104,6 +104,16 @@ class RecommendationEngine:
                     lost,
                 ).format(name=self._label(node_id), lost=lost))
 
+        # 3а. Єдиний маршрут від шлюзу до інтернету - резервного аплінку немає (F-5.5, F-5.6)
+        if gw and _INTERNET_NODE_ID in G:
+            routes = self.graph.alternative_paths(gw, _INTERNET_NODE_ID)
+            if len(routes) == 1:
+                recs.append(_(
+                    "There is only one route from the gateway to the internet ({hops} hops). If the provider "
+                    "fails, the whole network goes offline. A backup uplink (a second provider or an LTE "
+                    "modem with automatic failover) would remove this point of failure."
+                ).format(hops=len(routes[0]) - 1))
+
         # 4. Транзитні вузли, через які проходить найбільша частка трафіку (F-5.4)
         for node_id in self.graph.bottlenecks(top_n=2):
             if node_id in (gw, _INTERNET_NODE_ID):
@@ -114,6 +124,24 @@ class RecommendationEngine:
             ).format(name=self._label(node_id)))
 
         return recs
+
+    def what_if_node_text(self, name: str, before: dict, after: dict) -> str:
+        """Порівняння мережі до й після уявного вузла (F-2.6, F-5.7, T-8)."""
+        lines = [_("With «{name}» added:").format(name=name)]
+        if before["flow_bps"] is None and after["flow_bps"] is None:
+            lines.append(_("Internet bandwidth is unknown: set the WAN capacity in settings."))
+        else:
+            lines.append(_("Internet bandwidth: {before} → {after}.").format(
+                before=_mbps(before["flow_bps"]), after=_mbps(after["flow_bps"])))
+        lines.append(_("Routes from the gateway to the internet: {before} → {after}.").format(
+            before=before["routes"], after=after["routes"]))
+        lines.append(_("Single points of failure: {before} → {after}.").format(
+            before=before["spof"], after=after["spof"]))
+        if after["routes"] > before["routes"]:
+            lines.append(_("The network keeps internet access if the main provider fails."))
+        elif after == before:
+            lines.append(_("This node does not change bandwidth or redundancy: it only extends the network."))
+        return "\n".join(lines)
 
     def what_if_text(self, src_id: str, dst_id: str, extra_bps: float) -> str:
         """Текст результату режиму «що, якби» для додаткового каналу (F-2.6, T-8)."""

@@ -1,4 +1,4 @@
-# Команди для Dead Zone 0.4.4
+# Команди для Dead Zone 0.4.5
 
 Команди розраховані на PowerShell, запущений у корені репозиторію.
 
@@ -98,6 +98,8 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_presence.py` | Історія доступності: інтервали, час онлайн, очищення, аварійне завершення |
 | `tests/test_period_report.py` | Звіт за тиждень / місяць (HTML з SVG, CSV), колонка «Онлайн за 7 днів», пороги RTT і втрат |
 | `tests/test_router_drivers.py` | Драйвери роутерів на фікстурах (по дві версії прошивки), вибір драйвера, пояснення, вимкнення після помилок |
+| `tests/test_v045.py` | Відмова й відновлення каналу, журнал з фільтрами й пошуком, панель стану, альтернативні маршрути, «що, якби» з вузлами, інтервали, iperf3, підсумок soak |
+| `tests/test_loading_welcome.py` | «Ласкаво просимо» вміщується в картку, не показується перед вибором мови |
 | `tests/test_mobile_networks.py` | LTE-драйвери (Huawei HiLink, ZTE, Nighthawk M) на фікстурах, `netsh mbn` англійською й українською, лімітне з'єднання, хотспот телефону, IPv6-only і 464XLAT, лічильник мобільних даних |
 | `tests/test_mobile_window.py` | Головне вікно: speedtest на лімітному з'єднанні, хотспот без зонда роутера, ping/traceroute через IPv6, ліміт мобільних даних, сигнал у бічній панелі |
 | `tests/test_dhcp_and_router_names.py` | Розбір DHCP-пакетів, підказка про ОС, імена з DHCP і роутера в графі, підтверджені зв'язки лише з портом |
@@ -197,6 +199,18 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 
 ```powershell
 .\.venv\Scripts\python.exe -c "from netops.collectors.router.drivers.huawei import HuaweiHilinkDriver as D; d=D('192.168.8.1', 'admin', ''); print(d.detect(), d.mobile_signal())"
+```
+
+Тривалий прогін (сценарій T-9 ТЗ, CPU < 10 %, RAM < 300 МБ): запускає програму й раз на хвилину пише CPU і пам'ять у `logs\soak_*.csv`; `--pid <PID>` — стежити за вже запущеною, `--exe "dist\Dead Zone.exe"` — за зібраною:
+
+```powershell
+.\.venv\Scripts\python.exe tools\soak.py --hours 8
+```
+
+Вимір ємності через iperf3 (якщо `iperf3.exe` у `PATH`; підставте свій сервер):
+
+```powershell
+.\.venv\Scripts\python.exe -c "from netops.collectors.speedtest import find_iperf3, run_iperf3; e=find_iperf3(); print(e, run_iperf3(e, 'iperf.example.net', reverse=True)/1e6 if e else '')"
 ```
 
 Traceroute:

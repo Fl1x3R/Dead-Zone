@@ -99,7 +99,8 @@ def main() -> None:
                     if setup_screen is not None:
                         setup_screen.setFocus()
 
-                loading.show_welcome(close_loading_overlay)
+                # Далі екран вибору мови - він сам вітає користувача, тож «Ласкаво просимо» не показується
+                loading.show_welcome(close_loading_overlay, skip_welcome=setup_screen is not None)
 
             # Respect readiness and let the loading state be visible first.
             QTimer.singleShot(max(0, 1200 - loading_started.elapsed()), start_welcome)

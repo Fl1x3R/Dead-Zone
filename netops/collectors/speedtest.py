@@ -5,17 +5,26 @@ collectors/speedtest.py
 Ємність = максимальна виміряна швидкість прийому (біт/с). Вимір виконується рідко
 (за замовчуванням раз на годину), щоб не створювати постійного навантаження на канал.
 
+Якщо в налаштуваннях задано сервер iperf3 (iperf3_server) і iperf3.exe є в PATH або за iperf3_path,
+вимір іде через iperf3 - завантаження й вивантаження (версія 0.4.5); інакше - HTTPS-завантаження.
+
 Сигнали:
-    result_ready(dict) - {"bps": float, "bytes": int, "seconds": float}
+    result_ready(dict) - {"bps": float, "upload_bps"?: float, "method": "http" | "iperf3", ...}
 """
 from __future__ import annotations
 
+import json
 import logging
+import os
+import shutil
+import subprocess
 import time
+from typing import Optional
 
 from PySide6.QtCore import Signal
 
 from netops.collectors.base import BaseCollector
+from netops.config.settings import Settings
 from netops.core.packet_bus import INTERNET, SELF, emit_packet
 from netops.i18n import _
 
@@ -41,6 +50,32 @@ class SpeedtestCollector(BaseCollector):
         self.max_seconds = max_seconds
 
     def collect(self) -> None:
+        server = str(Settings.instance().get("iperf3_server", "") or "").strip()
+        exe = find_iperf3(str(Settings.instance().get("iperf3_path", "") or ""))
+        if server and exe:
+            if self._collect_iperf3(exe, server):
+                return
+            logger.info("Speedtest: iperf3 недоступний, вимір завантаженням файлу")
+        self._collect_http()
+
+    def _collect_iperf3(self, exe: str, server: str) -> bool:
+        """Вимір iperf3 (F-1.6): завантаження (-R) і вивантаження по 5 с. False - сервер не відповів."""
+        try:
+            down = run_iperf3(exe, server, reverse=True)
+            if not self._running:
+                return True
+            up = run_iperf3(exe, server, reverse=False)
+        except Iperf3Error as exc:
+            logger.warning("iperf3: %s", exc)
+            self.error_occurred.emit(_("iperf3 measurement failed: {error}").format(error=str(exc)[:80]))
+            return False
+        if not self._running:
+            return True
+        logger.info("iperf3: ↓ %.1f Мбіт/с, ↑ %.1f Мбіт/с", down / 1e6, up / 1e6)
+        self.result_ready.emit({"bps": down, "upload_bps": up, "method": "iperf3"})
+        return True
+
+    def _collect_http(self) -> None:
         import requests
 
         url = DOWNLOAD_URL.format(n=self.test_bytes)
@@ -68,4 +103,50 @@ class SpeedtestCollector(BaseCollector):
             return
         bps = total * 8 / elapsed
         logger.info("Speedtest: %.1f Мбіт/с (%d байт за %.1f с)", bps / 1e6, total, elapsed)
-        self.result_ready.emit({"bps": bps, "bytes": total, "seconds": elapsed})
+        self.result_ready.emit({"bps": bps, "bytes": total, "seconds": elapsed, "method": "http"})
+
+
+# ---------------------------------------------------------------------------
+# iperf3 (необов'язково): якщо користувач має iperf3.exe і сервер
+# ---------------------------------------------------------------------------
+
+class Iperf3Error(Exception):
+    pass
+
+
+def find_iperf3(configured: str = "") -> Optional[str]:
+    """Шлях до iperf3.exe: заданий у налаштуваннях або з PATH. Нічого не завантажується."""
+    if configured:
+        return configured if os.path.isfile(configured) else None
+    return shutil.which("iperf3")
+
+
+def parse_iperf3_json(text: str, reverse: bool) -> float:
+    """Швидкість (біт/с) з `iperf3 -J`: при -R - отримане цим ПК, інакше - надіслане."""
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise Iperf3Error("not JSON") from exc
+    if data.get("error"):
+        raise Iperf3Error(str(data["error"]))
+    end = data.get("end") or {}
+    part = end.get("sum_received" if reverse else "sum_sent") or end.get("sum") or {}
+    bps = part.get("bits_per_second")
+    if not isinstance(bps, (int, float)) or bps <= 0:
+        raise Iperf3Error("no result")
+    return float(bps)
+
+
+def run_iperf3(exe: str, server: str, reverse: bool, seconds: int = 5, timeout: float = 30.0) -> float:
+    host, _sep, port = server.partition(":")
+    cmd = [exe, "-c", host, "-J", "-t", str(seconds)]
+    if port.isdigit():
+        cmd += ["-p", port]
+    if reverse:
+        cmd.append("-R")
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise Iperf3Error(exc.__class__.__name__) from exc
+    return parse_iperf3_json(proc.stdout or "{}", reverse)

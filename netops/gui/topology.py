@@ -62,6 +62,7 @@ _EDGE_COLOR    = QColor(Colors.BORDER)
 _EDGE_WARN     = QColor(Colors.WARNING)
 _EDGE_CRIT     = QColor(Colors.CRITICAL)
 _EDGE_OK       = QColor(Colors.SUCCESS)
+_EDGE_DOWN     = QColor(Colors.CRITICAL).darker(160)   # відмова: темно-червоний, лінія крапками
 
 _NODE_RADIUS = 28   # радіус кола вузла
 
@@ -239,7 +240,9 @@ class EdgeItem(QGraphicsLineItem):
             width = 2.0
         else:
             state = self._link.state
-            if state == LinkState.CRITICAL:
+            if state == LinkState.DOWN:
+                color = _EDGE_DOWN
+            elif state == LinkState.CRITICAL:
                 color = _EDGE_CRIT
             elif state == LinkState.WARNING:
                 color = _EDGE_WARN
@@ -255,15 +258,25 @@ class EdgeItem(QGraphicsLineItem):
             width = 2.5
 
         # Припущений зв'язок (зірка без підтвердження роутером) малюється пунктиром
+        # Відмова - крапками (відрізняється від припущеного пунктиру і без кольору)
         inferred = bool(self._link and (self._link.extra or {}).get("inferred"))
-        style = Qt.PenStyle.DashLine if inferred else Qt.PenStyle.SolidLine
+        down = bool(self._link and self._link.state == LinkState.DOWN)
+        virtual = bool(self._link and self._link.is_virtual)          # «що, якби» - штрих-пунктир
+        if down:
+            style = Qt.PenStyle.DotLine
+        elif virtual:
+            style = Qt.PenStyle.DashDotLine
+        else:
+            style = Qt.PenStyle.DashLine if inferred else Qt.PenStyle.SolidLine
         pen = QPen(color, width, style)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         self.setPen(pen)
 
     def _update_label(self) -> None:
         extra = (self._link.extra or {}) if self._link else {}
-        if self._link and self._link.capacity_bps:
+        if self._link and self._link.state == LinkState.DOWN:
+            self._label.setPlainText(_("failure"))
+        elif self._link and self._link.capacity_bps:
             cap = self._link.capacity_bps
             util = self._link.utilization
             cap_str = _bps_short(cap)
@@ -555,6 +568,7 @@ class NodeDetailPanel(QFrame):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self._current_node: Optional[Node] = None
+        self.routes_fn = None          # node_id -> список маршрутів до інтернету (задає TopologyTab)
         self.setFixedWidth(270)
         self.setStyleSheet(f"""
             QFrame {{
@@ -608,6 +622,21 @@ class NodeDetailPanel(QFrame):
         else:
             self.show_empty()
 
+    def _routes_text(self, node: Node) -> str:
+        """«Маршрутів до інтернету: 2» (F-5.5); один маршрут - позначка «без резерву»."""
+        if self.routes_fn is None or node.node_type in (NodeType.INTERNET, NodeType.HOP) or node.is_virtual:
+            return ""
+        try:
+            paths = self.routes_fn(node.id)
+        except Exception:
+            return ""
+        if not paths:
+            return "{}:   {}".format(_("Routes to the internet"), _("not found yet"))
+        text = "{}:   {}".format(_("Routes to the internet"), len(paths))
+        if len(paths) == 1:
+            text += " — " + _("no backup")
+        return text
+
     def show_empty(self) -> None:
         self._current_node = None
         self._btn_rename.setVisible(False)
@@ -637,6 +666,9 @@ class NodeDetailPanel(QFrame):
             lines.append("{}:   {}".format(_("Own device"), _("Yes") if extra.get("trusted") else _("No")))
         if extra.get("notes"):
             lines.append("{}:   {}".format(_("Notes"), extra["notes"]))
+        routes_text = self._routes_text(node)
+        if routes_text:
+            lines.append(routes_text)
 
         if node.extra:
             lines.append("─" * 28)
@@ -762,6 +794,8 @@ class TopologyTab(QWidget):
         # Права частина: деталі вузла
         self._detail_panel = NodeDetailPanel()
         self._detail_panel.edit_requested.connect(self._on_edit_node)
+        # Альтернативні маршрути до інтернету в панелі деталей (F-5.5)
+        self._detail_panel.routes_fn = lambda node_id: self._graph.alternative_paths(node_id, "internet")
 
         root.addWidget(left, stretch=1)
         root.addWidget(self._detail_panel)
@@ -1235,6 +1269,10 @@ class TopologyTab(QWidget):
         self._scene.update_all_edges()
 
     @Slot()
+    def refresh_from_graph(self) -> None:
+        """Перемалювати сцену з графа (після «що, якби»: уявні вузли з'являються / зникають)."""
+        self._refresh_from_graph()
+
     def _refresh_from_graph(self) -> None:
         """Синхронізувати сцену з NetworkGraph повними Node (виробник, порти, сервіси, TTL не губляться)."""
         if self._graph.graph.number_of_nodes() == 0:
@@ -1306,7 +1344,8 @@ class TopologyTab(QWidget):
         known = {(src, dst) for src, dst, _link in edges}
         if gateway_id in items:
             for node_id, item in items.items():
-                if node_id == gateway_id or item.node().node_type in (NT.HOP, NT.INTERNET):
+                if node_id == gateway_id or item.node().node_type in (NT.HOP, NT.INTERNET) \
+                        or item.node().is_virtual:
                     continue
                 if (gateway_id, node_id) in known or (node_id, gateway_id) in known:
                     continue

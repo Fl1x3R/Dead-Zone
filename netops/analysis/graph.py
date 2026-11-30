@@ -859,7 +859,9 @@ class NetworkGraph:
         link.current_rx_bps = float(rx_bps or 0)
         link.current_tx_bps = float(tx_bps or 0)
         util = link.utilization
-        if util is None:
+        if (link.extra or {}).get("down"):
+            link.state = LinkState.DOWN               # відмова важливіша за навантаження
+        elif util is None:
             link.state = LinkState.UNKNOWN
         elif util >= crit_pct:
             link.state = LinkState.CRITICAL
@@ -868,6 +870,28 @@ class NetworkGraph:
         else:
             link.state = LinkState.OK
         self.update_link(link)
+
+    def set_link_down(self, link_id: str, down: bool, warn_pct: float = 70.0, crit_pct: float = 90.0) -> bool:
+        """
+        Відмова каналу (F-2.4): зв'язку через нього немає. Після відновлення стан знову рахується
+        за навантаженням. Повертає True, якщо стан змінився.
+        """
+        link = self._links.get(link_id)
+        if link is None:
+            return False
+        was_down = bool((link.extra or {}).get("down"))
+        if was_down == down:
+            return False
+        link.extra = dict(link.extra or {})
+        if down:
+            link.extra["down"] = True
+        else:
+            link.extra.pop("down", None)
+        self.set_link_load(link_id, link.current_rx_bps, link.current_tx_bps, warn_pct, crit_pct)
+        return True
+
+    def down_links(self) -> List[Link]:
+        return [link for link in self._links.values() if link.state == LinkState.DOWN]
 
     def wan_link_id(self) -> Optional[str]:
         """id каналу, що веде до вузла «Інтернет» (останній хоп traceroute)."""
@@ -946,9 +970,69 @@ class NetworkGraph:
             return None, []
         return float(value), [(u, v) for u in S for v in H.successors(u) if v in T]
 
-    def alternative_paths(self, src: str, dst: str) -> List[List[str]]:
-        """Альтернативні маршрути між вузлами (F-5.5)."""
+    # ------------------------------------------------------------------
+    # «Що, якби» з вузлами (F-2.6, версія 0.4.5): віртуальні вузли й канали лише в пам'яті
+    # ------------------------------------------------------------------
+
+    def add_virtual_node(self, name: str, node_type: NodeType, connect_to: str, capacity_bps: float,
+                         uplink_bps: float = 0.0) -> Optional[str]:
+        """
+        Додати уявний вузол (другий роутер, mesh-точку, LTE-модем), з'єднаний з connect_to каналом
+        capacity_bps; uplink_bps > 0 - у нього власний канал до інтернету (резервний аплінк).
+        Вузли й канали позначені is_virtual і в БД не потрапляють. Повертає id вузла або None.
+        """
+        if connect_to not in self._nodes or capacity_bps <= 0:
+            return None
+        n = 1
+        while f"whatif:{n}" in self._nodes:
+            n += 1
+        node_id = f"whatif:{n}"
+        name = " ".join(str(name or "").split())[:40] or f"What-if {n}"
+        self.update_node(Node(id=node_id, node_type=node_type, hostname=name, state=NodeState.ONLINE,
+                              is_virtual=True, extra={"what_if": True}))
+        self.update_link(Link(id=f"whatif:{connect_to}->{node_id}", src_id=connect_to, dst_id=node_id,
+                              link_type=LinkType.VIRTUAL, capacity_bps=float(capacity_bps), state=LinkState.OK,
+                              is_virtual=True, extra={"virtual": True}))
+        if uplink_bps > 0:
+            if _INTERNET_NODE_ID not in self._nodes:
+                self.update_node(Node(id=_INTERNET_NODE_ID, node_type=NodeType.INTERNET, hostname=INTERNET_NAME,
+                                      state=NodeState.ONLINE))
+            self.update_link(Link(id=f"whatif:{node_id}->{_INTERNET_NODE_ID}", src_id=node_id,
+                                  dst_id=_INTERNET_NODE_ID, link_type=LinkType.VIRTUAL,
+                                  capacity_bps=float(uplink_bps), state=LinkState.OK, is_virtual=True,
+                                  extra={"virtual": True}))
+        return node_id
+
+    def virtual_nodes(self) -> List[Node]:
+        return [n for n in self._nodes.values() if n.is_virtual and n.id.startswith("whatif:")]
+
+    def clear_virtual(self) -> int:
+        """Прибрати всі уявні вузли й канали. Повертає кількість прибраних вузлів."""
+        ids = [n.id for n in self.virtual_nodes()]
+        for node_id in ids:
+            self.remove_node(node_id)
+        return len(ids)
+
+    def network_summary(self) -> Dict[str, Any]:
+        """Пропускна здатність до інтернету, маршрути від шлюзу, точки відмови - для порівняння «що, якби»."""
+        flow, _cut = self.min_cut_to_internet()
+        gw = self._gateway_id
+        routes = len(self.alternative_paths(gw, _INTERNET_NODE_ID)) if gw else 0
+        spof = [n for n in self.articulation_points()
+                if n not in (gw, _INTERNET_NODE_ID) and not str(n).startswith(("hop:", "timeout:"))]
+        return {"flow_bps": flow, "routes": routes, "spof": len(spof)}
+
+    def alternative_paths(self, src: str, dst: str, cutoff: int = 20, limit: int = 10) -> List[List[str]]:
+        """
+        Альтернативні маршрути між вузлами (F-5.5), найкоротші першими. cutoff - найбільша довжина
+        (traceroute дає до 12 хопів), limit - не більше стількох маршрутів (перебір не вибухає).
+        """
+        from itertools import islice
+
+        if src not in self._g or dst not in self._g:
+            return []
         try:
-            return list(nx.all_simple_paths(self._g.to_undirected(), src, dst, cutoff=5))
+            paths = list(islice(nx.all_simple_paths(self._g.to_undirected(), src, dst, cutoff=cutoff), limit))
         except Exception:
             return []
+        return sorted(paths, key=len)
