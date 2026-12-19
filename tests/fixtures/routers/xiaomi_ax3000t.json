@@ -1,0 +1,15 @@
+{
+  "_source": "Xiaomi MiWiFi LuCI API, newer AX firmware variant that hashes the login with SHA-256 (same nonce scheme; key taken from the login page). The page here does not announce the mode, so the driver must fall back from SHA-1 to SHA-256. Router side of login is a simulator in tests/router_fixtures.py. EXPERIMENTAL",
+  "password": "pa$$w0rd",
+  "routes": [
+    {"method": "GET", "path": "/cgi-bin/luci/web", "text": "<html><body><script>var Encrypt = {key: '7f3e1d2c4b5a69788796a5b4c3d2e1f0'}; var deviceId = 'xq-ra82-0001';</script><span>Xiaomi Router AX3000T</span></body></html>"},
+    {"method": "POST", "path": "/cgi-bin/luci/api/xqsystem/login", "xiaomi_login": {"key": "7f3e1d2c4b5a69788796a5b4c3d2e1f0", "algo": "sha256", "token": "tokax"}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tokax/api/xqsystem/init_info", "json": {"code": 0, "model": "xiaomi.router.ra82", "hardware": "RA82", "romversion": "1.0.47"}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tokax/api/misystem/devicelist", "json": {"code": 0, "list": [
+      {"mac": "02:5B:00:00:00:01", "name": "iPhone", "type": 6, "isap": 0, "ip": [{"ip": "192.168.31.50"}]},
+      {"mac": "02:5B:00:00:00:02", "name": "Mesh-node", "type": 0, "isap": 1, "ip": [{"ip": "192.168.31.2"}]}
+    ]}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tokax/api/misystem/status", "json": {"code": 1523, "msg": "not supported"}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tokax/api/xqnetwork/wan_statistics", "json": {"code": 0, "statistics": {}}}
+  ]
+}

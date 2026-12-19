@@ -57,6 +57,11 @@ def _handler(route: dict, fx: dict):
             return _handler(sub, fx)(request)
         if "tplink" in route:
             return _tplink(request, route["tplink"], fx)
+        if "sim" in route:
+            from tests.router_sims import handle
+            return handle(request, route, fx)
+        if "xiaomi_login" in route:
+            return _xiaomi_login(request, route["xiaomi_login"], fx)
         if "ubus" in route:
             return _ubus(request, route["ubus"], fx.get("password", ""))
         if "soap" in route:
@@ -158,6 +163,24 @@ def _tplink(request, spec: dict, fx: dict):
         return Response("bad request", status=400)
     answer = {"success": True, "data": spec["status"]}
     return _rpc({"data": aes_encrypt_b64(json.dumps(answer), key, iv)})
+
+
+def _xiaomi_login(request, spec: dict, fx: dict):
+    """
+    Імітатор входу MiWiFi: перевіряє hash(nonce + hash(пароль + key)) обраним роутером алгоритмом
+    (spec["algo"]: sha1 | sha256), формат nonce і logtype; відповідає token або code 401.
+    """
+    from netops.collectors.router.drivers.xiaomi import password_hash
+
+    form = request.form
+    nonce = form.get("nonce", "")
+    fx.setdefault("_xiaomi_attempts", []).append(nonce)
+    ok_nonce = re.fullmatch(r"0_[^_]+_\d+_\d+", nonce) is not None
+    expected = password_hash(fx["password"], spec["key"], nonce, spec["algo"])
+    if ok_nonce and form.get("logtype") == "2" and form.get("username") == "admin" \
+            and form.get("password") == expected:
+        return _rpc({"code": 0, "token": spec["token"], "url": "/cgi-bin/luci/;stok=x/web/home"})
+    return _rpc({"code": 401, "msg": "not auth"})
 
 
 def _rpc(payload: dict):

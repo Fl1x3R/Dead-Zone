@@ -1,0 +1,16 @@
+{
+  "_source": "Mercusys Wi-Fi 6 routers (MR60X/MR80X listed by the open-source tplinkrouterc6u client as using the classic TP-Link LuCI login: login?form=keys/auth/login, RSA + AES-128-CBC, admin/status?form=all). MR70X assumed to be the same family - not verified on a live router. The router side is the TP-Link simulator in tests/router_fixtures.py. EXPERIMENTAL",
+  "password": "secret",
+  "routes": [
+    {"method": "GET", "path": "/webpages/index.html", "text": "<html><head><title>MERCUSYS</title></head><body><div id=\"logo\" class=\"mercusys-logo\"></div></body></html>"},
+    {"method": "POST", "path": "/cgi-bin/luci/;stok=/login", "tplink": {"username": "admin", "seq": 482910344, "stok": "mrstok", "model": "MR70X", "status": {}}},
+    {"method": "POST", "path": "/cgi-bin/luci/;stok=mrstok/admin/status", "tplink": {"username": "admin", "seq": 482910344, "stok": "mrstok", "status": {
+      "access_devices_wired": [{"macaddr": "02-7E-00-00-00-01", "ipaddr": "192.168.1.100", "hostname": "Gaming-PC"}],
+      "access_devices_wireless_host": [
+        {"macaddr": "02-7E-00-00-00-02", "ipaddr": "192.168.1.101", "hostname": "Pixel-8", "wire_type": "5G"},
+        {"macaddr": "02-7E-00-00-00-03", "ipaddr": "192.168.1.102", "hostname": "Smart-Plug", "wire_type": "2.4G"}
+      ],
+      "access_devices_wireless_guest": [{"macaddr": "02-7E-00-00-00-04", "ipaddr": "192.168.2.100", "hostname": "Guest", "wire_type": "2.4G"}]
+    }}}
+  ]
+}

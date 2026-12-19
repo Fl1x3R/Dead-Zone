@@ -1,0 +1,20 @@
+{
+  "_source": "Xiaomi MiWiFi LuCI API as implemented by the open-source clients python-xiaomi-miwifi and hass-miwifi: /cgi-bin/luci/web (key, deviceId), api/xqsystem/login (sha1(nonce + sha1(password + key))), misystem/devicelist (type 0 LAN, 1 2.4G, 2 5G, 3 guest), misystem/status dev[], xqnetwork/wan_statistics, xqsystem/init_info. Mi Router 4A style. The router side of login is a simulator in tests/router_fixtures.py. EXPERIMENTAL",
+  "password": "secret",
+  "routes": [
+    {"method": "GET", "path": "/cgi-bin/luci/web", "text": "<html><head><title>小米路由器</title></head><body><script>var GLOBALCONFIG = {ip: '192.168.31.1'}; var Encrypt = {key: 'a2ffa5c9be07488bbb04a3a47d3c5f6a', iv: '64175472480004614961023454661220', deviceId: '', nonce: ''}; Encrypt.deviceId = 'xq-r4a-0001'; deviceId: 'xq-r4a-0001'; </script><div class=\"miwifi\">MiWiFi</div></body></html>"},
+    {"method": "POST", "path": "/cgi-bin/luci/api/xqsystem/login", "xiaomi_login": {"key": "a2ffa5c9be07488bbb04a3a47d3c5f6a", "algo": "sha1", "token": "tok4a"}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tok4a/api/xqsystem/init_info", "json": {"code": 0, "hardware": "R4A", "romversion": "3.0.27", "routername": "Xiaomi_1A2B", "countrycode": "CN"}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tok4a/api/misystem/devicelist", "json": {"code": 0, "mac": "02:5A:00:00:00:00", "list": [
+      {"mac": "02:5A:00:00:00:01", "name": "Redmi-Note-12", "oname": "Redmi-Note-12", "type": 2, "isap": 0, "parent": "", "ip": [{"ip": "192.168.31.101", "upspeed": "0", "downspeed": "1024", "online": "3600"}]},
+      {"mac": "02:5A:00:00:00:02", "name": "", "oname": "DESKTOP-4A", "type": 0, "isap": 0, "ip": [{"ip": "192.168.31.102", "online": "7200"}]},
+      {"mac": "02:5A:00:00:00:03", "name": "02:5A:00:00:00:03", "type": 1, "isap": 0, "ip": [{"ip": "192.168.31.103"}]},
+      {"mac": "02:5A:00:00:00:04", "name": "Guest-Phone", "type": 3, "isap": 0, "ip": []}
+    ]}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tok4a/api/misystem/status", "json": {"code": 0, "hardware": {"platform": "R4A", "version": "3.0.27", "mac": "02:5A:00:00:00:00"}, "dev": [
+      {"mac": "02:5A:00:00:00:01", "download": "52428800", "upload": "1048576", "downspeed": "1024", "upspeed": "0"},
+      {"mac": "02:5A:00:00:00:02", "download": "10485760", "upload": "2097152"}
+    ], "wan": {"downspeed": "2048", "upspeed": "512"}}},
+    {"method": "GET", "path": "/cgi-bin/luci/;stok=tok4a/api/xqnetwork/wan_statistics", "json": {"code": 0, "downspeed": "2048", "upspeed": "512", "statistics": {"download": "987654321", "upload": "123456789", "maxdownloadspeed": "12000000", "maxuploadspeed": "4000000"}}}
+  ]
+}

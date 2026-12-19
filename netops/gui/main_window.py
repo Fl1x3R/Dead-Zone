@@ -1894,6 +1894,7 @@ class MainWindow(QMainWindow):
                            if n.state.value == "online"
                            and n.node_type.value not in ("hop", "internet", "router"))
         self._tab_dashboard.set_device_count(online_count)
+        self._tab_settings.set_device_count(online_count)
         self._lbl_status.setText(
             _("Found {n} devices on the LAN").format(n=len(nodes))
             + (_(" (+{n} new)").format(n=len(new_ids)) if new_ids else "")

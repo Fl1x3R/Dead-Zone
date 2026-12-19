@@ -156,7 +156,7 @@ class SettingsTab(QWidget):
         self._fill_driver_combo()
 
         self._chk_experimental = self._reg(
-            QCheckBox(), N_("Allow experimental drivers (TP-Link, Huawei, ZTE, ASUS, NETGEAR, Tenda)"),
+            QCheckBox(), N_("Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"),
             N_("These drivers use unofficial web interfaces. They only read data and turn themselves off "
                "after the first error."))
         lyt.addWidget(self._chk_experimental)
@@ -443,6 +443,7 @@ class SettingsTab(QWidget):
         layout.addWidget(self._build_metered_group())
         layout.addWidget(self._build_notifications_group())
         layout.addWidget(self._build_background_group())
+        layout.addWidget(self._build_contact_group())
         layout.addStretch()
 
         # ── Нижня панель: повідомлення про збереження + кнопка «Зберегти» ───
@@ -613,6 +614,44 @@ class SettingsTab(QWidget):
         lyt.addWidget(self._chk_autostart)
         self._retranslate_autostart()
         return grp
+
+    def _build_contact_group(self) -> QGroupBox:
+        """Зв'язок з розробником (0.6.0 beta): лист у поштовій програмі користувача, нічого не надсилається само."""
+        grp = self._reg(QGroupBox(), N_("Contact the developer"))
+        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
+        lyt = QVBoxLayout(grp)
+        lyt.setSpacing(8)
+        hint = self._reg(QLabel(), N_("Found a problem or have an idea? Write to the developer: the letter opens in "
+                                      "your mail app, and you see the whole text before sending."))
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #737373; font-size: 11px;")
+        lyt.addWidget(hint)
+        row = QHBoxLayout()
+        self._btn_contact = self._reg(QPushButton(), N_("Report a problem or idea…"))
+        self._btn_contact.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_contact.clicked.connect(self.open_feedback)
+        row.addWidget(self._btn_contact)
+        row.addStretch()
+        lyt.addLayout(row)
+        return grp
+
+    def set_device_count(self, count: int) -> None:
+        """Кількість пристроїв онлайн - для технічних відомостей звіту."""
+        self._device_count = int(count)
+
+    def feedback_diagnostics(self):
+        from netops.core.feedback import Diagnostics
+
+        statuses = self._driver_statuses or []
+        return Diagnostics(language=current_language(), connection=self._lbl_connection.text(),
+                           router_method=self._probe_method,
+                           driver_status=[s.describe() for s in statuses if hasattr(s, "describe")],
+                           devices=getattr(self, "_device_count", -1))
+
+    def open_feedback(self) -> None:
+        from netops.gui.feedback_dialog import FeedbackDialog
+
+        FeedbackDialog(self.feedback_diagnostics(), self).exec()
 
     def _retranslate_autostart(self) -> None:
         self._chk_autostart.setText(_("Start with Windows (minimized to the tray)"))

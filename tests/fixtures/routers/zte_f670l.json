@@ -1,0 +1,16 @@
+{
+  "_source": "ZTE ZXHN F670L web API as implemented by the open-source clients zteScanner and zte_tracker: loginData login_entry (sess_token) / login_token (XML number), Password = sha256(password + token), SID cookie, menuData accessdev_landevs_lua.lua (OBJ_ACCESSDEV_ID) and wlan_client_stat_lua.lua (OBJ_WLAN_AD_ID). The ONT side is a simulator in tests/router_sims.py. EXPERIMENTAL",
+  "password": "secret",
+  "routes": [
+    {"method": "GET", "path": "/", "sim": "zte", "data": {
+      "accessdev_landevs_lua.lua": ["OBJ_ACCESSDEV_ID", [
+        {"_InstID": "DEV.LAN.1", "MACAddress": "02:F6:00:00:00:01", "IPAddress": "192.168.1.2", "HostName": "SmartTV", "AliasName": "LAN1"}
+      ]],
+      "wlan_client_stat_lua.lua": ["OBJ_WLAN_AD_ID", [
+        {"_InstID": "DEV.WIFI.AP1.AD1", "MACAddress": "02:f6:00:00:00:02", "IPAddress": "192.168.1.3", "HostName": "iPhone"},
+        {"_InstID": "DEV.WIFI.AP5.AD1", "MACAddress": "02:F6:00:00:00:03", "IPAddress": "192.168.1.4", "HostName": ""}
+      ]]
+    }},
+    {"method": "POST", "path": "/", "sim": "zte"}
+  ]
+}

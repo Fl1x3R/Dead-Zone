@@ -1,0 +1,9 @@
+{
+  "_source": "Huawei ONT firmware variant that takes the credentials only in the login cookie (Cookie=UserName:<user>:PassWord:<base64>:Language:english:id=-1) with x.X_HW_Token in the body, as in an open-source Huawei ONT script. The ONT side is a simulator in tests/router_sims.py. EXPERIMENTAL",
+  "password": "admin123",
+  "routes": [
+    {"method": "POST", "path": "/asp/GetRandCount.asp", "sim": "huawei_ont"},
+    {"method": "POST", "path": "/login.cgi", "sim": "huawei_ont", "username": "telecomadmin", "cookie_login": true},
+    {"method": "POST", "path": "/html/bbsp/common/GetLanUserDevInfo.asp", "sim": "huawei_ont", "devices_js": "var UserDevinfo = new Array(new USERDevice(\"x\",\"192.168.1.20\",\"02:8B:00:00:00:01\",\"LAN1\",\"IPv4\",\"PC\",\"Online\",\"DHCP\",\"10\",\"PC-1\",\"--\"),null);"}
+  ]
+}

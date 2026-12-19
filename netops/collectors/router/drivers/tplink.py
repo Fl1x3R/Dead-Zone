@@ -16,6 +16,7 @@ TP-Link Archer (нові прошивки з вебінтерфейсом LuCI: 
     access_devices_wired / access_devices_wireless_host / access_devices_wireless_guest - клієнти
     (macaddr, ipaddr, hostname, wire_type «2.4G» / «5G» / «6G»).
 Лише читання. Deco (мобільний застосунок) і Archer MR (LTE, протокол cgi_gdpr) - інші протоколи, не цей драйвер.
+Той самий протокол мають Wi-Fi-роутери Mercusys (MR60X, MR70X, MR80X) - для них є окремий драйвер mercusys.py.
 """
 
 from __future__ import annotations
@@ -91,6 +92,8 @@ class TplinkDriver(RouterDriver):
 
     def __init__(self, *args, **kw) -> None:
         super().__init__(*args, **kw)
+        # Як у вебінтерфейсі: без Referer/Origin частина прошивок (зокрема Mercusys) відповідає 403
+        self.session.headers.update({"Referer": f"{self.base_url}/webpages/index.html", "Origin": self.base_url})
         self._key, self._iv = _random_digits(), _random_digits()
         self._pwd_key: Optional[Tuple[str, str]] = None
         self._sign_key: Optional[Tuple[str, str]] = None

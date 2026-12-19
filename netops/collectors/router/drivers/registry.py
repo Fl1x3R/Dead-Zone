@@ -24,8 +24,13 @@ from netops.collectors.router.drivers.asus import AsusDriver
 from netops.collectors.router.drivers.base import (
     CAPABILITY_LABELS, MOBILE_SIGNAL, DriverAuthError, DriverError, RouterDriver,
 )
+from netops.collectors.router.drivers.cudy import CudyDriver
+from netops.collectors.router.drivers.dlink import DlinkHnapDriver
 from netops.collectors.router.drivers.huawei import HuaweiHilinkDriver
+from netops.collectors.router.drivers.huawei_ont import HuaweiOntDriver
+from netops.collectors.router.drivers.huawei_wifi import HuaweiWifiDriver
 from netops.collectors.router.drivers.keenetic import KeeneticDriver
+from netops.collectors.router.drivers.mercusys import MercusysDriver
 from netops.collectors.router.drivers.mikrotik import MikrotikDriver
 from netops.collectors.router.drivers.netgear import NetgearDriver
 from netops.collectors.router.drivers.netgear_lte import NetgearLteDriver
@@ -35,7 +40,9 @@ from netops.collectors.router.drivers.tenda import TendaDriver
 from netops.collectors.router.drivers.tplink import TplinkDriver
 from netops.collectors.router.drivers.tr064 import Tr064Driver
 from netops.collectors.router.drivers.unifi import UnifiDriver
+from netops.collectors.router.drivers.xiaomi import XiaomiDriver
 from netops.collectors.router.drivers.zte import ZteDriver
+from netops.collectors.router.drivers.zte_ont import ZteOntDriver
 from netops.i18n import N_, _
 
 logger = logging.getLogger(__name__)
@@ -44,7 +51,10 @@ DRIVER_CLASSES: Tuple[Type[RouterDriver], ...] = (
     MikrotikDriver, OpenWrtDriver, KeeneticDriver, UnifiDriver,   # офіційні API
     Tr064Driver, SnmpDriver,                                       # стандарти
     HuaweiHilinkDriver, ZteDriver, NetgearLteDriver,               # LTE-роутери (експериментально)
-    TplinkDriver, AsusDriver, NetgearDriver, TendaDriver,          # неофіційні (експериментально)
+    MercusysDriver, TplinkDriver, XiaomiDriver,                    # неофіційні (експериментально):
+    AsusDriver, NetgearDriver, TendaDriver,                        # Mercusys - перед TP-Link (той самий протокол)
+    DlinkHnapDriver, HuaweiWifiDriver, CudyDriver,                 # Cudy - після вузьких перевірок (LuCI-сторінка)
+    ZteOntDriver, HuaweiOntDriver,                                 # абонентські оптичні термінали провайдерів
 )
 _BY_NAME: Dict[str, Type[RouterDriver]] = {cls.name: cls for cls in DRIVER_CLASSES}
 

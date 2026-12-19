@@ -1,0 +1,16 @@
+{
+  "_source": "Huawei WiFi AX3 web API as implemented by the open-source huawei_mesh_router integration: csrf meta tags on /html/index.html, user_login_nonce / user_login_proof (PBKDF2-SHA256 proof with Huawei's HMAC argument order, csrf rotation, SessionID_R3 cookie), /api/system/HostInfo, /api/system/deviceinfo. The router side is a simulator in tests/router_sims.py. EXPERIMENTAL",
+  "password": "secret",
+  "routes": [
+    {"method": "GET", "path": "/html/index.html", "sim": "huawei_wifi"},
+    {"method": "POST", "path": "/api/system/user_login_nonce", "sim": "huawei_wifi"},
+    {"method": "POST", "path": "/api/system/user_login_proof", "sim": "huawei_wifi"},
+    {"method": "GET", "path": "/api/system/deviceinfo", "sim": "huawei_wifi", "deviceinfo": {"FriendlyName": "HUAWEI WiFi AX3", "custinfo": {"CustDeviceName": "WS7200"}, "SoftwareVersion": "10.0.5.18", "EmuiVersion": "1.0"}},
+    {"method": "GET", "path": "/api/system/HostInfo", "sim": "huawei_wifi", "hosts": [
+      {"MACAddress": "02:A3:00:00:00:01", "IPAddress": "192.168.3.10", "HostName": "HUAWEI_P40", "ActualName": "Dad's phone", "Active": true, "IsGuest": false, "InterfaceType": "5GHz", "rssi": -48},
+      {"MACAddress": "02:A3:00:00:00:02", "IPAddress": "192.168.3.11", "HostName": "NAS", "ActualName": "", "Active": true, "IsGuest": false, "InterfaceType": "Ethernet", "rssi": 0},
+      {"MACAddress": "02:A3:00:00:00:03", "IPAddress": "192.168.3.12", "HostName": "Guest-Tab", "ActualName": "", "Active": true, "IsGuest": true, "InterfaceType": "2.4GHz", "rssi": -70},
+      {"MACAddress": "02:A3:00:00:00:04", "IPAddress": "192.168.3.13", "HostName": "Away", "ActualName": "", "Active": false, "InterfaceType": "5GHz"}
+    ]}
+  ]
+}

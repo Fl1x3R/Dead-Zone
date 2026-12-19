@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.5.0
+# Архітектура Dead Zone 0.6.0 beta 1
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.5.0. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.6.0 beta 1. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 
@@ -106,7 +106,7 @@ flowchart LR
 Зонд вище відповідає лише за лічильники WAN. Клієнтів, імена й порти дають **драйвери** в `netops/collectors/router/drivers/`:
 
 - `base.py` — `RouterDriver` (`detect`, `login`, `clients`, `wan_counters`), можливості (`wan_counters`, `clients`, `client_names`, `ports`, `mobile_signal`), `ClientInfo`, `DriverError` / `DriverAuthError`. Драйвери лише читають; HTTP-клієнти власні, через `requests`.
-- Модулі: `mikrotik` (REST RouterOS 7), `openwrt` (ubus JSON-RPC), `keenetic` (RCI, challenge-response), `unifi` (класичний контролер і UniFi OS), `tr064` (SOAP + Digest, FRITZ!Box), `snmp` (ARP + BRIDGE-MIB); експериментальні `tplink` (LuCI Archer, RSA + AES через `cryptography`, 0.4.6), `asus`, `netgear`, `tenda` і LTE `huawei`, `zte`, `netgear_lte`.
+- Модулі: `mikrotik` (REST RouterOS 7), `openwrt` (ubus JSON-RPC), `keenetic` (RCI, challenge-response), `unifi` (класичний контролер і UniFi OS), `tr064` (SOAP + Digest, FRITZ!Box), `snmp` (ARP + BRIDGE-MIB); експериментальні `tplink` (LuCI Archer, RSA + AES через `cryptography`, 0.4.6), `mercusys` (той самий протокол, розпізнає бренд), `xiaomi` (MiWiFi: SHA-1/SHA-256 з nonce), `dlink` (HNAP, HMAC-MD5), `cudy` (LuCI: RSA-OAEP / salt+token / пароль), `huawei_wifi` (nonce + PBKDF2-SHA256-доказ, CSRF), оптичні термінали `zte_ont` і `huawei_ont`, `asus`, `netgear`, `tenda` і LTE `huawei`, `zte`, `netgear_lte` (0.6.0 beta).
 - Трафік клієнтів (0.4.6): можливість `CLIENT_TRAFFIC`, поля `ClientInfo.rx_bytes` / `tx_bytes` (з погляду клієнта) — MikroTik, OpenWrt, Keenetic, UniFi, ASUS. `core/client_traffic.ClientTrafficTracker` рахує прирости й пише погодинно в `client_traffic`; дані — у вікні дашборду «Топ пристроїв», колонці «Трафік, 24 год» і звіті за період.
 - `registry.py` — порядок перевірки (офіційні API → стандарти → експериментальні), `select_driver` (збережений `router_driver` першим; `router_driver_mode` = `auto` / `off` / ім'я драйвера; експериментальні — лише з `router_drivers_experimental`), `probe_driver` (ніколи не кидає виняток, повертає `DriverStatus`), `RouterDriverCollector` (експериментальний вимикається після першої помилки, інші — після трьох поспіль; сигнал `driver_failed`).
 - `MainWindow._DriverThread` перебирає драйвери у фоні після старту, після ручного зонду й після зміни логіну/драйвера в налаштуваннях. Стан кожного драйвера з поясненням видно на сторінці налаштувань.
@@ -160,7 +160,7 @@ flowchart LR
 - `DashboardTab` — вікна графіків «Топ пристроїв за трафіком» (`_TopDevicesChart`) і «Трафік за протоколами» (`_ProtocolChart`) (0.4.6, типово приховані); вікно «Сигнал Wi-Fi цього ПК» (0.5.0).
 - Підказки (0.5.0): `gui/hints.py` — звичайні спливаючі підказки вимкнено, пояснення значень і кнопок показуються лише з затиснутим лівим Ctrl; `gui/scrollbars.py` — єдиний вигляд смуг прокрутки.
 - Рядка стану внизу вікна немає (0.4.5): `MainWindow._lbl_status` (`_StatusLog`) пише повідомлення програми в журнал як системні події.
-- `SettingsTab` — сторінка налаштувань (кнопка ⚙), зберігає лише змінені значення, має скидання.
+- `SettingsTab` — сторінка налаштувань (кнопка ⚙), зберігає лише змінені значення, має скидання; блок «Зв'язатися з розробником» відкриває `gui/feedback_dialog.py` (0.6.0 beta): лист на `core/feedback.SUPPORT_EMAIL` через mailto: або Gmail, технічні відомості (`Diagnostics`) за згодою і без IP / MAC (`scrub`), програма сама нічого не надсилає.
 - `SetupScreen` — екран першого запуску: мова (морф-перехід), 16 мов-заглушок, пакети на топології.
 - `LoadingScreen` — анімований екран завантаження.
 - Навігація — виїзне меню (`SideMenu`).

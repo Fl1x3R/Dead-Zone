@@ -1,0 +1,10 @@
+{
+  "_source": "Cudy newer LuCI firmware (WR3000S 2.5.30+ per ha-cudy-router): admin/login returns salt/key/kdfiter/nonce, luci_password = base64(RSA-OAEP-SHA256(sha256(PBKDF2-SHA256(password, salt, kdfiter) + nonce))). The router side is a simulator in tests/router_sims.py. EXPERIMENTAL",
+  "password": "pa$$w0rd",
+  "routes": [
+    {"method": "GET", "path": "/cgi-bin/luci/", "sim": "cudy", "rsa": true, "login_page": "<html><body><span>HW: WR3000 V1.0</span><form method=\"post\" action=\"/cgi-bin/luci/\"><input type=\"hidden\" name=\"_csrf\" value=\"csrf-9\"/><input name=\"luci_username\" value=\"admin\"/><input type=\"password\" id=\"luci_password2\"/><input name=\"luci_password\" type=\"hidden\"/></form></body></html>", "devlist": ""},
+    {"method": "POST", "path": "/cgi-bin/luci/", "sim": "cudy", "rsa": true, "login_page": "<html><form action=\"/cgi-bin/luci/\"><input name=\"luci_password\"/></form></html>"},
+    {"method": "POST", "path": "/cgi-bin/luci/admin/login", "sim": "cudy", "rsa": true},
+    {"method": "GET", "path": "/cgi-bin/luci/admin/network/devices/devlist", "sim": "cudy", "rsa": true, "login_page": "<html><form action=\"/cgi-bin/luci/\"><input name=\"luci_password\"/></form></html>", "devlist": "<table><tbody><tr id=\"cbi-table-1\"><td>1</td><td><div>iPad</div><div>5G WiFi</div></td><td></td><td></td><td><div>192.168.10.50</div><div>02:CE:00:00:00:01</div></td></tr></tbody></table>"}
+  ]
+}

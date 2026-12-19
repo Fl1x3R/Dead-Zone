@@ -1,0 +1,9 @@
+{
+  "_source": "Huawei ONT (HG8145V5) web UI as used by open-source scripts: POST asp/GetRandCount.asp (token with UTF-8 BOM), POST login.cgi (UserName, PassWord = base64(password), Language, x.X_HW_Token; success page contains index.asp), POST html/bbsp/common/GetLanUserDevInfo.asp (new USERDevice(...) records: 1 IP, 2 MAC, 3 port, 6 status, 9 host name). The ONT side is a simulator in tests/router_sims.py. EXPERIMENTAL",
+  "password": "secret",
+  "routes": [
+    {"method": "POST", "path": "/asp/GetRandCount.asp", "sim": "huawei_ont"},
+    {"method": "POST", "path": "/login.cgi", "sim": "huawei_ont", "username": "root"},
+    {"method": "POST", "path": "/html/bbsp/common/GetLanUserDevInfo.asp", "sim": "huawei_ont", "devices_js": "<script language=\"JavaScript\" type=\"text/javascript\">\nvar UserDevinfo = new Array(new USERDevice(\"InternetGatewayDevice.LANDevice.1.X_HW_UserDev.1\",\"192\\x2e168\\x2e100\\x2e2\",\"02\\x3a8a\\x3a00\\x3a00\\x3a00\\x3a01\",\"SSID1\",\"IPv4\",\"Phone\",\"Online\",\"DHCP\",\"3600\",\"Redmi\\x2dNote\",\"--\"),new USERDevice(\"InternetGatewayDevice.LANDevice.1.X_HW_UserDev.2\",\"192.168.100.3\",\"02:8A:00:00:00:02\",\"LAN2\",\"IPv4\",\"PC\",\"Online\",\"DHCP\",\"7200\",\"DESKTOP-ONT\",\"--\"),new USERDevice(\"InternetGatewayDevice.LANDevice.1.X_HW_UserDev.3\",\"192.168.100.4\",\"02:8A:00:00:00:03\",\"SSID5\",\"IPv4\",\"Phone\",\"Offline\",\"DHCP\",\"0\",\"Old (phone)\",\"--\"),null);\n</script>"}
+  ]
+}
