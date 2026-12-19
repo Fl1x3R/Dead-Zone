@@ -21,8 +21,8 @@ from PySide6.QtWidgets import (QApplication, QGraphicsBlurEffect,
 # Dead Zone Optimizer (версія Pro) - окрема програма. Заповнюється, коли її EXE опубліковано:
 # пряме HTTPS-посилання на файл і його SHA256 (PowerShell: Get-FileHash "файл.exe").
 # Поки щось із двох порожнє, нічого не завантажується й не запускається.
-DOWNLOAD_URL = "https://github.com/Clenly/just-for-fun/releases/download/v2.0.0/DeadZoneOptimazer.exe"
-SHA256 = "4befa35abe6448cb44d5ebd0f618cc1a8136fce6c9774e471f416e8592451053"
+DOWNLOAD_URL = ""
+SHA256 = ""
 EXE_NAME = "DeadZoneOptimizer.exe"
 LOGO_PATH = ""                 # шлях до PNG-логотипу; порожньо = червоний текст DEAD ZONE
 
@@ -99,12 +99,12 @@ def is_published() -> bool:
 
 def install_path() -> str:
     """
-    Шлях для нового завантаження: використовуємо основну теку без створення додаткових папок.
+    Шлях для нового завантаження: щоразу нова порожня тека всередині теки програми.
     EXE з правами адміністратора підхоплює DLL зі своєї теки, тому в ній не повинно бути нічого стороннього.
     """
-    base = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "Microsoft", "Windows", "Explorer")
+    base = os.path.join(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir(), "DeadZone", "Optimizer")
     os.makedirs(base, exist_ok=True)
-    return os.path.join(base, EXE_NAME)
+    return os.path.join(tempfile.mkdtemp(prefix="app-", dir=base), EXE_NAME)
 
 
 

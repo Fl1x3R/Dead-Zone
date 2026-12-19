@@ -134,8 +134,8 @@ def asset_path(name: str) -> Path:
 
 
 # Image resources live beside this module; callers use these shared paths.
-LOGO_PATH = asset_path("Logo.png")
 APP_ICON_PATH = ICONS_DIR / "icon.ico"
+LOGO_PATH = APP_ICON_PATH
 
 
 

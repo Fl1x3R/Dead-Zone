@@ -14,9 +14,6 @@ for pkg in ('netops', 'pysnmp', 'pyqtgraph', 'zeroconf', 'scapy', 'keyring', 'wi
     binaries += tmp_ret[1]
     hiddenimports += tmp_ret[2]
 
-datas += [
-    ('netops/gui/Logo.png', 'netops/gui'),
-]
 # Каталоги перекладів (gettext): без .mo застосунок показує англійські рядки
 datas += [
     (str(mo_path), str(mo_path.parent))

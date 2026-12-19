@@ -44,8 +44,6 @@ def main() -> None:
 
     # Встановлення іконки додатку
     icon_path = Path(__file__).resolve().parent / "assets" / "ico" / "icon.ico"
-    if not icon_path.exists():
-        icon_path = Path(__file__).resolve().parent / "gui" / "Logo.png"
     if icon_path.exists():
         app.setWindowIcon(QIcon(str(icon_path)))
 

@@ -436,11 +436,8 @@ class MainWindow(QMainWindow):
         self._retranslate_menu_hints()
 
         # Встановлення іконки вікна
-        icon_path = APP_ICON_PATH
-        if not icon_path.exists():
-            icon_path = LOGO_PATH
-        if icon_path.exists():
-            self.setWindowIcon(QIcon(str(icon_path)))
+        if APP_ICON_PATH.exists():
+            self.setWindowIcon(QIcon(str(APP_ICON_PATH)))
 
         # Глобальний перехоплювач кліків для закриття сайдбару при кліку зовні (в режимі auto)
         app_inst = QApplication.instance()
