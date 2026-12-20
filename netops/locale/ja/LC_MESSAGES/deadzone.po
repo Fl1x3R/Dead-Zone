@@ -1,0 +1,2975 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Dead Zone\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: netops/analysis/forecast.py:77
+msgid "The internet link is already filled to {pct}% at its daily peaks. Consider a faster plan or moving heavy downloads to the night."
+msgstr "インターネット回線は毎日のピーク時にすでに {pct}% 使われています。より高速なプランか、大きなダウンロードを夜間に回すことを検討してください。"
+
+#: netops/analysis/forecast.py:79
+msgid "At the current growth the internet link will reach {target}% at daily peaks in about {weeks} weeks (now {pct}%, +{slope} points a week, based on {days} days)."
+msgstr "現在の増加ペースでは、約 {weeks} 週間後にピーク時の回線使用率が {target}% に達します（現在 {pct}%、週 +{slope} ポイント、{days} 日分のデータ）。"
+
+#: netops/analysis/recommendations.py:104
+msgid "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. A backup link or a separate router would help this segment."
+msgid_plural "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. A backup link or a separate router would help this segment."
+msgstr[0] "単一障害点: {name}。故障すると {lost} 台のノードがゲートウェイから切断されます。予備回線か別のルーターがあると改善します。"
+
+#: netops/analysis/recommendations.py:116
+msgid "There is only one route from the gateway to the internet ({hops} hops). If the provider fails, the whole network goes offline. A backup uplink (a second provider or an LTE modem with automatic failover) would remove this point of failure."
+msgstr "ゲートウェイからインターネットへの経路は 1 つだけです（{hops} ホップ）。プロバイダーが停止すると全体がオフラインになります。予備回線（別のプロバイダーや自動切替の LTE モデム）でこの障害点をなくせます。"
+
+#: netops/analysis/recommendations.py:126
+msgid "Node {name} carries the largest share of transit traffic between network devices. It is overloaded first, so it is better to offload it."
+msgstr "ノード {name} は機器間の中継トラフィックを最も多く担っています。最初に過負荷になるため、負荷を減らすのがおすすめです。"
+
+#: netops/analysis/recommendations.py:141
+msgid "With «{name}» added:"
+msgstr "「{name}」を追加した場合:"
+
+#: netops/analysis/recommendations.py:143
+#: netops/analysis/recommendations.py:169
+msgid "Internet bandwidth is unknown: set the WAN capacity in settings."
+msgstr "インターネット帯域が不明です。設定で WAN 容量を指定してください。"
+
+#: netops/analysis/recommendations.py:145
+#: netops/analysis/recommendations.py:171
+msgid "Internet bandwidth: {before} → {after}."
+msgstr "インターネット帯域: {before} → {after}。"
+
+#: netops/analysis/recommendations.py:147
+msgid "Routes from the gateway to the internet: {before} → {after}."
+msgstr "ゲートウェイからの経路数: {before} → {after}。"
+
+#: netops/analysis/recommendations.py:149
+msgid "Single points of failure: {before} → {after}."
+msgstr "単一障害点: {before} → {after}。"
+
+#: netops/analysis/recommendations.py:152
+msgid "The network keeps internet access if the main provider fails."
+msgstr "主プロバイダーが停止してもインターネット接続は維持されます。"
+
+#: netops/analysis/recommendations.py:154
+msgid "This node does not change bandwidth or redundancy: it only extends the network."
+msgstr "このノードは帯域や冗長性を変えません。ネットワークを広げるだけです。"
+
+#: netops/analysis/recommendations.py:161
+msgid "Link {src} → {dst}: capacity {before} → {after}."
+msgstr "リンク {src} → {dst}: 容量 {before} → {after}。"
+
+#: netops/analysis/recommendations.py:164
+msgid "Current load: {load}; utilization {util_before} → {util_after}."
+msgstr "現在の負荷: {load}、使用率 {util_before} → {util_after}。"
+
+#: netops/analysis/recommendations.py:24
+#: netops/gui/main_window.py:1256
+msgid "unknown"
+msgstr "不明"
+
+#: netops/analysis/recommendations.py:25
+#: netops/gui/dashboard.py:305
+#: netops/gui/what_if_dialog.py:55
+msgid "Mbps"
+msgstr "Mbps"
+
+#: netops/analysis/recommendations.py:59
+msgid "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same capacity would lower utilization to about {after}. Option: move some devices to a wired connection or another Wi-Fi band."
+msgstr "リンク {src} → {dst}: 使用率 {util}%（容量 {cap}）。同じ容量のリンクを追加すると約 {after} に下がります。一部の機器を有線や別の Wi-Fi 帯に移す方法もあります。"
+
+#: netops/analysis/recommendations.py:70
+msgid "No known path from the gateway to the internet: check the connection to the router and the provider."
+msgstr "ゲートウェイからインターネットへの経路が分かりません。ルーターとプロバイダーの接続を確認してください。"
+
+#: netops/analysis/recommendations.py:76
+msgid "Internet bandwidth is limited to {value} (bottleneck: {edges}). The total outgoing traffic of the network cannot exceed this value."
+msgstr "インターネット帯域は {value} に制限されています（ボトルネック: {edges}）。ネットワーク全体の送信はこれを超えられません。"
+
+#: netops/analysis/recommendations.py:86
+msgid "A second link {src} → {dst} of the same capacity would raise internet bandwidth from {before} to {after}."
+msgstr "同じ容量の {src} → {dst} リンクを追加すると、インターネット帯域は {before} から {after} になります。"
+
+#: netops/analysis/report.py:104
+msgid "Dead Zone — network report"
+msgstr "Dead Zone — ネットワークレポート"
+
+#: netops/analysis/report.py:121
+msgid "No problems found."
+msgstr "問題は見つかりませんでした。"
+
+#: netops/analysis/report.py:131
+msgid "no"
+msgstr "いいえ"
+
+#: netops/analysis/report.py:131
+#: netops/gui/main_window.py:1308
+msgid "yes"
+msgstr "はい"
+
+#: netops/analysis/report.py:132
+msgid "Overloaded links (> {thr} %)"
+msgstr "過負荷のリンク（> {thr} %）"
+
+#: netops/analysis/report.py:133
+msgid "Events (last {n})"
+msgstr "イベント（直近 {n} 件）"
+
+#: netops/analysis/report.py:145
+msgid "Generated: {ts}"
+msgstr "作成日時: {ts}"
+
+#: netops/analysis/report.py:146
+msgid "Summary"
+msgstr "概要"
+
+#: netops/analysis/report.py:148
+msgid "Devices online"
+msgstr "オンラインの機器"
+
+#: netops/analysis/report.py:149
+msgid "Devices offline"
+msgstr "オフラインの機器"
+
+#: netops/analysis/report.py:150
+msgctxt "summary count"
+msgid "Links"
+msgstr "リンク"
+
+#: netops/analysis/report.py:152
+msgid "Double NAT / CGNAT on the path to the internet"
+msgstr "インターネットへの経路に二重 NAT / CGNAT があります"
+
+#: netops/analysis/report.py:154
+msgid "Recommendations"
+msgstr "おすすめ"
+
+#: netops/analysis/report.py:155
+msgid "Nodes"
+msgstr "ノード"
+
+#: netops/analysis/report.py:157
+msgid "Links"
+msgstr "リンク"
+
+#: netops/analysis/report.py:171
+msgid "DNS 1.1.1.1"
+msgstr "DNS 1.1.1.1"
+
+#: netops/analysis/report.py:171
+#: netops/gui/dashboard.py:259
+msgid "Gateway"
+msgstr "ゲートウェイ"
+
+#: netops/analysis/report.py:171
+msgid "Internet 8.8.8.8"
+msgstr "インターネット 8.8.8.8"
+
+#: netops/analysis/report.py:245
+#: netops/gui/devices_tab.py:161
+msgid "{h} h {m} min"
+msgstr "{h} 時間 {m} 分"
+
+#: netops/analysis/report.py:272
+msgid "Dead Zone — report for {days} days"
+msgstr "Dead Zone — {days} 日間のレポート"
+
+#: netops/analysis/report.py:273
+msgid "Period: {start} — {end}"
+msgstr "期間: {start} — {end}"
+
+#: netops/analysis/report.py:283
+msgid "Downloaded"
+msgstr "ダウンロード量"
+
+#: netops/analysis/report.py:283
+msgid "Uploaded"
+msgstr "アップロード量"
+
+#: netops/analysis/report.py:286
+msgid "No new devices."
+msgstr "新しい機器はありません。"
+
+#: netops/analysis/report.py:293
+msgid "Forecast of the internet link"
+msgstr "インターネット回線の予測"
+
+#: netops/analysis/report.py:297
+msgid "Latency measurements are kept for 7 days: averages cover the period since {ts}."
+msgstr "遅延の測定値は 7 日間保存されます。平均は {ts} 以降の期間です。"
+
+#: netops/analysis/report.py:311
+#: netops/analysis/report.py:313
+msgid "Time online"
+msgstr "オンライン時間"
+
+#: netops/analysis/report.py:314
+#: netops/analysis/report.py:409
+msgid "Share of the period"
+msgstr "期間に占める割合"
+
+#: netops/analysis/report.py:315
+msgid "New devices"
+msgstr "新しい機器"
+
+#: netops/analysis/report.py:317
+msgid "Events"
+msgstr "イベント"
+
+#: netops/analysis/report.py:318
+msgid "Count"
+msgstr "件数"
+
+#: netops/analysis/report.py:319
+msgid "Latency and packet loss"
+msgstr "遅延とパケット損失"
+
+#: netops/analysis/report.py:321
+msgid "Average RTT, ms"
+msgstr "平均 RTT (ms)"
+
+#: netops/analysis/report.py:321
+msgid "Average loss, %"
+msgstr "平均損失 (%)"
+
+#: netops/analysis/report.py:321
+#: netops/gui/topology.py:711
+msgid "Target"
+msgstr "宛先"
+
+#: netops/analysis/report.py:322
+msgid "Samples"
+msgstr "サンプル数"
+
+#: netops/analysis/report.py:409
+msgid "Time online, h"
+msgstr "オンライン時間 (時間)"
+
+#: netops/analysis/report.py:410
+msgid "Downloaded, MB"
+msgstr "ダウンロード (MB)"
+
+#: netops/analysis/report.py:410
+msgid "Uploaded, MB"
+msgstr "アップロード (MB)"
+
+#: netops/analysis/report.py:49
+msgid "IP"
+msgstr "IP"
+
+#: netops/analysis/report.py:49
+msgid "MAC"
+msgstr "MAC"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/events.py:248
+msgid "Type"
+msgstr "種類"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:694
+msgid "Vendor"
+msgstr "メーカー"
+
+#: netops/analysis/report.py:49
+msgid "id"
+msgstr "id"
+
+#: netops/analysis/report.py:50
+msgid "From"
+msgstr "始点"
+
+#: netops/analysis/report.py:50
+msgid "Last active"
+msgstr "最終アクティブ"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:700
+msgid "Model"
+msgstr "モデル"
+
+#: netops/analysis/report.py:50
+#: netops/analysis/report.py:313
+#: netops/analysis/report.py:316
+msgid "Name"
+msgstr "名前"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:35
+#: netops/gui/topology.py:691
+msgid "State"
+msgstr "状態"
+
+#: netops/analysis/report.py:51
+msgid "Capacity, Mbps"
+msgstr "容量 (Mbps)"
+
+#: netops/analysis/report.py:51
+msgid "Receive, bps"
+msgstr "受信 (bps)"
+
+#: netops/analysis/report.py:51
+msgid "To"
+msgstr "終点"
+
+#: netops/analysis/report.py:51
+msgid "Transmit, bps"
+msgstr "送信 (bps)"
+
+#: netops/analysis/report.py:52
+msgid "Utilization, %"
+msgstr "使用率 (%)"
+
+#: netops/analysis/report.py:52
+msgctxt "report column"
+msgid "Utilization"
+msgstr "使用率"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:318
+#: netops/gui/events.py:248
+msgid "Level"
+msgstr "レベル"
+
+#: netops/analysis/report.py:53
+#: netops/gui/events.py:248
+msgid "Object"
+msgstr "対象"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:316
+#: netops/gui/dashboard.py:143
+msgid "Time"
+msgstr "時刻"
+
+#: netops/analysis/report.py:54
+msgctxt "report column"
+msgid "Description"
+msgstr "説明"
+
+#: netops/collectors/capture.py:141
+msgid "Packet capture active"
+msgstr "パケットキャプチャ実行中"
+
+#: netops/collectors/capture.py:154
+msgid "Packet capture stopped: administrator rights or Npcap without restriction are required ({error})"
+msgstr "パケットキャプチャを停止しました: 管理者権限か制限なしの Npcap が必要です（{error}）"
+
+#: netops/collectors/capture.py:43
+msgid "Packet capture unavailable: scapy is not installed (pip install scapy)"
+msgstr "パケットキャプチャは使えません: scapy がインストールされていません（pip install scapy）"
+
+#: netops/collectors/capture.py:47
+msgid "Packet capture unavailable: Npcap is not installed (https://npcap.com)"
+msgstr "パケットキャプチャは使えません: Npcap がインストールされていません（https://npcap.com）"
+
+#: netops/collectors/capture.py:48
+msgid "Packet capture available"
+msgstr "パケットキャプチャを利用できます"
+
+#: netops/collectors/dhcp_sniff.py:154
+msgid "Passive DHCP listening is active"
+msgstr "DHCP の受動監視が動作中です"
+
+#: netops/collectors/dhcp_sniff.py:161
+msgid "Passive DHCP listening stopped ({error})"
+msgstr "DHCP の受動監視が停止しました（{error}）"
+
+#: netops/collectors/dns_check.py:85
+msgid "The router DNS ({router}) does not answer, but {server} does in {ms} ms. Set {server} as the DNS server in the router or Windows settings."
+msgstr "ルーターの DNS（{router}）は応答しませんが、{server} は {ms} ms で応答します。ルーターか Windows の DNS サーバーを {server} にしてください。"
+
+#: netops/collectors/dns_check.py:89
+msgid "The router DNS answers in {own} ms, while {server} answers in {ms} ms. Switching DNS to {server} would speed up opening websites."
+msgstr "ルーターの DNS は {own} ms、{server} は {ms} ms で応答します。DNS を {server} にするとサイトの表示が速くなります。"
+
+#: netops/collectors/lan_scan.py:724
+msgid "Network equipment (TTL>128)"
+msgstr "ネットワーク機器 (TTL>128)"
+
+#: netops/collectors/lan_scan.py:726
+msgid "Windows (TTL>64)"
+msgstr "Windows (TTL>64)"
+
+#: netops/collectors/lan_scan.py:727
+msgid "Linux / Android / Apple (TTL≤64)"
+msgstr "Linux / Android / Apple (TTL≤64)"
+
+#: netops/collectors/router/clients.py:132
+#: netops/collectors/router/snmp.py:93
+msgid "pysnmp is not installed"
+msgstr "pysnmp がインストールされていません"
+
+#: netops/collectors/router/clients.py:153
+msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
+msgstr "SNMP: ルーターが応答しません（コミュニティ名と SNMP の有効化を確認してください）"
+
+#: netops/collectors/router/drivers/base.py:36
+msgid "WAN traffic"
+msgstr "WAN トラフィック"
+
+#: netops/collectors/router/drivers/base.py:37
+msgid "clients"
+msgstr "クライアント"
+
+#: netops/collectors/router/drivers/base.py:38
+msgid "client names"
+msgstr "クライアント名"
+
+#: netops/collectors/router/drivers/base.py:39
+msgid "ports"
+msgstr "ポート"
+
+#: netops/collectors/router/drivers/base.py:40
+msgid "client traffic"
+msgstr "クライアントの通信量"
+
+#: netops/collectors/router/drivers/base.py:41
+msgid "mobile signal"
+msgstr "モバイル電波"
+
+#: netops/collectors/router/drivers/registry.py:114
+#: netops/gui/settings_tab.py:184
+msgid " (experimental)"
+msgstr "（実験的）"
+
+#: netops/collectors/router/drivers/registry.py:70
+msgid "works"
+msgstr "動作中"
+
+#: netops/collectors/router/drivers/registry.py:71
+msgid "router type not recognized"
+msgstr "ルーターの種類を認識できません"
+
+#: netops/collectors/router/drivers/registry.py:72
+msgid "router login and password are required"
+msgstr "ルーターのログイン名とパスワードが必要です"
+
+#: netops/collectors/router/drivers/registry.py:73
+msgid "the router rejected the login or password"
+msgstr "ルーターがログイン名かパスワードを拒否しました"
+
+#: netops/collectors/router/drivers/registry.py:74
+msgid "stopped after an error: {detail}"
+msgstr "エラーのため停止しました: {detail}"
+
+#: netops/collectors/router/drivers/registry.py:75
+msgid "experimental; allow experimental drivers to try it"
+msgstr "実験的機能です。試すには実験的ドライバーを許可してください"
+
+#: netops/collectors/router/drivers/registry.py:79
+msgid "Without a router driver, clients come from the LAN scan, DHCP and DNS: names may be missing and ports are unknown. Enter the router login in the settings or enable SNMP on the router."
+msgstr "ルータードライバーがない場合、クライアントは LAN スキャン、DHCP、DNS から取得します。名前が欠けたり、ポートが分からないことがあります。設定にルーターのログイン情報を入力するか、ルーターで SNMP を有効にしてください。"
+
+#: netops/collectors/speedtest.py:102
+msgid "Speed test: empty response"
+msgstr "速度テスト: 応答が空です"
+
+#: netops/collectors/speedtest.py:70
+msgid "iperf3 measurement failed: {error}"
+msgstr "iperf3 の測定に失敗しました: {error}"
+
+#: netops/collectors/speedtest.py:95
+msgid "Speed test unavailable: {error}"
+msgstr "速度テストは利用できません: {error}"
+
+#: netops/collectors/wifi.py:125
+msgid "Wi-Fi channel {ch} is crowded: {n} neighbouring networks overlap it. Switch the router to channel {best} ({m} networks)."
+msgstr "Wi-Fi チャンネル {ch} は混雑しています。近隣の {n} 個のネットワークが重なっています。ルーターをチャンネル {best}（{m} 個）に変更してください。"
+
+#: netops/collectors/wifi.py:130
+msgid "Your network is also available on 5 GHz: connect this PC to it for more speed and less interference."
+msgstr "このネットワークは 5 GHz でも利用できます。この PC を接続すると速くなり、干渉も減ります。"
+
+#: netops/collectors/wifi.py:133
+msgid "The 2.4 GHz band around you is very busy ({n} networks). If the router supports it, turn on 5 GHz."
+msgstr "周囲の 2.4 GHz 帯は非常に混雑しています（{n} 個）。ルーターが対応していれば 5 GHz を有効にしてください。"
+
+#: netops/collectors/wifi.py:138
+msgid "{n} neighbouring networks use the same {band} GHz channel {ch}. Choose another channel in the router settings."
+msgstr "近隣の {n} 個のネットワークが同じ {band} GHz のチャンネル {ch} を使っています。ルーター設定で別のチャンネルを選んでください。"
+
+#: netops/collectors/wifi.py:142
+msgid "Weak Wi-Fi signal on this PC ({pct}%): move closer to the router, or add a mesh point or a cable."
+msgstr "この PC の Wi-Fi 電波が弱いです（{pct}%）。ルーターに近づくか、メッシュ中継機やケーブルを追加してください。"
+
+#: netops/core/data_usage.py:105
+msgid "GB"
+msgstr "GB"
+
+#: netops/core/data_usage.py:105
+msgid "KB"
+msgstr "KB"
+
+#: netops/core/data_usage.py:105
+msgid "MB"
+msgstr "MB"
+
+#: netops/core/data_usage.py:116
+msgid "B"
+msgstr "B"
+
+#: netops/core/elevate.py:72
+msgid "Dead Zone Optimizer runs only on Windows"
+msgstr "Dead Zone Optimizer は Windows 専用です"
+
+#: netops/core/elevate.py:78
+#: netops/gui/instal.py:146
+msgid "File is corrupted: hash mismatch"
+msgstr "ファイルが壊れています: ハッシュが一致しません"
+
+#: netops/core/elevate.py:83
+msgid "Administrator rights were not granted, the Optimizer was not started"
+msgstr "管理者権限が許可されなかったため、Optimizer は起動しませんでした"
+
+#: netops/core/elevate.py:85
+msgid "Windows could not start the file (code {code})"
+msgstr "Windows がファイルを起動できませんでした（コード {code}）"
+
+#: netops/core/labels.py:145
+msgid "Hop {n}: no response"
+msgstr "ホップ {n}: 応答なし"
+
+#: netops/core/labels.py:22
+msgid "Link down"
+msgstr "リンク切断"
+
+#: netops/core/labels.py:22
+msgid "Link up"
+msgstr "リンク復旧"
+
+#: netops/core/labels.py:22
+msgid "Link warning"
+msgstr "リンク警告"
+
+#: netops/core/labels.py:23
+msgid "Link critical"
+msgstr "リンク重大"
+
+#: netops/core/labels.py:23
+msgid "Link normal"
+msgstr "リンク正常"
+
+#: netops/core/labels.py:24
+msgid "New node"
+msgstr "新しいノード"
+
+#: netops/core/labels.py:24
+msgid "Node offline"
+msgstr "ノードがオフライン"
+
+#: netops/core/labels.py:24
+msgid "Node online"
+msgstr "ノードがオンライン"
+
+#: netops/core/labels.py:25
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "Latency"
+msgstr "遅延"
+
+#: netops/core/labels.py:25
+#: netops/core/notify_policy.py:44
+msgid "Packet loss"
+msgstr "パケット損失"
+
+#: netops/core/labels.py:25
+msgid "Speed test"
+msgstr "速度テスト"
+
+#: netops/core/labels.py:26
+msgid "System"
+msgstr "システム"
+
+#: netops/core/labels.py:30
+msgid "PC"
+msgstr "PC"
+
+#: netops/core/labels.py:30
+msgid "Phone"
+msgstr "スマホ"
+
+#: netops/core/labels.py:30
+msgid "Router"
+msgstr "ルーター"
+
+#: netops/core/labels.py:30
+msgid "Switch"
+msgstr "スイッチ"
+
+#: netops/core/labels.py:30
+msgid "TV"
+msgstr "テレビ"
+
+#: netops/core/labels.py:31
+msgid "Hop"
+msgstr "ホップ"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:55
+#: netops/core/labels.py:56
+msgid "Internet"
+msgstr "インターネット"
+
+#: netops/core/labels.py:31
+msgid "IoT"
+msgstr "IoT"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:36
+#: netops/core/labels.py:39
+msgid "Unknown"
+msgstr "不明"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Ethernet"
+msgstr "イーサネット"
+
+#: netops/core/labels.py:35
+msgid "Virtual"
+msgstr "仮想"
+
+#: netops/core/labels.py:35
+msgid "WAN"
+msgstr "WAN"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Offline"
+msgstr "オフライン"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Online"
+msgstr "オンライン"
+
+#: netops/core/labels.py:42
+msgid "Critical"
+msgstr "重大"
+
+#: netops/core/labels.py:42
+msgid "Down"
+msgstr "停止"
+
+#: netops/core/labels.py:42
+#: netops/gui/dashboard.py:1910
+msgid "OK"
+msgstr "OK"
+
+#: netops/core/labels.py:42
+msgid "Warning"
+msgstr "警告"
+
+#: netops/core/labels.py:48
+#: netops/core/labels.py:49
+#: netops/core/labels.py:50
+msgid "Unknown vendor"
+msgstr "不明なメーカー"
+
+#: netops/core/labels.py:51
+#: netops/core/labels.py:52
+msgid "Private address"
+msgstr "プライベートアドレス"
+
+#: netops/core/labels.py:57
+#: netops/core/labels.py:58
+msgid "ISP router / CGNAT"
+msgstr "プロバイダーのルーター / CGNAT"
+
+#: netops/core/labels.py:59
+#: netops/core/labels.py:60
+msgid "ISP router (double NAT)"
+msgstr "プロバイダーのルーター（二重 NAT）"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Info"
+msgstr "情報"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Warning"
+msgstr "警告"
+
+#: netops/core/labels.py:75
+msgctxt "event level"
+msgid "Critical"
+msgstr "重大"
+
+#: netops/core/messages.py:25
+msgid "Device is back online: {name}"
+msgstr "機器がオンラインに戻りました: {name}"
+
+#: netops/core/messages.py:26
+msgid "New device detected: {name} ({vendor})"
+msgstr "新しい機器を検出しました: {name}（{vendor}）"
+
+#: netops/core/messages.py:27
+msgid "New device detected: {name} ({vendor}) - possibly the same as {match}"
+msgstr "新しい機器を検出しました: {name}（{vendor}） - {match} と同じ可能性があります"
+
+#: netops/core/messages.py:28
+msgid "Device not responding: {name}"
+msgstr "機器が応答しません: {name}"
+
+#: netops/core/messages.py:29
+msgid "Measured link capacity: {mbps} Mbps"
+msgstr "測定した回線容量: {mbps} Mbps"
+
+#: netops/core/messages.py:30
+msgid "Measured link capacity (iperf3): download {down} Mbps, upload {up} Mbps"
+msgstr "測定した回線容量 (iperf3): 下り {down} Mbps、上り {up} Mbps"
+
+#: netops/core/messages.py:31
+msgid "Link {id}: load back to normal ({util}%)"
+msgstr "リンク {id}: 負荷が正常に戻りました（{util}%）"
+
+#: netops/core/messages.py:32
+msgid "Link {id}: utilization {util}% > {thr}%"
+msgstr "リンク {id}: 使用率 {util}% > {thr}%"
+
+#: netops/core/messages.py:33
+msgid "Link {id}: CRITICAL utilization {util}% > {thr}%"
+msgstr "リンク {id}: 使用率が危険域 {util}% > {thr}%"
+
+#: netops/core/messages.py:34
+msgid "Link {id}: no connectivity"
+msgstr "リンク {id}: 接続がありません"
+
+#: netops/core/messages.py:35
+msgid "Node {name} appeared on the network"
+msgstr "ノード {name} がネットワークに現れました"
+
+#: netops/core/messages.py:36
+msgid "Node {name} is unreachable"
+msgstr "ノード {name} に到達できません"
+
+#: netops/core/messages.py:37
+msgid "Node {name}: state unknown"
+msgstr "ノード {name}: 状態不明"
+
+#: netops/core/messages.py:39
+msgid "High latency to {target}: {rtt} ms > {thr} ms"
+msgstr "{target} への遅延が大きいです: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:40
+msgid "CRITICAL latency to {target}: {rtt} ms > {thr} ms"
+msgstr "{target} への遅延が危険域です: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:41
+msgid "Latency to {target} back to normal ({rtt} ms)"
+msgstr "{target} への遅延が正常に戻りました（{rtt} ms）"
+
+#: netops/core/messages.py:42
+msgid "Packet loss to {target}: {loss}% > {thr}%"
+msgstr "{target} へのパケット損失: {loss}% > {thr}%"
+
+#: netops/core/messages.py:43
+msgid "CRITICAL packet loss to {target}: {loss}% > {thr}%"
+msgstr "{target} へのパケット損失が危険域: {loss}% > {thr}%"
+
+#: netops/core/messages.py:44
+msgid "Packet loss to {target} back to normal ({loss}%)"
+msgstr "{target} へのパケット損失が正常に戻りました（{loss}%）"
+
+#: netops/core/messages.py:46
+msgid "Metered connection: the speed test is paused and the route is traced less often"
+msgstr "従量制接続: 速度テストを停止し、経路追跡の頻度を下げます"
+
+#: netops/core/messages.py:47
+msgid "Unmetered connection: the speed test and route tracing are back to normal"
+msgstr "定額接続: 速度テストと経路追跡を通常に戻します"
+
+#: netops/core/messages.py:48
+msgid "IPv4 is unavailable: latency and the route are measured over IPv6"
+msgstr "IPv4 が使えないため、IPv6 で遅延と経路を測定します"
+
+#: netops/core/messages.py:49
+msgid "IPv4 is available again"
+msgstr "IPv4 が再び使えるようになりました"
+
+#: netops/core/messages.py:50
+msgid "Mobile data this month: {used} of {limit} ({pct}%)"
+msgstr "今月のモバイルデータ: {limit} のうち {used}（{pct}%）"
+
+#: netops/core/messages.py:51
+msgid "Mobile data limit reached: {used} of {limit} this month"
+msgstr "モバイルデータ上限に達しました: 今月 {used} / {limit}"
+
+#: netops/core/messages.py:53
+msgid "No connection to the gateway {ip}: this PC is cut off from the local network"
+msgstr "ゲートウェイ {ip} に接続できません。この PC は LAN から切断されています"
+
+#: netops/core/messages.py:54
+msgid "Connection to the gateway {ip} restored"
+msgstr "ゲートウェイ {ip} との接続が回復しました"
+
+#: netops/core/messages.py:55
+msgid "No internet connection: the gateway responds, but DNS and external hosts do not"
+msgstr "インターネットに接続できません。ゲートウェイは応答しますが、DNS と外部ホストは応答しません"
+
+#: netops/core/messages.py:56
+msgid "Internet connection restored"
+msgstr "インターネット接続が回復しました"
+
+#: netops/core/messages.py:58
+msgid "Unusual latency to {target}: {value} ms (usually about {usual} ms at this hour)"
+msgstr "{target} への遅延が異常です: {value} ms（この時間帯は通常約 {usual} ms）"
+
+#: netops/core/messages.py:59
+msgid "Unusual packet loss to {target}: {value}% (usually about {usual}% at this hour)"
+msgstr "{target} へのパケット損失が異常です: {value}%（この時間帯は通常約 {usual}%）"
+
+#: netops/core/messages.py:60
+msgid "Unusual traffic: {value} Mbps (usually about {usual} Mbps at this hour)"
+msgstr "通信量が異常です: {value} Mbps（この時間帯は通常約 {usual} Mbps）"
+
+#: netops/core/messages.py:61
+msgid "New device detected at night: {name} ({vendor})"
+msgstr "夜間に新しい機器を検出しました: {name}（{vendor}）"
+
+#: netops/core/messages.py:62
+msgid "New device detected at night: {name} ({vendor}) - possibly the same as {match}"
+msgstr "夜間に新しい機器を検出しました: {name}（{vendor}） - {match} と同じ可能性があります"
+
+#: netops/core/messages.py:67
+msgid "the gateway"
+msgstr "ゲートウェイ"
+
+#: netops/core/messages.py:68
+#: netops/core/protocol_stats.py:28
+msgid "DNS"
+msgstr "DNS"
+
+#: netops/core/messages.py:69
+msgid "the internet"
+msgstr "インターネット"
+
+#: netops/core/notify_policy.py:39
+msgid "New device"
+msgstr "新しい機器"
+
+#: netops/core/notify_policy.py:40
+msgid "Device back online"
+msgstr "機器がオンラインに復帰"
+
+#: netops/core/notify_policy.py:41
+msgid "Device lost"
+msgstr "機器を見失いました"
+
+#: netops/core/notify_policy.py:42
+msgid "Links and failures"
+msgstr "リンクと障害"
+
+#: netops/core/notify_policy.py:43
+msgid "High latency"
+msgstr "高遅延"
+
+#: netops/core/notify_policy.py:45
+msgid "Mobile data limit"
+msgstr "モバイルデータ上限"
+
+#: netops/core/notify_policy.py:46
+msgid "Unusual activity"
+msgstr "異常な動き"
+
+#: netops/core/notify_policy.py:47
+msgid "Capacity measured"
+msgstr "容量を測定"
+
+#: netops/core/notify_policy.py:48
+msgid "System messages"
+msgstr "システムメッセージ"
+
+#: netops/core/protocol_stats.py:26
+msgid "HTTPS (web)"
+msgstr "HTTPS（ウェブ）"
+
+#: netops/core/protocol_stats.py:27
+msgid "QUIC (video, Google)"
+msgstr "QUIC（動画、Google）"
+
+#: netops/core/protocol_stats.py:29
+msgid "HTTP"
+msgstr "HTTP"
+
+#: netops/core/protocol_stats.py:30
+msgid "Games"
+msgstr "ゲーム"
+
+#: netops/core/protocol_stats.py:31
+msgid "Other"
+msgstr "その他"
+
+#: netops/gui/dashboard.py:103
+msgid "Full area"
+msgstr "全体"
+
+#: netops/gui/dashboard.py:104
+#: netops/gui/dashboard.py:1608
+msgid "Top half"
+msgstr "上半分"
+
+#: netops/gui/dashboard.py:105
+#: netops/gui/dashboard.py:1609
+msgid "Bottom half"
+msgstr "下半分"
+
+#: netops/gui/dashboard.py:106
+msgid "Left half"
+msgstr "左半分"
+
+#: netops/gui/dashboard.py:107
+msgid "Right half"
+msgstr "右半分"
+
+#: netops/gui/dashboard.py:108
+msgid "Top-left quarter"
+msgstr "左上 4 分の 1"
+
+#: netops/gui/dashboard.py:109
+msgid "Top-right quarter"
+msgstr "右上 4 分の 1"
+
+#: netops/gui/dashboard.py:110
+msgid "Bottom-left quarter"
+msgstr "左下 4 分の 1"
+
+#: netops/gui/dashboard.py:111
+msgid "Bottom-right quarter"
+msgstr "右下 4 分の 1"
+
+#: netops/gui/dashboard.py:1152
+msgid "No Wi-Fi connection: the signal appears when this PC uses Wi-Fi."
+msgstr "Wi-Fi 接続がありません。この PC が Wi-Fi を使うと電波が表示されます。"
+
+#: netops/gui/dashboard.py:1268
+#: netops/gui/dashboard.py:1526
+msgid "Download"
+msgstr "ダウンロード"
+
+#: netops/gui/dashboard.py:1269
+#: netops/gui/dashboard.py:1527
+msgid "Upload"
+msgstr "アップロード"
+
+#: netops/gui/dashboard.py:1272
+#: netops/gui/dashboard.py:1530
+msgid "Packet Loss"
+msgstr "パケット損失"
+
+#: netops/gui/dashboard.py:1273
+#: netops/gui/dashboard.py:1531
+msgid "Devices"
+msgstr "機器"
+
+#: netops/gui/dashboard.py:1288
+#: netops/gui/dashboard.py:1533
+msgid "Traffic Source:"
+msgstr "通信量の取得元:"
+
+#: netops/gui/dashboard.py:1293
+#: netops/gui/dashboard.py:1550
+msgid "Local PC"
+msgstr "この PC"
+
+#: netops/gui/dashboard.py:1294
+#: netops/gui/dashboard.py:1551
+msgid "Router WAN"
+msgstr "ルーター WAN"
+
+#: netops/gui/dashboard.py:1299
+#: netops/gui/dashboard.py:1300
+msgid "Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."
+msgstr "通信量の取得元\nグラフとカードに表示する値: この PC のアダプターか、ルーターの WAN カウンター。"
+
+#: netops/gui/dashboard.py:1307
+#: netops/gui/dashboard.py:1534
+msgid "Period:"
+msgstr "期間:"
+
+#: netops/gui/dashboard.py:1317
+#: netops/gui/dashboard.py:1318
+msgid "Period\nTime range for the average and maximum values and the charts."
+msgstr "期間\n平均値・最大値とグラフの時間範囲。"
+
+#: netops/gui/dashboard.py:1322
+#: netops/gui/dashboard.py:1535
+msgid "Chart Windows"
+msgstr "グラフウィンドウ"
+
+#: netops/gui/dashboard.py:1325
+#: netops/gui/dashboard.py:1536
+msgid "Open or close chart windows"
+msgstr "グラフウィンドウを開閉"
+
+#: netops/gui/dashboard.py:1347
+#: netops/gui/dashboard.py:1537
+msgid "Layout"
+msgstr "レイアウト"
+
+#: netops/gui/dashboard.py:1350
+#: netops/gui/dashboard.py:1538
+msgid "Arrange open chart windows"
+msgstr "開いているグラフウィンドウを整列"
+
+#: netops/gui/dashboard.py:1363
+msgid "Download\nHow much data this PC receives right now. Below - the average and the maximum."
+msgstr "ダウンロード\nこの PC が今受信している量。下は平均と最大。"
+
+#: netops/gui/dashboard.py:1364
+msgid "Upload\nHow much data this PC sends right now. Below - the average and the maximum."
+msgstr "アップロード\nこの PC が今送信している量。下は平均と最大。"
+
+#: netops/gui/dashboard.py:1365
+msgid "RTT (latency)\nTime for a packet to reach a host and come back, in milliseconds. Lower is better."
+msgstr "RTT（遅延）\nパケットがホストまで往復する時間（ミリ秒）。小さいほど良好です。"
+
+#: netops/gui/dashboard.py:1366
+msgid "Jitter\nHow much the latency varies between packets. High jitter spoils calls and games."
+msgstr "ジッター\nパケット間の遅延のばらつき。大きいと通話やゲームに影響します。"
+
+#: netops/gui/dashboard.py:1367
+msgid "Packet loss\nShare of ping packets that got no answer. Even a few percent are noticeable."
+msgstr "パケット損失\n応答がなかった ping の割合。数%でも体感できます。"
+
+#: netops/gui/dashboard.py:1368
+msgid "Devices\nHow many devices of your network are online now."
+msgstr "機器\n現在オンラインの機器の数。"
+
+#: netops/gui/dashboard.py:1369
+msgid "Utilization\nHow full the link is compared with its capacity. Above 70% - warning, above 90% - critical."
+msgstr "使用率\n容量に対する回線の使用割合。70% 超で警告、90% 超で重大。"
+
+#: netops/gui/dashboard.py:143
+#: netops/gui/dashboard.py:316
+msgid "s"
+msgstr "秒"
+
+#: netops/gui/dashboard.py:1528
+msgid "RTT"
+msgstr "RTT"
+
+#: netops/gui/dashboard.py:1607
+msgid "Full chart workspace"
+msgstr "グラフ領域全体"
+
+#: netops/gui/dashboard.py:1706
+msgid "Choose a chart to fill the remaining area"
+msgstr "残りの領域に表示するグラフを選択"
+
+#: netops/gui/dashboard.py:1860
+msgid "Select Time Period"
+msgstr "期間を選択"
+
+#: netops/gui/dashboard.py:1896
+msgid "Start:"
+msgstr "開始:"
+
+#: netops/gui/dashboard.py:1900
+msgid "End:"
+msgstr "終了:"
+
+#: netops/gui/dashboard.py:1911
+#: netops/gui/feedback_dialog.py:98
+#: netops/gui/recommendations.py:636
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: netops/gui/dashboard.py:2169
+msgid "avg {avg}"
+msgstr "平均 {avg}"
+
+#: netops/gui/dashboard.py:2184
+#: netops/gui/dashboard.py:2125
+#: netops/gui/dashboard.py:2129
+msgid "avg {avg} · max {max}"
+msgstr "平均 {avg} · 最大 {max}"
+
+#: netops/gui/dashboard.py:2287
+msgid "Collecting data: traffic appears after the second reading of the router counters (about a minute)."
+msgstr "データ収集中: ルーターのカウンターを 2 回読むと通信量が表示されます（約 1 分）。"
+
+#: netops/gui/dashboard.py:2290
+msgid "The router does not report traffic per device. Supported: MikroTik, OpenWrt (Wi-Fi clients), Keenetic, UniFi, ASUS (firmware 388+)."
+msgstr "ルーターは機器ごとの通信量を提供しません。対応: MikroTik、OpenWrt（Wi-Fi クライアント）、Keenetic、UniFi、ASUS（ファームウェア 388+）。"
+
+#: netops/gui/dashboard.py:2298
+msgid "Turn on «Real packet capture» in the settings (requires Npcap): the breakdown is built from packet headers of this PC."
+msgstr "設定で「実パケットキャプチャ」を有効にしてください（Npcap が必要）。内訳はこの PC のパケットヘッダーから作成します。"
+
+#: netops/gui/dashboard.py:2298
+msgid "Waiting for packets…"
+msgstr "パケットを待っています…"
+
+#: netops/gui/dashboard.py:243
+msgid "Click to hide or show this channel"
+msgstr "クリックでこのチャンネルを表示/非表示"
+
+#: netops/gui/dashboard.py:303
+msgid "Gbps"
+msgstr "Gbps"
+
+#: netops/gui/dashboard.py:307
+msgid "Kbps"
+msgstr "Kbps"
+
+#: netops/gui/dashboard.py:308
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "bps"
+msgstr "bps"
+
+#: netops/gui/dashboard.py:317
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "ms"
+msgstr "ms"
+
+#: netops/gui/dashboard.py:481
+#: netops/gui/dashboard.py:681
+#: netops/gui/dashboard.py:718
+msgid "Utilization"
+msgstr "使用率"
+
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "Speed"
+msgstr "速度"
+
+#: netops/gui/dashboard.py:585
+#: netops/gui/dashboard.py:609
+msgid "Download (Rx)"
+msgstr "受信 (Rx)"
+
+#: netops/gui/dashboard.py:589
+#: netops/gui/dashboard.py:610
+msgid "Upload (Tx)"
+msgstr "送信 (Tx)"
+
+#: netops/gui/dashboard.py:63
+msgid "Real-time"
+msgstr "リアルタイム"
+
+#: netops/gui/dashboard.py:64
+msgid "1 minute"
+msgstr "1 分"
+
+#: netops/gui/dashboard.py:65
+msgid "15 minutes"
+msgstr "15 分"
+
+#: netops/gui/dashboard.py:66
+msgid "1 hour"
+msgstr "1 時間"
+
+#: netops/gui/dashboard.py:67
+msgid "1 day"
+msgstr "1 日"
+
+#: netops/gui/dashboard.py:68
+msgid "Custom..."
+msgstr "カスタム..."
+
+#: netops/gui/dashboard.py:69
+msgid "All time"
+msgstr "全期間"
+
+#: netops/gui/dashboard.py:76
+msgid "Traffic Speed"
+msgstr "通信速度"
+
+#: netops/gui/dashboard.py:77
+msgid "Channel Utilization"
+msgstr "チャンネル使用率"
+
+#: netops/gui/dashboard.py:78
+msgid "Latency (RTT)"
+msgstr "遅延 (RTT)"
+
+#: netops/gui/dashboard.py:79
+msgctxt "chart title"
+msgid "Jitter"
+msgstr "ジッター"
+
+#: netops/gui/dashboard.py:80
+msgctxt "chart title"
+msgid "Packet Loss"
+msgstr "パケット損失"
+
+#: netops/gui/dashboard.py:81
+msgid "Top devices by traffic"
+msgstr "通信量の多い機器"
+
+#: netops/gui/dashboard.py:82
+msgid "Traffic by protocol"
+msgstr "プロトコル別の通信量"
+
+#: netops/gui/dashboard.py:83
+msgid "Wi-Fi signal of this PC"
+msgstr "この PC の Wi-Fi 電波"
+
+#: netops/gui/dashboard.py:850
+#: netops/gui/dashboard.py:887
+#: netops/gui/dashboard.py:1271
+msgid "Jitter"
+msgstr "ジッター"
+
+#: netops/gui/dashboard.py:90
+msgid "Auto arrange"
+msgstr "自動整列"
+
+#: netops/gui/dashboard.py:91
+msgid "Side by side, 2 columns"
+msgstr "横並び 2 列"
+
+#: netops/gui/dashboard.py:92
+msgid "3 columns"
+msgstr "3 列"
+
+#: netops/gui/dashboard.py:93
+msgid "2 top + 1 bottom centered"
+msgstr "上 2 つ + 下中央 1 つ"
+
+#: netops/gui/dashboard.py:936
+#: netops/gui/dashboard.py:974
+msgid "Loss"
+msgstr "損失"
+
+#: netops/gui/dashboard.py:94
+msgid "2×2 — four windows"
+msgstr "2×2 — 4 ウィンドウ"
+
+#: netops/gui/dashboard.py:95
+msgid "Focus + side windows"
+msgstr "メイン + サイド"
+
+#: netops/gui/dashboard.py:96
+msgid "Cascade"
+msgstr "カスケード"
+
+#: netops/gui/device_edit_dialog.py:29
+msgctxt "dialog title"
+msgid "Edit device"
+msgstr "機器の編集"
+
+#: netops/gui/device_edit_dialog.py:33
+msgid "Name (leave empty to use the detected one):"
+msgstr "名前（空欄なら検出名を使用）:"
+
+#: netops/gui/device_edit_dialog.py:39
+#: netops/gui/feedback_dialog.py:60
+msgid "Type:"
+msgstr "種類:"
+
+#: netops/gui/device_edit_dialog.py:42
+msgid "Detected automatically ({type})"
+msgstr "自動検出（{type}）"
+
+#: netops/gui/device_edit_dialog.py:51
+msgid "Notes:"
+msgstr "メモ:"
+
+#: netops/gui/device_edit_dialog.py:57
+msgid "This is my own device (trusted)"
+msgstr "自分の機器（信頼する）"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "No"
+msgstr "いいえ"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "Yes"
+msgstr "はい"
+
+#: netops/gui/devices_tab.py:299
+msgid "Mark all as own\nEvery device seen now becomes yours; unknown ones will be new from now on."
+msgstr "すべて自分のものにする\n今見えている機器はすべてあなたのものになり、今後の未知の機器は新規扱いになります。"
+
+#: netops/gui/devices_tab.py:303
+msgid "Search\nFind devices by name, IP, MAC or vendor."
+msgstr "検索\n名前、IP、MAC、メーカーで機器を探します。"
+
+#: netops/gui/devices_tab.py:304
+msgid "Type filter\nShow only devices of one kind."
+msgstr "種類フィルター\n特定の種類の機器だけを表示します。"
+
+#: netops/gui/devices_tab.py:305
+msgid "State filter\nShow only online or only offline devices."
+msgstr "状態フィルター\nオンラインまたはオフラインの機器だけを表示します。"
+
+#: netops/gui/devices_tab.py:306
+msgid "Own filter\nShow your devices or unknown ones."
+msgstr "所有フィルター\n自分の機器か未知の機器を表示します。"
+
+#: netops/gui/devices_tab.py:307
+msgid "Private MAC\nShow only devices that use a random (private) MAC address."
+msgstr "プライベート MAC\nランダム（プライベート）MAC の機器だけを表示します。"
+
+#: netops/gui/devices_tab.py:335
+msgid "Devices\nHow many devices are shown with the current filters."
+msgstr "機器\n現在のフィルターで表示している台数。"
+
+#: netops/gui/devices_tab.py:35
+msgid "Own"
+msgstr "自分"
+
+#: netops/gui/devices_tab.py:36
+#: netops/gui/topology.py:723
+msgid "Last Active"
+msgstr "最終アクティブ"
+
+#: netops/gui/devices_tab.py:36
+msgid "Online, 7 days"
+msgstr "オンライン（7 日）"
+
+#: netops/gui/devices_tab.py:36
+msgid "Traffic, 24 h"
+msgstr "通信量（24 時間）"
+
+#: netops/gui/devices_tab.py:365
+msgid "Search: name, IP, MAC, vendor…"
+msgstr "検索: 名前、IP、MAC、メーカー…"
+
+#: netops/gui/devices_tab.py:366
+#: netops/gui/events.py:221
+msgid "All types"
+msgstr "すべての種類"
+
+#: netops/gui/devices_tab.py:368
+msgid "Any state"
+msgstr "すべての状態"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own and unknown"
+msgstr "自分と未知"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own only"
+msgstr "自分のみ"
+
+#: netops/gui/devices_tab.py:369
+msgid "Unknown only"
+msgstr "未知のみ"
+
+#: netops/gui/devices_tab.py:370
+msgid "Private MAC only"
+msgstr "プライベート MAC のみ"
+
+#: netops/gui/devices_tab.py:371
+#: netops/gui/devices_tab.py:448
+msgid "Mark all as own"
+msgstr "すべて自分のものにする"
+
+#: netops/gui/devices_tab.py:39
+msgid "Name\nName you gave the device, or the one the device reports."
+msgstr "名前\nあなたが付けた名前、または機器が通知する名前。"
+
+#: netops/gui/devices_tab.py:40
+msgid "Type\nKind of device: phone, PC, TV, router and so on (can be set by hand)."
+msgstr "種類\n機器の種類: スマホ、PC、テレビ、ルーターなど（手動設定可）。"
+
+#: netops/gui/devices_tab.py:409
+msgid "Devices: {n}"
+msgstr "機器: {n} 台"
+
+#: netops/gui/devices_tab.py:41
+msgid "Vendor\nManufacturer of the network card, found by the MAC address."
+msgstr "メーカー\nMAC アドレスから判定したネットワークカードのメーカー。"
+
+#: netops/gui/devices_tab.py:42
+msgid "Model\nDevice model, if it reports one itself."
+msgstr "モデル\n機器が通知する場合のモデル名。"
+
+#: netops/gui/devices_tab.py:43
+msgid "IP address\nAddress of the device in your network; the router may change it."
+msgstr "IP アドレス\nネットワーク内の機器のアドレス。ルーターが変えることがあります。"
+
+#: netops/gui/devices_tab.py:44
+msgid "MAC address\nHardware address of the network card; phones may use a random one."
+msgstr "MAC アドレス\nネットワークカードの物理アドレス。スマホはランダムな値を使うことがあります。"
+
+#: netops/gui/devices_tab.py:449
+msgid "Mark {n} unknown devices as your own?"
+msgstr "未知の機器 {n} 台を自分のものにしますか？"
+
+#: netops/gui/devices_tab.py:45
+msgid "State\nOnline if the device answered the last scans, otherwise offline."
+msgstr "状態\n最近のスキャンに応答すればオンライン、しなければオフライン。"
+
+#: netops/gui/devices_tab.py:46
+msgid "Own\nWhether you marked the device as yours. Others are treated as unknown."
+msgstr "自分\n自分のものとして登録したか。その他は未知扱いです。"
+
+#: netops/gui/devices_tab.py:461
+#: netops/gui/topology.py:633
+#: netops/gui/topology.py:646
+msgid "Edit…"
+msgstr "編集…"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as own"
+msgstr "自分のものにする"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as unknown"
+msgstr "未知にする"
+
+#: netops/gui/devices_tab.py:47
+msgid "Online, 7 days\nHow long the device was in the network during the last week."
+msgstr "オンライン（7 日）\n直近 1 週間に機器がネットワークにあった時間。"
+
+#: netops/gui/devices_tab.py:48
+msgid "Traffic, 24 h\nDownloaded and uploaded for a day. Only routers with per-device counters."
+msgstr "通信量（24 時間）\n1 日の受信量と送信量。機器別カウンターのあるルーターのみ。"
+
+#: netops/gui/devices_tab.py:49
+msgid "Last active\nWhen the device was seen for the last time."
+msgstr "最終アクティブ\n機器を最後に確認した時刻。"
+
+#: netops/gui/events.py:105
+#: netops/gui/events.py:258
+msgid "Search: device, address, text, date or time…"
+msgstr "検索: 機器、アドレス、テキスト、日付、時刻…"
+
+#: netops/gui/events.py:119
+#: netops/gui/events.py:255
+msgid "Reset filters"
+msgstr "フィルターをリセット"
+
+#: netops/gui/events.py:127
+#: netops/gui/events.py:256
+msgid "From:"
+msgstr "開始:"
+
+#: netops/gui/events.py:128
+#: netops/gui/events.py:257
+msgid "To:"
+msgstr "終了:"
+
+#: netops/gui/events.py:152
+msgid "Search\nFind events by device, address, text, date or time."
+msgstr "検索\n機器、アドレス、テキスト、日時でイベントを探します。"
+
+#: netops/gui/events.py:153
+msgid "Level filter\nShow events of one importance level."
+msgstr "レベルフィルター\n指定した重要度のイベントを表示します。"
+
+#: netops/gui/events.py:154
+msgid "Type filter\nShow events of one kind."
+msgstr "種類フィルター\n指定した種類のイベントを表示します。"
+
+#: netops/gui/events.py:155
+msgid "Period\nShow events for today, a week, a month or your own date range."
+msgstr "期間\n今日、1 週間、1 か月、または指定範囲のイベントを表示します。"
+
+#: netops/gui/events.py:156
+msgid "Reset filters\nShow all events again; nothing is deleted."
+msgstr "フィルターをリセット\nすべてのイベントを再表示します。何も削除されません。"
+
+#: netops/gui/events.py:157
+msgid "Clear log\nDelete all events from the journal (asks for confirmation)."
+msgstr "ログを消去\n記録されたイベントをすべて削除します（確認あり）。"
+
+#: netops/gui/events.py:158
+msgid "From\nStart of the date and time range."
+msgstr "開始\n日時範囲の始まり。"
+
+#: netops/gui/events.py:159
+msgid "To\nEnd of the date and time range."
+msgstr "終了\n日時範囲の終わり。"
+
+#: netops/gui/events.py:160
+msgid "Shown\nHow many events match the filters out of all loaded ones."
+msgstr "表示中\n読み込んだうちフィルターに合う件数。"
+
+#: netops/gui/events.py:200
+msgid "Time\nWhen the event happened."
+msgstr "時刻\nイベントが起きた時刻。"
+
+#: netops/gui/events.py:201
+msgid "Level\nHow important it is: information, warning or critical."
+msgstr "レベル\n重要度: 情報、警告、重大。"
+
+#: netops/gui/events.py:202
+msgid "Type\nWhat kind of event it is: device, link, latency, loss and so on."
+msgstr "種類\nイベントの種類: 機器、リンク、遅延、損失など。"
+
+#: netops/gui/events.py:203
+msgid "Object\nDevice or link the event is about."
+msgstr "対象\nイベントに関係する機器やリンク。"
+
+#: netops/gui/events.py:204
+msgid "Description\nWhat happened, with the measured values."
+msgstr "説明\n起きた内容と測定値。"
+
+#: netops/gui/events.py:220
+msgid "All levels"
+msgstr "すべてのレベル"
+
+#: netops/gui/events.py:248
+msgid "Description"
+msgstr "説明"
+
+#: netops/gui/events.py:332
+msgid "Nothing found"
+msgstr "見つかりません"
+
+#: netops/gui/events.py:333
+msgid "No events match these filters. Try a wider date range or reset the filters."
+msgstr "条件に合うイベントがありません。期間を広げるかフィルターをリセットしてください。"
+
+#: netops/gui/events.py:353
+msgid "Shown: {shown} of {total}"
+msgstr "表示: {total} 件中 {shown} 件"
+
+#: netops/gui/events.py:39
+msgid "30 days"
+msgstr "30 日"
+
+#: netops/gui/events.py:39
+msgid "7 days"
+msgstr "7 日"
+
+#: netops/gui/events.py:39
+msgid "Today"
+msgstr "今日"
+
+#: netops/gui/events.py:40
+msgid "Date range…"
+msgstr "日付範囲…"
+
+#: netops/gui/events.py:404
+msgid "Clear the journal"
+msgstr "ログを消去"
+
+#: netops/gui/events.py:405
+msgid "Delete all events from the journal? This cannot be undone."
+msgstr "記録されたイベントをすべて削除しますか？元に戻せません。"
+
+#: netops/gui/events.py:92
+#: netops/gui/events.py:252
+msgid " Event Log"
+msgstr " イベントログ"
+
+#: netops/gui/events.py:96
+#: netops/gui/events.py:253
+msgid " Clear Log"
+msgstr " ログを消去"
+
+#: netops/gui/events.py:97
+#: netops/gui/events.py:254
+msgid "Delete all events from the journal (asks for confirmation)"
+msgstr "記録されたイベントをすべて削除します（確認あり）"
+
+#: netops/gui/feedback_dialog.py:119
+msgid "Technical details"
+msgstr "技術情報"
+
+#: netops/gui/feedback_dialog.py:128
+msgid "Please describe the problem, suggestion or question first."
+msgstr "まず問題・提案・質問の内容を入力してください。"
+
+#: netops/gui/feedback_dialog.py:139
+msgid "Could not open a mail app. Use Gmail, or copy the text and send it to {email}."
+msgstr "メールアプリを開けませんでした。Gmail を使うか、本文をコピーして {email} に送ってください。"
+
+#: netops/gui/feedback_dialog.py:146
+msgid "Copied: paste it into a new letter to {email}."
+msgstr "コピーしました。{email} 宛ての新規メールに貼り付けてください。"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Problem or error"
+msgstr "問題・エラー"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Question"
+msgstr "質問"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Suggestion"
+msgstr "提案"
+
+#: netops/gui/feedback_dialog.py:32
+#: netops/gui/settings_tab.py:623
+msgid "Contact the developer"
+msgstr "開発者に連絡"
+
+#: netops/gui/feedback_dialog.py:50
+msgid "Describe a problem, a suggestion or a question. The letter opens in your mail app or in Gmail - you will see the whole text before sending it."
+msgstr "問題、提案、質問を書いてください。メールアプリか Gmail で開き、送信前に全文を確認できます。"
+
+#: netops/gui/feedback_dialog.py:54
+msgid "Address: {email}"
+msgstr "宛先: {email}"
+
+#: netops/gui/feedback_dialog.py:69
+msgid "What happened? What did you do before it? What did you expect?"
+msgstr "何が起きましたか？その前に何をしましたか？何を期待していましたか？"
+
+#: netops/gui/feedback_dialog.py:73
+msgid "Add technical details"
+msgstr "技術情報を追加"
+
+#: netops/gui/feedback_dialog.py:77
+msgid "Versions, connection type and router driver state. No IP or MAC addresses and no device names."
+msgstr "バージョン、接続の種類、ルータードライバーの状態。IP・MAC アドレスや機器名は含みません。"
+
+#: netops/gui/feedback_dialog.py:94
+msgid "Open in mail app"
+msgstr "メールアプリで開く"
+
+#: netops/gui/feedback_dialog.py:96
+msgid "Open in Gmail"
+msgstr "Gmail で開く"
+
+#: netops/gui/feedback_dialog.py:97
+msgid "Copy text"
+msgstr "本文をコピー"
+
+#: netops/gui/instal.py:124
+msgid "Download refused: no checksum to verify the file"
+msgstr "ダウンロードを拒否しました: 検証用のチェックサムがありません"
+
+#: netops/gui/instal.py:127
+msgid "Download refused: the address is not HTTPS"
+msgstr "ダウンロードを拒否しました: アドレスが HTTPS ではありません"
+
+#: netops/gui/instal.py:139
+msgid "Cancelled"
+msgstr "キャンセルしました"
+
+#: netops/gui/instal.py:269
+msgid "RETRY"
+msgstr "再試行"
+
+#: netops/gui/instal.py:271
+#: netops/gui/instal.py:332
+msgid "CLOSE"
+msgstr "閉じる"
+
+#: netops/gui/instal.py:322
+msgid "Installation complete"
+msgstr "インストール完了"
+
+#: netops/gui/instal.py:327
+msgid "Dead Zone Optimizer has been started"
+msgstr "Dead Zone Optimizer を起動しました"
+
+#: netops/gui/instal.py:444
+msgid "The Optimizer is not published yet"
+msgstr "Optimizer はまだ公開されていません"
+
+#: netops/gui/instal.py:450
+msgid "Connecting to the server…"
+msgstr "サーバーに接続中…"
+
+#: netops/gui/instal.py:464
+msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
+msgstr "コンポーネントをダウンロード中… {percent}% · {done:.1f} / {total:.1f} MB"
+
+#: netops/gui/instal.py:467
+msgid "Downloading components… {done:.1f} MB"
+msgstr "コンポーネントをダウンロード中… {done:.1f} MB"
+
+#: netops/gui/instal.py:472
+msgid "Starting the Optimizer: confirm administrator rights…"
+msgstr "Optimizer を起動中: 管理者権限を許可してください…"
+
+#: netops/gui/instal.py:488
+msgid "Error: {message}"
+msgstr "エラー: {message}"
+
+#: netops/gui/loading_screen.py:245
+msgid "WELCOME"
+msgstr "ようこそ"
+
+#: netops/gui/loading_screen.py:251
+msgid "NETWORK MONITOR"
+msgstr "ネットワークモニター"
+
+#: netops/gui/loading_screen.py:36
+msgid "Preparing the network dashboard"
+msgstr "ネットワーク画面を準備中"
+
+#: netops/gui/loading_screen.py:38
+msgid "Preparing charts and network services…"
+msgstr "グラフとネットワークサービスを準備中…"
+
+#: netops/gui/main_window.py:1036
+msgid "Scanning network…"
+msgstr "ネットワークをスキャン中…"
+
+#: netops/gui/main_window.py:1067
+#: netops/gui/main_window.py:1057
+msgid "Loading complete"
+msgstr "読み込み完了"
+
+#: netops/gui/main_window.py:1090
+msgid "Gateway not found"
+msgstr "ゲートウェイが見つかりません"
+
+#: netops/gui/main_window.py:1097
+#: netops/gui/main_window.py:1110
+msgid "Probing…"
+msgstr "確認中…"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (Android)"
+msgstr "スマホ（Android）"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (iPhone)"
+msgstr "スマホ（iPhone）"
+
+#: netops/gui/main_window.py:1256
+msgid "Mobile modem"
+msgstr "モバイルモデム"
+
+#: netops/gui/main_window.py:1262
+msgid "Connection type is being determined…"
+msgstr "接続の種類を判定中…"
+
+#: netops/gui/main_window.py:1265
+msgid "metered — the speed test is paused, the route is traced less often"
+msgstr "従量制 — 速度テストは停止、経路追跡は低頻度"
+
+#: netops/gui/main_window.py:1268
+msgid "Windows does not report whether it is metered"
+msgstr "Windows は従量制かどうかを通知していません"
+
+#: netops/gui/main_window.py:1270
+msgid "not metered"
+msgstr "定額"
+
+#: netops/gui/main_window.py:1272
+msgid "roaming"
+msgstr "ローミング"
+
+#: netops/gui/main_window.py:1274
+msgid "IPv4 is unavailable — measured over IPv6"
+msgstr "IPv4 が使えません — IPv6 で測定"
+
+#: netops/gui/main_window.py:1276
+msgid "IPv4 over IPv6 (464XLAT)"
+msgstr "IPv4 over IPv6 (464XLAT)"
+
+#: netops/gui/main_window.py:1278
+msgid "a phone hotspot has no router interface — this is not an error"
+msgstr "スマホのテザリングにはルーター画面がありません — エラーではありません"
+
+#: netops/gui/main_window.py:1293
+msgid "excellent"
+msgstr "非常に良い"
+
+#: netops/gui/main_window.py:1293
+msgid "fair"
+msgstr "普通"
+
+#: netops/gui/main_window.py:1293
+msgid "good"
+msgstr "良い"
+
+#: netops/gui/main_window.py:1293
+msgid "poor"
+msgstr "弱い"
+
+#: netops/gui/main_window.py:1304
+msgid "Network"
+msgstr "ネットワーク"
+
+#: netops/gui/main_window.py:1304
+msgid "Operator"
+msgstr "事業者"
+
+#: netops/gui/main_window.py:1305
+msgid "Band"
+msgstr "バンド"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+msgid "{v} dB"
+msgstr "{v} dB"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+#: netops/gui/main_window.py:1287
+msgid "{v} dBm"
+msgstr "{v} dBm"
+
+#: netops/gui/main_window.py:1308
+msgid "Roaming"
+msgstr "ローミング"
+
+#: netops/gui/main_window.py:1309
+msgid "Router counter, month"
+msgstr "ルーターのカウンター（今月）"
+
+#: netops/gui/main_window.py:1318
+#: netops/gui/main_window.py:1266
+msgid "metered"
+msgstr "従量制"
+
+#: netops/gui/main_window.py:1338
+msgid "Today: {today}\nThis month: {month}"
+msgstr "今日: {today}\n今月: {month}"
+
+#: netops/gui/main_window.py:1374
+msgid "Phone hotspot"
+msgstr "テザリング"
+
+#: netops/gui/main_window.py:1388
+msgid "Method not found"
+msgstr "方法が見つかりません"
+
+#: netops/gui/main_window.py:1424
+msgid "Router collector active"
+msgstr "ルーター収集が動作中"
+
+#: netops/gui/main_window.py:1569
+msgid "Packet capture disabled"
+msgstr "パケットキャプチャは無効"
+
+#: netops/gui/main_window.py:1689
+msgid "Open Dead Zone"
+msgstr "Dead Zone を開く"
+
+#: netops/gui/main_window.py:1690
+msgid "Pause monitoring"
+msgstr "監視を一時停止"
+
+#: netops/gui/main_window.py:1690
+msgid "Resume monitoring"
+msgstr "監視を再開"
+
+#: netops/gui/main_window.py:1691
+msgid "Quit"
+msgstr "終了"
+
+#: netops/gui/main_window.py:1693
+msgid "monitoring paused"
+msgstr "監視一時停止中"
+
+#: netops/gui/main_window.py:1722
+msgid "Monitoring paused"
+msgstr "監視を一時停止しました"
+
+#: netops/gui/main_window.py:186
+msgid "Collecting network traffic data…"
+msgstr "通信データを収集中…"
+
+#: netops/gui/main_window.py:187
+msgid "Measuring RTT, jitter and packet loss…"
+msgstr "RTT、ジッター、パケット損失を測定中…"
+
+#: netops/gui/main_window.py:188
+msgid "Scanning the local network and building the topology…"
+msgstr "LAN をスキャンして構成図を作成中…"
+
+#: netops/gui/main_window.py:189
+msgid "Building the route to the internet…"
+msgstr "インターネットへの経路を作成中…"
+
+#: netops/gui/main_window.py:190
+msgid "Probing the router…"
+msgstr "ルーターを確認中…"
+
+#: netops/gui/main_window.py:1900
+msgid "Found {n} devices on the LAN"
+msgstr "LAN で {n} 台の機器を検出しました"
+
+#: netops/gui/main_window.py:1901
+msgid " (+{n} new)"
+msgstr "（新規 {n} 台）"
+
+#: netops/gui/main_window.py:1902
+msgid " ({n} offline)"
+msgstr "（オフライン {n} 台）"
+
+#: netops/gui/main_window.py:191
+msgid "Starting and arranging charts…"
+msgstr "グラフを起動して整列中…"
+
+#: netops/gui/main_window.py:1923
+msgid "Router ({driver}): {n} clients"
+msgstr "ルーター（{driver}）: クライアント {n} 台"
+
+#: netops/gui/main_window.py:1946
+msgid "Traceroute: {paths} targets, {hops} nodes"
+msgstr "トレースルート: 宛先 {paths} 件、ノード {hops} 個"
+
+#: netops/gui/main_window.py:1988
+msgid "Collectors running"
+msgstr "収集を実行中"
+
+#: netops/gui/main_window.py:2026
+msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
+msgstr "Dead Zone はトレイで監視を続けます。終了はトレイのメニューから。"
+
+#: netops/gui/main_window.py:406
+#: netops/gui/main_window.py:792
+msgid " Dashboard"
+msgstr " ダッシュボード"
+
+#: netops/gui/main_window.py:407
+#: netops/gui/main_window.py:793
+msgid " Topology"
+msgstr " 構成図"
+
+#: netops/gui/main_window.py:408
+#: netops/gui/main_window.py:794
+msgid " Devices"
+msgstr " 機器"
+
+#: netops/gui/main_window.py:409
+#: netops/gui/main_window.py:795
+msgid " Events"
+msgstr " イベント"
+
+#: netops/gui/main_window.py:410
+#: netops/gui/main_window.py:796
+msgid " Recommendations"
+msgstr " おすすめ"
+
+#: netops/gui/main_window.py:417
+#: netops/gui/main_window.py:797
+msgid " Settings"
+msgstr " 設定"
+
+#: netops/gui/main_window.py:457
+#: netops/gui/main_window.py:801
+msgid " Probe Router"
+msgstr " ルーターを確認"
+
+#: netops/gui/main_window.py:577
+msgid "Gateway:"
+msgstr "ゲートウェイ:"
+
+#: netops/gui/main_window.py:578
+msgid "Method:"
+msgstr "方法:"
+
+#: netops/gui/main_window.py:579
+msgid "Interface:"
+msgstr "インターフェース:"
+
+#: netops/gui/main_window.py:580
+msgid "Uptime:"
+msgstr "稼働時間:"
+
+#: netops/gui/main_window.py:581
+msgid "Devices:"
+msgstr "機器:"
+
+#: netops/gui/main_window.py:583
+msgid "Connection:"
+msgstr "接続:"
+
+#: netops/gui/main_window.py:584
+msgid "Signal:"
+msgstr "電波:"
+
+#: netops/gui/main_window.py:585
+msgid "Mobile data:"
+msgstr "モバイルデータ:"
+
+#: netops/gui/main_window.py:614
+#: netops/gui/main_window.py:787
+msgid "Open navigation menu"
+msgstr "ナビゲーションメニューを開く"
+
+#: netops/gui/main_window.py:640
+#: netops/gui/main_window.py:789
+msgid "Settings"
+msgstr "設定"
+
+#: netops/gui/main_window.py:659
+msgid "Live charts: traffic, ping, signal and devices"
+msgstr "リアルタイムグラフ: 通信量、ping、電波、機器"
+
+#: netops/gui/main_window.py:660
+msgid "Network diagram with devices and the route to the internet"
+msgstr "機器とインターネットへの経路を示すネットワーク図"
+
+#: netops/gui/main_window.py:661
+msgid "All devices: search, filters, own names"
+msgstr "すべての機器: 検索、フィルター、独自の名前"
+
+#: netops/gui/main_window.py:662
+msgid "Event journal with filters and search"
+msgstr "フィルターと検索付きのイベント記録"
+
+#: netops/gui/main_window.py:663
+msgid "Analysis, what-if tests, reports and advice"
+msgstr "分析、仮定テスト、レポート、アドバイス"
+
+#: netops/gui/recommendations.py:104
+msgid "Secure the network perimeter"
+msgstr "ネットワークの境界を守る"
+
+#: netops/gui/recommendations.py:105
+msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
+msgstr "ルーターの SPI ファイアウォールを有効にします。不要なら UPnP を無効にします。初期の管理者情報を変更します。ファームウェアを定期的に更新します。アドレス変換 (NAT) と、可能なら IDS/IPS（侵入検知・防止）を有効にします。"
+
+#: netops/gui/recommendations.py:116
+msgid "AI recommendations"
+msgstr "AI のおすすめ"
+
+#: netops/gui/recommendations.py:116
+msgid "Free"
+msgstr "無料"
+
+#: netops/gui/recommendations.py:116
+msgid "QoS Wizard"
+msgstr "QoS ウィザード"
+
+#: netops/gui/recommendations.py:116
+msgid "Traffic analysis"
+msgstr "通信量の分析"
+
+#: netops/gui/recommendations.py:117
+msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
+msgstr "「ネットワークを分析」を押すと構成を自動チェックします。単一障害点、ボトルネック、不安定なノードを探します。"
+
+#: netops/gui/recommendations.py:185
+#: netops/gui/recommendations.py:197
+msgid "Source: {source}"
+msgstr "出典: {source}"
+
+#: netops/gui/recommendations.py:242
+#: netops/gui/recommendations.py:316
+msgid "Automatic network analyzer and optimizer"
+msgstr "ネットワーク自動分析・最適化"
+
+#: netops/gui/recommendations.py:250
+#: netops/gui/recommendations.py:317
+msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
+msgstr "構成の詳細分析、ボトルネックと単一障害点の検出、QoS の自動設定、実際のデータに基づく個別のアドバイス。"
+
+#: netops/gui/recommendations.py:273
+#: netops/gui/recommendations.py:319
+msgid "Download\nOptimizer"
+msgstr "Optimizer を\nダウンロード"
+
+#: netops/gui/recommendations.py:331
+msgid "Coming soon — Dead Zone Optimizer download"
+msgstr "近日公開 — Dead Zone Optimizer のダウンロード"
+
+#: netops/gui/recommendations.py:332
+msgid "Download and start Dead Zone Optimizer (administrator rights are required)"
+msgstr "Dead Zone Optimizer をダウンロードして起動（管理者権限が必要）"
+
+#: netops/gui/recommendations.py:37
+msgid "Minimize RTT between client and server"
+msgstr "クライアントとサーバー間の RTT を減らす"
+
+#: netops/gui/recommendations.py:38
+msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
+msgstr "サーバー資源をできるだけ利用者の近くに置きます。静的ファイルには CDN（コンテンツ配信網）を使います。ウィンドウサイズの制限により、RTT が 10 ms 増えるごとに TCP の速度は約 1～2% 下がります。"
+
+#: netops/gui/recommendations.py:383
+#: netops/gui/recommendations.py:510
+msgid "Analyze Network"
+msgstr "ネットワークを分析"
+
+#: netops/gui/recommendations.py:410
+#: netops/gui/recommendations.py:511
+#: netops/gui/recommendations.py:558
+msgid "Test"
+msgstr "テスト"
+
+#: netops/gui/recommendations.py:424
+#: netops/gui/recommendations.py:513
+#: netops/gui/recommendations.py:630
+msgid "Export report"
+msgstr "レポートを出力"
+
+#: netops/gui/recommendations.py:445
+#: netops/gui/recommendations.py:514
+msgid "Your network analysis"
+msgstr "ネットワークの分析"
+
+#: netops/gui/recommendations.py:462
+msgid "Analyze network\nCheck links, bottlenecks, Wi-Fi, DNS and the forecast and list advice."
+msgstr "ネットワークを分析\nリンク、ボトルネック、Wi-Fi、DNS、予測を確認し、アドバイスを表示します。"
+
+#: netops/gui/recommendations.py:463
+msgid "Test\nTry an extra link or device and see how the network would change."
+msgstr "テスト\nリンクや機器を追加した場合の変化を試します。"
+
+#: netops/gui/recommendations.py:464
+msgid "Export report\nSave a report as HTML, PDF or CSV, also for a week or a month."
+msgstr "レポートを出力\nHTML、PDF、CSV で保存します。週次・月次も可能です。"
+
+#: netops/gui/recommendations.py:465
+msgid "Your network analysis\nAdvice based on what Dead Zone sees in your network."
+msgstr "ネットワークの分析\nDead Zone が把握した内容に基づくアドバイス。"
+
+#: netops/gui/recommendations.py:468
+#: netops/gui/recommendations.py:522
+msgid "DEAD ZONE TOOLS"
+msgstr "DEAD ZONE ツール"
+
+#: netops/gui/recommendations.py:477
+msgid "Dead Zone Optimizer\nA separate program with extra tools, downloaded only when you ask."
+msgstr "Dead Zone Optimizer\n追加ツールを備えた別プログラム。希望したときだけダウンロードします。"
+
+#: netops/gui/recommendations.py:48
+msgid "Enable QoS / Traffic Shaping"
+msgstr "QoS / トラフィックシェーピングを有効にする"
+
+#: netops/gui/recommendations.py:481
+#: netops/gui/recommendations.py:521
+msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
+msgstr "一般的なおすすめ（ベストプラクティス）"
+
+#: netops/gui/recommendations.py:49
+msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
+msgstr "大きなダウンロードより重要な通信（VoIP、ビデオ通話）を優先します。Wi-Fi アクセスポイントで DSCP マーキングと WMM を使います。Cisco は 5 キューを推奨: EF（音声）、AF41（映像）、AF21（業務データ）、BE（ベストエフォート）、CS1（バックグラウンド）。"
+
+#: netops/gui/recommendations.py:500
+msgid "Best practice\nGeneral advice from industry guidance; it does not depend on your network."
+msgstr "ベストプラクティス\n業界指針に基づく一般的な助言で、あなたのネットワークには依存しません。"
+
+#: netops/gui/recommendations.py:542
+#: netops/gui/recommendations.py:518
+msgid "No problems found. The network is operating normally."
+msgstr "問題は見つかりません。ネットワークは正常に動作しています。"
+
+#: netops/gui/recommendations.py:553
+msgid "No links with known capacity."
+msgstr "容量が分かるリンクがありません。"
+
+#: netops/gui/recommendations.py:559
+msgid "Capacity of the additional link {src} → {dst}, Mbps:"
+msgstr "追加リンク {src} → {dst} の容量 (Mbps):"
+
+#: netops/gui/recommendations.py:575
+msgid "Additional link at the bottleneck…"
+msgstr "ボトルネックにリンクを追加…"
+
+#: netops/gui/recommendations.py:576
+msgid "Add a node (router, mesh, LTE modem)…"
+msgstr "ノードを追加（ルーター、メッシュ、LTE モデム）…"
+
+#: netops/gui/recommendations.py:577
+msgid "Remove what-if nodes"
+msgstr "仮のノードを削除"
+
+#: netops/gui/recommendations.py:59
+msgid "Optimize Wi-Fi settings"
+msgstr "Wi-Fi 設定を最適化する"
+
+#: netops/gui/recommendations.py:60
+msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
+msgstr "混雑を避けるため 5 GHz か 6 GHz（Wi-Fi 6E）帯に切り替えます。チャンネル幅は 80 MHz（Wi-Fi 6 は 160 MHz）。MU-MIMO と BSS Coloring を有効にします。アクセスポイントは部屋の中央、高さ 2～3 m の障害物のない場所に置きます。"
+
+#: netops/gui/recommendations.py:600
+msgid "The network has not been discovered yet."
+msgstr "ネットワークはまだ検出されていません。"
+
+#: netops/gui/recommendations.py:631
+msgid "Choose the report format."
+msgstr "レポートの形式を選択してください。"
+
+#: netops/gui/recommendations.py:632
+msgid "HTML report"
+msgstr "HTML レポート"
+
+#: netops/gui/recommendations.py:633
+msgid "CSV files"
+msgstr "CSV ファイル"
+
+#: netops/gui/recommendations.py:634
+msgid "Week report"
+msgstr "週次レポート"
+
+#: netops/gui/recommendations.py:635
+msgid "Month report"
+msgstr "月次レポート"
+
+#: netops/gui/recommendations.py:650
+msgid "Database is unavailable."
+msgstr "データベースを利用できません。"
+
+#: netops/gui/recommendations.py:650
+#: netops/gui/recommendations.py:685
+#: netops/gui/recommendations.py:663
+msgid "Export"
+msgstr "出力"
+
+#: netops/gui/recommendations.py:656
+#: netops/gui/recommendations.py:673
+msgid "Save report"
+msgstr "レポートを保存"
+
+#: netops/gui/recommendations.py:663
+#: netops/gui/recommendations.py:683
+msgid "Report saved:\n{path}"
+msgstr "レポートを保存しました:\n{path}"
+
+#: netops/gui/recommendations.py:665
+msgid "CSV folder"
+msgstr "CSV フォルダー"
+
+#: netops/gui/recommendations.py:669
+msgid "Saved:\n{files}"
+msgstr "保存しました:\n{files}"
+
+#: netops/gui/recommendations.py:685
+msgid "Could not write the file: {exc}"
+msgstr "ファイルを書き込めませんでした: {exc}"
+
+#: netops/gui/recommendations.py:71
+msgid "Use modern transport protocols"
+msgstr "新しいトランスポートプロトコルを使う"
+
+#: netops/gui/recommendations.py:72
+msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
+msgstr "サーバーで HTTP/3 (QUIC) を有効にすると、TCP よりパケット損失に強くなります。輻輳制御は CUBIC の代わりに BBR (Bottleneck Bandwidth and RTT) を使うと、長距離や損失のある回線で速度が上がります。"
+
+#: netops/gui/recommendations.py:82
+msgid "Consider SD-WAN or a VPN with split tunneling"
+msgstr "SD-WAN かスプリットトンネル VPN を検討する"
+
+#: netops/gui/recommendations.py:83
+msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
+msgstr "SD-WAN は最良の回線へ動的に振り分けます。VPN のスプリットトンネルはローカル通信の遅延を減らします。家庭では、プライバシーとなりすまし対策のため、平文 DNS の代わりに DNS-over-HTTPS (DoH) か DNS-over-TLS (DoT) を設定してください。"
+
+#: netops/gui/recommendations.py:93
+msgid "Monitor and analyze metrics regularly"
+msgstr "指標を定期的に監視・分析する"
+
+#: netops/gui/recommendations.py:94
+msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
+msgstr "目安: RTT < 50 ms（国内）、< 150 ms（海外）、ジッター < 10 ms (VoIP)、パケット損失 < 0.1%（重大）。機器の指標は SNMP v3 や gNMI で収集します。しきい値の通知を設定すると、早い対応で停止時間が減ります。"
+
+#: netops/gui/settings_tab.py:141
+msgid "Router login:"
+msgstr "ルーターのログイン名:"
+
+#: netops/gui/settings_tab.py:142
+msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
+msgstr "ルーターからクライアント一覧を読むためだけに使います。Windows 資格情報マネージャーに保存します。"
+
+#: netops/gui/settings_tab.py:147
+msgid "Password:"
+msgstr "パスワード:"
+
+#: netops/gui/settings_tab.py:151
+msgid "Router driver:"
+msgstr "ルータードライバー:"
+
+#: netops/gui/settings_tab.py:159
+msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+msgstr "実験的ドライバーを許可（TP-Link、Mercusys、Xiaomi、D-Link、Cudy、Huawei、ZTE、ASUS、NETGEAR、Tenda）"
+
+#: netops/gui/settings_tab.py:160
+msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
+msgstr "非公式のウェブ画面を使うドライバーです。読み取りのみで、最初のエラーで自動停止します。"
+
+#: netops/gui/settings_tab.py:164
+msgid "Learn device names from DHCP requests (requires Npcap)"
+msgstr "DHCP 要求から機器名を取得（Npcap が必要）"
+
+#: netops/gui/settings_tab.py:165
+msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
+msgstr "機器は接続時に名前を通知します。Dead Zone は聞くだけで、どのルーターでも動作します。"
+
+#: netops/gui/settings_tab.py:182
+#: netops/gui/settings_tab.py:597
+msgid "Automatic"
+msgstr "自動"
+
+#: netops/gui/settings_tab.py:199
+msgid "⟳ Looking for a router driver…"
+msgstr "⟳ ルータードライバーを検索中…"
+
+#: netops/gui/settings_tab.py:203
+msgid "Router driver is off."
+msgstr "ルータードライバーはオフです。"
+
+#: netops/gui/settings_tab.py:211
+msgid "No router driver works."
+msgstr "動作するルータードライバーがありません。"
+
+#: netops/gui/settings_tab.py:221
+msgid "⟳ Probing…"
+msgstr "⟳ 確認中…"
+
+#: netops/gui/settings_tab.py:223
+msgid "not detected"
+msgstr "未検出"
+
+#: netops/gui/settings_tab.py:224
+msgid "Method: {method}"
+msgstr "方法: {method}"
+
+#: netops/gui/settings_tab.py:258
+msgid "SYSTEM SETTINGS"
+msgstr "システム設定"
+
+#: netops/gui/settings_tab.py:264
+msgid "Interface language"
+msgstr "表示言語"
+
+#: netops/gui/settings_tab.py:277
+msgid "Gateway / Router"
+msgstr "ゲートウェイ / ルーター"
+
+#: netops/gui/settings_tab.py:283
+msgid "Router IP:"
+msgstr "ルーター IP:"
+
+#: netops/gui/settings_tab.py:302
+msgid "Probe now"
+msgstr "今すぐ確認"
+
+#: netops/gui/settings_tab.py:315
+msgid "Polling intervals (seconds)"
+msgstr "取得間隔（秒）"
+
+#: netops/gui/settings_tab.py:319
+msgid "Traffic:"
+msgstr "通信量:"
+
+#: netops/gui/settings_tab.py:324
+msgid "Ping:"
+msgstr "Ping:"
+
+#: netops/gui/settings_tab.py:330
+msgid "LAN scan:"
+msgstr "LAN スキャン:"
+
+#: netops/gui/settings_tab.py:336
+msgid "Route:"
+msgstr "経路:"
+
+#: netops/gui/settings_tab.py:337
+msgid "Route tracing to the internet. On a metered connection it runs less often."
+msgstr "インターネットへの経路追跡。従量制接続では頻度を下げます。"
+
+#: netops/gui/settings_tab.py:348
+msgid "Alerts and links"
+msgstr "通知とリンク"
+
+#: netops/gui/settings_tab.py:354
+msgid "Warning, %:"
+msgstr "警告 (%):"
+
+#: netops/gui/settings_tab.py:358
+msgid "Critical, %:"
+msgstr "重大 (%):"
+
+#: netops/gui/settings_tab.py:362
+msgid "After N samples:"
+msgstr "連続サンプル数:"
+
+#: netops/gui/settings_tab.py:370
+msgid "WAN capacity, Mbps (0 = measure):"
+msgstr "WAN 容量 Mbps（0 = 測定）:"
+
+#: netops/gui/settings_tab.py:377
+msgid "Measure link capacity (test download once an hour)"
+msgstr "回線容量を測定（1 時間ごとにテストダウンロード）"
+
+#: netops/gui/settings_tab.py:38
+msgid "New device:"
+msgstr "新しい機器:"
+
+#: netops/gui/settings_tab.py:381
+msgid "Warn about unusual latency, loss and traffic for this hour"
+msgstr "この時間帯として異常な遅延・損失・通信量を通知"
+
+#: netops/gui/settings_tab.py:382
+msgid "Compared with the same hours of the last four weeks; needs a few days of history."
+msgstr "直近 4 週間の同じ時間と比較します。数日分の履歴が必要です。"
+
+#: netops/gui/settings_tab.py:385
+msgid "Check Wi-Fi channels around and the signal of this PC"
+msgstr "周囲の Wi-Fi チャンネルとこの PC の電波を確認"
+
+#: netops/gui/settings_tab.py:386
+msgid "Uses netsh. Windows 11 may require location access for the scan."
+msgstr "netsh を使います。Windows 11 ではスキャンに位置情報の許可が必要な場合があります。"
+
+#: netops/gui/settings_tab.py:389
+msgid "Compare the router DNS with public DNS servers"
+msgstr "ルーターの DNS を公開 DNS サーバーと比較"
+
+#: netops/gui/settings_tab.py:39
+msgid "Device back online:"
+msgstr "機器のオンライン復帰:"
+
+#: netops/gui/settings_tab.py:390
+msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
+msgstr "1 時間に 1 回、ルーター、1.1.1.1、8.8.8.8 に数件の DNS 要求を送ります。"
+
+#: netops/gui/settings_tab.py:395
+msgid "iperf3 server (optional):"
+msgstr "iperf3 サーバー（任意）:"
+
+#: netops/gui/settings_tab.py:396
+msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
+msgstr "iperf3.exe が（PATH に）あり、サーバーを指定すると、iperf3 で上下の容量を測定します。形式: ホスト または ホスト:ポート。"
+
+#: netops/gui/settings_tab.py:40
+msgid "Device lost:"
+msgstr "機器を見失う:"
+
+#: netops/gui/settings_tab.py:405
+msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
+msgstr "アニメーションとプロトコル内訳のため、この PC で実パケットを取得（Npcap が必要）"
+
+#: netops/gui/settings_tab.py:406
+msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
+msgstr "読むのはこの PC のパケットヘッダー（アドレス、プロトコル、サイズ）のみで、内容は読みません。\nscapy と Npcap ドライバーが必要です。管理者として実行が必要な場合があります。"
+
+#: netops/gui/settings_tab.py:41
+msgid "Link load:"
+msgstr "リンク負荷:"
+
+#: netops/gui/settings_tab.py:412
+msgid "Packets shown on the topology:"
+msgstr "構成図に表示するパケット:"
+
+#: netops/gui/settings_tab.py:413
+msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
+msgstr "構成図アニメーションに表示する割合。通信が多く動きが重い場合は下げてください。"
+
+#: netops/gui/settings_tab.py:42
+msgid "High latency:"
+msgstr "高遅延:"
+
+#: netops/gui/settings_tab.py:424
+#: netops/gui/topology.py:955
+#: netops/gui/topology.py:1043
+msgid "Auto"
+msgstr "自動"
+
+#: netops/gui/settings_tab.py:425
+#: netops/gui/topology.py:959
+#: netops/gui/topology.py:1044
+msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
+msgstr "45 fps で動くようにパケットの割合を自動調整"
+
+#: netops/gui/settings_tab.py:43
+msgid "Packet loss:"
+msgstr "パケット損失:"
+
+#: netops/gui/settings_tab.py:434
+msgid "Router SNMP community:"
+msgstr "ルーターの SNMP コミュニティ名:"
+
+#: netops/gui/settings_tab.py:44
+msgid "Mobile data limit:"
+msgstr "モバイルデータ上限:"
+
+#: netops/gui/settings_tab.py:45
+msgid "Unusual activity:"
+msgstr "異常な動き:"
+
+#: netops/gui/settings_tab.py:46
+msgid "Capacity measured:"
+msgstr "容量の測定:"
+
+#: netops/gui/settings_tab.py:461
+msgid "×  Reset settings"
+msgstr "×  設定をリセット"
+
+#: netops/gui/settings_tab.py:462
+msgid "Restore the default settings. The language menu appears again at the next start."
+msgstr "初期設定に戻します。次回起動時に言語メニューが再表示されます。"
+
+#: netops/gui/settings_tab.py:469
+msgid "Save"
+msgstr "保存"
+
+#: netops/gui/settings_tab.py:47
+msgid "System messages:"
+msgstr "システムメッセージ:"
+
+#: netops/gui/settings_tab.py:479
+msgid "Notifications"
+msgstr "通知"
+
+#: netops/gui/settings_tab.py:484
+msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
+msgstr "通知: 記録とシステム通知。記録のみ: 通知なし。オフ: イベントを無視。"
+
+#: netops/gui/settings_tab.py:50
+msgid "Notification"
+msgstr "通知"
+
+#: netops/gui/settings_tab.py:503
+msgid "Notify only about unknown (untrusted) devices"
+msgstr "未知の（信頼していない）機器だけ通知する"
+
+#: netops/gui/settings_tab.py:504
+msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
+msgstr "新規・復帰の通知は「機器」ページで自分のものにしていない機器だけに出ます。記録はすべて残ります。"
+
+#: netops/gui/settings_tab.py:51
+msgid "Journal only"
+msgstr "記録のみ"
+
+#: netops/gui/settings_tab.py:510
+msgid "Latency, ms - warning:"
+msgstr "遅延 (ms) - 警告:"
+
+#: netops/gui/settings_tab.py:514
+#: netops/gui/settings_tab.py:526
+msgid "critical:"
+msgstr "重大:"
+
+#: netops/gui/settings_tab.py:52
+#: netops/gui/settings_tab.py:185
+msgid "Off"
+msgstr "オフ"
+
+#: netops/gui/settings_tab.py:522
+msgid "Packet loss, % - warning:"
+msgstr "パケット損失 (%) - 警告:"
+
+#: netops/gui/settings_tab.py:534
+msgid "Quiet hours from"
+msgstr "通知停止時間"
+
+#: netops/gui/settings_tab.py:535
+msgid "No system notifications during these hours; events are still logged."
+msgstr "この時間はシステム通知を出しません。イベントは記録されます。"
+
+#: netops/gui/settings_tab.py:540
+msgid "to"
+msgstr "～"
+
+#: netops/gui/settings_tab.py:552
+msgid "Mobile and metered connection"
+msgstr "モバイル・従量制接続"
+
+#: netops/gui/settings_tab.py:564
+msgid "Metered connection:"
+msgstr "従量制接続:"
+
+#: netops/gui/settings_tab.py:565
+msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
+msgstr "自動: Windows の判定に従います。不明な場合、テザリングやモバイルモデムは従量制とみなします。"
+
+#: netops/gui/settings_tab.py:575
+msgid "On a metered connection, pause the speed test and trace the route less often"
+msgstr "従量制では速度テストを停止し、経路追跡を減らす"
+
+#: netops/gui/settings_tab.py:579
+msgid "Monthly mobile data limit, MB (0 = none):"
+msgstr "月間モバイルデータ上限 MB（0 = なし）:"
+
+#: netops/gui/settings_tab.py:580
+msgid "Traffic of this PC is counted only while the connection is metered."
+msgstr "この PC の通信量は従量制接続の間だけ数えます。"
+
+#: netops/gui/settings_tab.py:585
+msgid "warn at, %:"
+msgstr "通知する割合 (%):"
+
+#: netops/gui/settings_tab.py:597
+msgid "Always metered"
+msgstr "常に従量制"
+
+#: netops/gui/settings_tab.py:597
+msgid "Never metered"
+msgstr "常に定額"
+
+#: netops/gui/settings_tab.py:608
+msgid "Background work"
+msgstr "バックグラウンド動作"
+
+#: netops/gui/settings_tab.py:613
+msgid "Closing the window keeps Dead Zone running in the tray"
+msgstr "ウィンドウを閉じても Dead Zone はトレイで動作"
+
+#: netops/gui/settings_tab.py:614
+msgid "Monitoring and notifications continue. Quit from the tray icon menu."
+msgstr "監視と通知は続きます。終了はトレイアイコンのメニューから。"
+
+#: netops/gui/settings_tab.py:627
+msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
+msgstr "問題を見つけた、またはアイデアがありますか？開発者に送ってください。メールアプリで開き、送信前に全文を確認できます。"
+
+#: netops/gui/settings_tab.py:633
+msgid "Report a problem or idea…"
+msgstr "問題やアイデアを報告…"
+
+#: netops/gui/settings_tab.py:660
+msgid "Start with Windows (minimized to the tray)"
+msgstr "Windows 起動時に開始（トレイに最小化）"
+
+#: netops/gui/settings_tab.py:663
+msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
+msgstr "Dead Zone を Windows のスタートアップに追加します。管理者権限は不要です。"
+
+#: netops/gui/settings_tab.py:667
+msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
+msgstr "インストール版（Dead Zone.exe）でのみ利用できます。ソースから実行中は使えません。"
+
+#: netops/gui/settings_tab.py:684
+msgid "The SNMP community and router password are stored in Windows Credential Manager."
+msgstr "SNMP コミュニティ名とルーターのパスワードは Windows 資格情報マネージャーに保存します。"
+
+#: netops/gui/settings_tab.py:687
+msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
+msgstr "Windows 資格情報マネージャーを使えないため、秘密情報は config/secrets.json に保存します。"
+
+#: netops/gui/settings_tab.py:832
+msgid "Thresholds"
+msgstr "しきい値"
+
+#: netops/gui/settings_tab.py:833
+msgid "The critical threshold must be higher than the warning one."
+msgstr "重大のしきい値は警告より高くしてください。"
+
+#: netops/gui/settings_tab.py:853
+msgid "Reset settings"
+msgstr "設定のリセット"
+
+#: netops/gui/settings_tab.py:854
+msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
+msgstr "すべての設定を初期値に戻しますか？次回起動時に言語メニューが再表示されます。"
+
+#: netops/gui/settings_tab.py:856
+msgid "Reset"
+msgstr "リセット"
+
+#: netops/gui/settings_tab.py:871
+#: netops/gui/settings_tab.py:130
+msgid "Settings were reset. The language menu will appear at the next start."
+msgstr "設定をリセットしました。次回起動時に言語メニューが表示されます。"
+
+#: netops/gui/settings_tab.py:877
+#: netops/gui/settings_tab.py:131
+msgid "Settings saved"
+msgstr "設定を保存しました"
+
+#: netops/gui/setup_screen.py:170
+#: netops/gui/setup_screen.py:222
+msgid "Choose the interface language"
+msgstr "表示言語を選択してください"
+
+#: netops/gui/setup_screen.py:173
+#: netops/gui/setup_screen.py:223
+msgid "You can change it later in the settings"
+msgstr "後で設定から変更できます"
+
+#: netops/gui/setup_screen.py:225
+msgid "Packet traffic on the topology"
+msgstr "構成図のパケット表示"
+
+#: netops/gui/setup_screen.py:226
+msgid "Auto (recommended)"
+msgstr "自動（推奨）"
+
+#: netops/gui/setup_screen.py:227
+msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
+msgstr "自動では滑らかに動くよう割合を選びます。手動で設定するにはオフにします。"
+
+#: netops/gui/setup_screen.py:229
+msgid "Continue"
+msgstr "続ける"
+
+#: netops/gui/setup_screen.py:277
+msgid "Welcome"
+msgstr "ようこそ"
+
+#: netops/gui/setup_screen.py:76
+#: netops/gui/setup_screen.py:85
+msgid "Other languages…"
+msgstr "その他の言語…"
+
+#: netops/gui/topology.py:1086
+msgid "Scanning topology…"
+msgstr "構成をスキャン中…"
+
+#: netops/gui/topology.py:1092
+msgid "Updating topology…"
+msgstr "構成を更新中…"
+
+#: netops/gui/topology.py:1200
+#: netops/gui/topology.py:1052
+msgid "Saved: {name}"
+msgstr "保存しました: {name}"
+
+#: netops/gui/topology.py:1291
+msgid "Layout name:"
+msgstr "レイアウト名:"
+
+#: netops/gui/topology.py:1291
+msgctxt "dialog title"
+msgid "Save layout"
+msgstr "レイアウトを保存"
+
+#: netops/gui/topology.py:1453
+msgid "This is a what-if node: it exists only for the analysis and disappears when you remove the what-if nodes."
+msgstr "これは仮のノードです。分析用のみで、仮のノードを削除すると消えます。"
+
+#: netops/gui/topology.py:1456
+msgid "This is the Internet, not a device of your network."
+msgstr "これはインターネットで、あなたのネットワークの機器ではありません。"
+
+#: netops/gui/topology.py:1458
+msgid "This is a transit router on the way to the internet. It belongs to your provider, so it cannot be changed."
+msgstr "インターネットへ向かう途中の中継ルーターです。プロバイダーのもので変更できません。"
+
+#: netops/gui/topology.py:1461
+msgid "The MAC address of this device is unknown (it is outside your local network segment), and device settings are stored by MAC address."
+msgstr "この機器の MAC アドレスは不明です（ローカルセグメント外）。機器設定は MAC アドレスで保存されます。"
+
+#: netops/gui/topology.py:1464
+msgid "This node is not a device of your local network."
+msgstr "このノードはローカルネットワークの機器ではありません。"
+
+#: netops/gui/topology.py:1469
+msgid "This node cannot be edited"
+msgstr "このノードは編集できません"
+
+#: netops/gui/topology.py:1488
+msgid "Tiered"
+msgstr "階層"
+
+#: netops/gui/topology.py:1489
+msgid "Force-directed (Kamada-Kawai)"
+msgstr "力学モデル (Kamada-Kawai)"
+
+#: netops/gui/topology.py:1490
+msgid "Circular"
+msgstr "円形"
+
+#: netops/gui/topology.py:1491
+msgid "Concentric (shells)"
+msgstr "同心円"
+
+#: netops/gui/topology.py:1492
+msgid "Spring"
+msgstr "スプリング"
+
+#: netops/gui/topology.py:1547
+msgctxt "short unit"
+msgid "Gbit"
+msgstr "Gbit"
+
+#: netops/gui/topology.py:1549
+msgctxt "short unit"
+msgid "Mbit"
+msgstr "Mbit"
+
+#: netops/gui/topology.py:1551
+msgctxt "short unit"
+msgid "Kbit"
+msgstr "Kbit"
+
+#: netops/gui/topology.py:1552
+msgctxt "short unit"
+msgid "b"
+msgstr "b"
+
+#: netops/gui/topology.py:169
+msgid "The device uses a random MAC address, so its vendor cannot be determined"
+msgstr "ランダムな MAC アドレスのため、メーカーを特定できません"
+
+#: netops/gui/topology.py:281
+msgid "failure"
+msgstr "障害"
+
+#: netops/gui/topology.py:289
+msgid "inferred"
+msgstr "推定"
+
+#: netops/gui/topology.py:292
+msgid "router"
+msgstr "ルーター"
+
+#: netops/gui/topology.py:292
+msgid "router: {port}"
+msgstr "ルーター: {port}"
+
+#: netops/gui/topology.py:613
+#: netops/gui/topology.py:645
+msgid "Node Details"
+msgstr "ノードの詳細"
+
+#: netops/gui/topology.py:661
+msgid "not found yet"
+msgstr "まだ見つかっていません"
+
+#: netops/gui/topology.py:662
+#: netops/gui/topology.py:661
+msgid "Routes to the internet"
+msgstr "インターネットへの経路"
+
+#: netops/gui/topology.py:664
+msgid "no backup"
+msgstr "予備なし"
+
+#: netops/gui/topology.py:670
+msgid "Click on any node\nto view details."
+msgstr "ノードをクリックすると\n詳細を表示します。"
+
+#: netops/gui/topology.py:695
+msgid "Hostname"
+msgstr "ホスト名"
+
+#: netops/gui/topology.py:702
+msgid "Own device"
+msgstr "自分の機器"
+
+#: netops/gui/topology.py:704
+msgid "Notes"
+msgstr "メモ"
+
+#: netops/gui/topology.py:711
+msgid "Hop #"
+msgstr "ホップ番号"
+
+#: netops/gui/topology.py:711
+msgid "OS (guess)"
+msgstr "OS（推定）"
+
+#: netops/gui/topology.py:824
+#: netops/gui/topology.py:1418
+msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
+msgstr "機器: {dev}  |  ホップ: {hops}  |  合計: {total}"
+
+#: netops/gui/topology.py:860
+#: netops/gui/topology.py:1032
+msgid "Network Topology"
+msgstr "ネットワーク構成"
+
+#: netops/gui/topology.py:865
+#: netops/gui/topology.py:1033
+msgid "Fit View"
+msgstr "全体表示"
+
+#: netops/gui/topology.py:875
+#: netops/gui/topology.py:1034
+msgctxt "button"
+msgid "Layout"
+msgstr "レイアウト"
+
+#: netops/gui/topology.py:881
+#: netops/gui/topology.py:1035
+msgid "Refresh"
+msgstr "更新"
+
+#: netops/gui/topology.py:892
+#: netops/gui/topology.py:1046
+msgid "Node layout"
+msgstr "ノードの配置"
+
+#: netops/gui/topology.py:896
+#: netops/gui/topology.py:1036
+msgid "Save layout"
+msgstr "レイアウトを保存"
+
+#: netops/gui/topology.py:900
+msgid "Fit view (F)\nScale the diagram so that all devices are visible."
+msgstr "全体表示 (F)\nすべての機器が見えるように拡大縮小します。"
+
+#: netops/gui/topology.py:901
+msgid "Layout\nArrange the nodes again using the layout chosen in the list."
+msgstr "レイアウト\n一覧で選んだ配置でノードを並べ直します。"
+
+#: netops/gui/topology.py:902
+msgid "Refresh\nScan the network and trace the route again right now."
+msgstr "更新\nすぐにネットワークをスキャンし経路を追跡します。"
+
+#: netops/gui/topology.py:903
+msgid "Save layout\nRemember the node positions under a name, so you can return to them."
+msgstr "レイアウトを保存\nノードの位置に名前を付けて保存し、後で戻せます。"
+
+#: netops/gui/topology.py:908
+#: netops/gui/topology.py:1037
+msgid "Packets"
+msgstr "パケット"
+
+#: netops/gui/topology.py:910
+#: netops/gui/topology.py:1038
+msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
+msgstr "図上のパケットアニメーション。\n塗りつぶしの点は実パケット、白丸はカウンターからの推定です。\n色: ARP 黄、ICMP 青、DNS 紫、TCP/HTTPS 緑、UDP 橙。"
+
+#: netops/gui/topology.py:914
+#: netops/gui/topology.py:1039
+msgid "Background dots"
+msgstr "背景の点"
+
+#: netops/gui/topology.py:915
+#: netops/gui/topology.py:1040
+msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
+msgstr "リンク上を始点から終点へ流れる点（amCharts 風）。\n実パケットではなく装飾です。"
+
+#: netops/gui/topology.py:939
+#: netops/gui/topology.py:1041
+#: netops/gui/topology.py:1167
+msgid "packets/s: {n}"
+msgstr "パケット/秒: {n}"
+
+#: netops/gui/topology.py:944
+#: netops/gui/topology.py:1042
+msgid "Show"
+msgstr "表示"
+
+#: netops/gui/topology.py:949
+#: netops/gui/topology.py:1045
+msgid "Share of packets shown on the diagram (100% - all packets)"
+msgstr "図に表示するパケットの割合（100% はすべて）"
+
+#: netops/gui/what_if_dialog.py:22
+msgid "Second router / mesh point"
+msgstr "2 台目のルーター / メッシュ中継機"
+
+#: netops/gui/what_if_dialog.py:23
+msgid "Switch / wired connection"
+msgstr "スイッチ / 有線接続"
+
+#: netops/gui/what_if_dialog.py:24
+msgid "LTE modem (backup uplink)"
+msgstr "LTE モデム（予備回線）"
+
+#: netops/gui/what_if_dialog.py:31
+msgid "What if: add a node"
+msgstr "もし追加したら: ノードを追加"
+
+#: netops/gui/what_if_dialog.py:40
+msgid "What to add:"
+msgstr "追加するもの:"
+
+#: netops/gui/what_if_dialog.py:44
+msgid "Name:"
+msgstr "名前:"
+
+#: netops/gui/what_if_dialog.py:49
+msgid "Connect to:"
+msgstr "接続先:"
+
+#: netops/gui/what_if_dialog.py:56
+msgid "Link capacity:"
+msgstr "リンク容量:"
+
+#: netops/gui/what_if_dialog.py:58
+msgid "Has its own internet connection (backup uplink)"
+msgstr "独自のインターネット接続あり（予備回線）"
+
+#: netops/gui/what_if_dialog.py:67
+msgid "Uplink capacity:"
+msgstr "回線容量:"

@@ -24,10 +24,20 @@ ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "netops"
 LOCALE = PACKAGE / "locale"
 DOMAIN = "deadzone"
-LANGUAGES = ("uk",)   # мови з каталогом (англійська - вихідна, каталог не потрібен)
+# мови з каталогом (англійська - вихідна, каталог не потрібен)
+LANGUAGES = ("uk", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ur", "id", "de", "ja", "tr", "ko", "vi", "it", "pl")
+
+_ONE = "nplurals=1; plural=0;"
+_TWO = "nplurals=2; plural=(n != 1);"
+_TWO_ZERO = "nplurals=2; plural=(n > 1);"
 
 PLURAL_FORMS = {
     "uk": "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);",
+    "pl": "nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);",
+    "ar": "nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);",
+    "zh": _ONE, "ja": _ONE, "ko": _ONE, "vi": _ONE, "id": _ONE,
+    "fr": _TWO_ZERO, "pt": _TWO_ZERO, "hi": _TWO_ZERO, "bn": _TWO_ZERO,
+    "es": _TWO, "de": _TWO, "it": _TWO, "tr": _TWO, "ur": _TWO,
 }
 
 Key = Tuple[str, str]   # (контекст, msgid)

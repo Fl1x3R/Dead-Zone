@@ -21,7 +21,9 @@ from functools import lru_cache
 from pathlib import Path
 
 DOMAIN = "deadzone"
-LANGUAGES = ("uk", "en")
+LANGUAGES = ("uk", "en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ur", "id", "de", "ja", "tr", "ko", "vi",
+             "it", "pl")
+RTL_LANGUAGES = ("ar", "ur")     # пишуться справа наліво: інтерфейс дзеркалиться
 DEFAULT_LANGUAGE = "uk"
 LOCALE_DIR = Path(__file__).resolve().parent / "locale"
 
@@ -35,13 +37,17 @@ def _catalog(lang: str) -> gettext.NullTranslations:
 
 
 def set_language(lang: str) -> None:
-    """Задати активну мову застосунку (uk / en)."""
+    """Задати активну мову застосунку (код із LANGUAGES)."""
     global _current
     _current = lang if lang in LANGUAGES else DEFAULT_LANGUAGE
 
 
 def current_language() -> str:
     return _current
+
+
+def is_rtl() -> bool:
+    return _current in RTL_LANGUAGES
 
 
 def _(msgid: str) -> str:

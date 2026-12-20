@@ -122,7 +122,7 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_topology_positions.py` | Перетягнуті вузли не повертаються |
 | `tests/test_gui_tabs.py` | Сторінки GUI та перемикання мови |
 | `tests/test_settings_tab.py` | Сторінка налаштувань і кнопка ⚙ |
-| `tests/test_setup_screen.py` | Екран першого запуску: мови, заглушки, збереження вибору |
+| `tests/test_setup_screen.py` | Екран першого запуску: мови, напрямок письма, збереження вибору |
 | `tests/test_setup_overlay.py` | Екран усередині головного вікна та `auto` замість числа |
 | `tests/test_settings_reset.py` | Скидання налаштувань і краплі переходу |
 | `tests/test_messages.py` | Повідомлення подій двома мовами |
@@ -136,7 +136,7 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe tools\i18n.py check
 ```
 
-`update` витягує рядки з коду в `netops/locale/deadzone.pot` і `.po`; нові переклади дописуються в `netops/locale/uk/LC_MESSAGES/deadzone.po`; `compile` збирає `.mo`; `check` показує проблеми.
+`update` витягує рядки з коду в `netops/locale/deadzone.pot` і `.po`; нові переклади дописуються в `netops/locale/<мова>/LC_MESSAGES/deadzone.po` кожної мови; `compile` збирає `.mo`; `check` показує проблеми.
 
 ## Діагностика окремих компонентів
 

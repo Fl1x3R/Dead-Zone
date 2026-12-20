@@ -71,7 +71,7 @@ from netops.gui.devices_tab import DevicesTab
 from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
 from netops.gui.settings_tab import SettingsTab
-from netops.gui.setup_screen import SetupScreen
+from netops.gui.setup_screen import SetupScreen, apply_layout_direction
 from netops.core.messages import encode_msg, render_msg
 from netops.i18n import N_, _, current_language, set_language
 from netops.gui.theme import Fonts, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
@@ -195,6 +195,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._settings = Settings.instance()
         set_language(self._settings.get("language", "uk"))   # віджети, створені далі, одразу мають правильну мову
+        apply_layout_direction()   # і напрямок: графіки беруть його лише під час створення
 
         # Ядро
         self._db    = Database(self._settings.get("db_path", "data/netops.db"))
@@ -599,6 +600,8 @@ class MainWindow(QMainWindow):
         frame = QFrame()
         frame.setFixedHeight(46)
         frame.setObjectName("contentTopBar")
+        # Меню виїжджає зліва всіма мовами, тож і кнопка меню лишається зліва (не дзеркалиться)
+        frame.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
 
         layout = QHBoxLayout(frame)
         layout.setContentsMargins(16, 0, 16, 0)
@@ -763,8 +766,9 @@ class MainWindow(QMainWindow):
         return screen
 
     def set_language(self, lang: str) -> None:
-        """Перемкнути активну мову інтерфейсу (uk / en)."""
+        """Перемкнути активну мову інтерфейсу."""
         set_language(lang)   # далі _() видає цю мову
+        apply_layout_direction()
         self._settings.set("language", lang)
         self._settings.save()
         # Статус підключення роутера (якщо це текст, а не назва методу)

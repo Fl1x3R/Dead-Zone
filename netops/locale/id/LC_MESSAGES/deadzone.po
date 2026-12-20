@@ -1,0 +1,2975 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Dead Zone\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: netops/analysis/forecast.py:77
+msgid "The internet link is already filled to {pct}% at its daily peaks. Consider a faster plan or moving heavy downloads to the night."
+msgstr "Tautan internet sudah terisi {pct}% pada puncak harian. Pertimbangkan paket lebih cepat atau pindahkan unduhan besar ke malam hari."
+
+#: netops/analysis/forecast.py:79
+msgid "At the current growth the internet link will reach {target}% at daily peaks in about {weeks} weeks (now {pct}%, +{slope} points a week, based on {days} days)."
+msgstr "Dengan pertumbuhan saat ini, tautan internet akan mencapai {target}% pada puncak harian dalam sekitar {weeks} minggu (kini {pct}%, +{slope} poin per minggu, dari {days} hari)."
+
+#: netops/analysis/recommendations.py:104
+msgid "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. A backup link or a separate router would help this segment."
+msgid_plural "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. A backup link or a separate router would help this segment."
+msgstr[0] "Titik kegagalan tunggal: {name}. Jika gagal, {lost} simpul terputus dari gateway. Tautan cadangan atau router terpisah akan membantu segmen ini."
+
+#: netops/analysis/recommendations.py:116
+msgid "There is only one route from the gateway to the internet ({hops} hops). If the provider fails, the whole network goes offline. A backup uplink (a second provider or an LTE modem with automatic failover) would remove this point of failure."
+msgstr "Hanya ada satu rute dari gateway ke internet ({hops} hop). Jika penyedia gagal, seluruh jaringan offline. Tautan cadangan (penyedia kedua atau modem LTE dengan failover otomatis) akan menghilangkan titik kegagalan ini."
+
+#: netops/analysis/recommendations.py:126
+msgid "Node {name} carries the largest share of transit traffic between network devices. It is overloaded first, so it is better to offload it."
+msgstr "Simpul {name} membawa porsi terbesar lalu lintas transit antarperangkat. Ia kelebihan beban lebih dulu, sebaiknya diringankan."
+
+#: netops/analysis/recommendations.py:141
+msgid "With «{name}» added:"
+msgstr "Dengan «{name}» ditambahkan:"
+
+#: netops/analysis/recommendations.py:143
+#: netops/analysis/recommendations.py:169
+msgid "Internet bandwidth is unknown: set the WAN capacity in settings."
+msgstr "Bandwidth internet tidak diketahui: atur kapasitas WAN di pengaturan."
+
+#: netops/analysis/recommendations.py:145
+#: netops/analysis/recommendations.py:171
+msgid "Internet bandwidth: {before} → {after}."
+msgstr "Bandwidth internet: {before} → {after}."
+
+#: netops/analysis/recommendations.py:147
+msgid "Routes from the gateway to the internet: {before} → {after}."
+msgstr "Rute dari gateway ke internet: {before} → {after}."
+
+#: netops/analysis/recommendations.py:149
+msgid "Single points of failure: {before} → {after}."
+msgstr "Titik kegagalan tunggal: {before} → {after}."
+
+#: netops/analysis/recommendations.py:152
+msgid "The network keeps internet access if the main provider fails."
+msgstr "Jaringan tetap punya internet jika penyedia utama gagal."
+
+#: netops/analysis/recommendations.py:154
+msgid "This node does not change bandwidth or redundancy: it only extends the network."
+msgstr "Simpul ini tidak mengubah bandwidth atau redundansi: hanya memperluas jaringan."
+
+#: netops/analysis/recommendations.py:161
+msgid "Link {src} → {dst}: capacity {before} → {after}."
+msgstr "Tautan {src} → {dst}: kapasitas {before} → {after}."
+
+#: netops/analysis/recommendations.py:164
+msgid "Current load: {load}; utilization {util_before} → {util_after}."
+msgstr "Beban saat ini: {load}; pemakaian {util_before} → {util_after}."
+
+#: netops/analysis/recommendations.py:24
+#: netops/gui/main_window.py:1256
+msgid "unknown"
+msgstr "tidak diketahui"
+
+#: netops/analysis/recommendations.py:25
+#: netops/gui/dashboard.py:305
+#: netops/gui/what_if_dialog.py:55
+msgid "Mbps"
+msgstr "Mbps"
+
+#: netops/analysis/recommendations.py:59
+msgid "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same capacity would lower utilization to about {after}. Option: move some devices to a wired connection or another Wi-Fi band."
+msgstr "Tautan {src} → {dst}: pemakaian {util}% dari {cap}. Menambah tautan kedua berkapasitas sama akan menurunkannya ke sekitar {after}. Opsi: pindahkan beberapa perangkat ke kabel atau pita Wi-Fi lain."
+
+#: netops/analysis/recommendations.py:70
+msgid "No known path from the gateway to the internet: check the connection to the router and the provider."
+msgstr "Tidak ada jalur yang diketahui dari gateway ke internet: periksa koneksi ke router dan penyedia."
+
+#: netops/analysis/recommendations.py:76
+msgid "Internet bandwidth is limited to {value} (bottleneck: {edges}). The total outgoing traffic of the network cannot exceed this value."
+msgstr "Bandwidth internet dibatasi {value} (hambatan: {edges}). Total lalu lintas keluar jaringan tidak bisa melebihi nilai ini."
+
+#: netops/analysis/recommendations.py:86
+msgid "A second link {src} → {dst} of the same capacity would raise internet bandwidth from {before} to {after}."
+msgstr "Tautan {src} → {dst} kedua berkapasitas sama akan menaikkan bandwidth internet dari {before} ke {after}."
+
+#: netops/analysis/report.py:104
+msgid "Dead Zone — network report"
+msgstr "Dead Zone — laporan jaringan"
+
+#: netops/analysis/report.py:121
+msgid "No problems found."
+msgstr "Tidak ditemukan masalah."
+
+#: netops/analysis/report.py:131
+msgid "no"
+msgstr "tidak"
+
+#: netops/analysis/report.py:131
+#: netops/gui/main_window.py:1308
+msgid "yes"
+msgstr "ya"
+
+#: netops/analysis/report.py:132
+msgid "Overloaded links (> {thr} %)"
+msgstr "Tautan kelebihan beban (> {thr} %)"
+
+#: netops/analysis/report.py:133
+msgid "Events (last {n})"
+msgstr "Peristiwa ({n} terakhir)"
+
+#: netops/analysis/report.py:145
+msgid "Generated: {ts}"
+msgstr "Dibuat: {ts}"
+
+#: netops/analysis/report.py:146
+msgid "Summary"
+msgstr "Ringkasan"
+
+#: netops/analysis/report.py:148
+msgid "Devices online"
+msgstr "Perangkat online"
+
+#: netops/analysis/report.py:149
+msgid "Devices offline"
+msgstr "Perangkat offline"
+
+#: netops/analysis/report.py:150
+msgctxt "summary count"
+msgid "Links"
+msgstr "Tautan"
+
+#: netops/analysis/report.py:152
+msgid "Double NAT / CGNAT on the path to the internet"
+msgstr "NAT ganda / CGNAT di jalur ke internet"
+
+#: netops/analysis/report.py:154
+msgid "Recommendations"
+msgstr "Rekomendasi"
+
+#: netops/analysis/report.py:155
+msgid "Nodes"
+msgstr "Simpul"
+
+#: netops/analysis/report.py:157
+msgid "Links"
+msgstr "Tautan"
+
+#: netops/analysis/report.py:171
+msgid "DNS 1.1.1.1"
+msgstr "DNS 1.1.1.1"
+
+#: netops/analysis/report.py:171
+#: netops/gui/dashboard.py:259
+msgid "Gateway"
+msgstr "Gateway"
+
+#: netops/analysis/report.py:171
+msgid "Internet 8.8.8.8"
+msgstr "Internet 8.8.8.8"
+
+#: netops/analysis/report.py:245
+#: netops/gui/devices_tab.py:161
+msgid "{h} h {m} min"
+msgstr "{h} j {m} mnt"
+
+#: netops/analysis/report.py:272
+msgid "Dead Zone — report for {days} days"
+msgstr "Dead Zone — laporan {days} hari"
+
+#: netops/analysis/report.py:273
+msgid "Period: {start} — {end}"
+msgstr "Periode: {start} — {end}"
+
+#: netops/analysis/report.py:283
+msgid "Downloaded"
+msgstr "Diunduh"
+
+#: netops/analysis/report.py:283
+msgid "Uploaded"
+msgstr "Diunggah"
+
+#: netops/analysis/report.py:286
+msgid "No new devices."
+msgstr "Tidak ada perangkat baru."
+
+#: netops/analysis/report.py:293
+msgid "Forecast of the internet link"
+msgstr "Prakiraan tautan internet"
+
+#: netops/analysis/report.py:297
+msgid "Latency measurements are kept for 7 days: averages cover the period since {ts}."
+msgstr "Pengukuran latensi disimpan 7 hari: rata-rata mencakup periode sejak {ts}."
+
+#: netops/analysis/report.py:311
+#: netops/analysis/report.py:313
+msgid "Time online"
+msgstr "Waktu online"
+
+#: netops/analysis/report.py:314
+#: netops/analysis/report.py:409
+msgid "Share of the period"
+msgstr "Porsi periode"
+
+#: netops/analysis/report.py:315
+msgid "New devices"
+msgstr "Perangkat baru"
+
+#: netops/analysis/report.py:317
+msgid "Events"
+msgstr "Peristiwa"
+
+#: netops/analysis/report.py:318
+msgid "Count"
+msgstr "Jumlah"
+
+#: netops/analysis/report.py:319
+msgid "Latency and packet loss"
+msgstr "Latensi dan kehilangan paket"
+
+#: netops/analysis/report.py:321
+msgid "Average RTT, ms"
+msgstr "RTT rata-rata, ms"
+
+#: netops/analysis/report.py:321
+msgid "Average loss, %"
+msgstr "Kehilangan rata-rata, %"
+
+#: netops/analysis/report.py:321
+#: netops/gui/topology.py:711
+msgid "Target"
+msgstr "Tujuan"
+
+#: netops/analysis/report.py:322
+msgid "Samples"
+msgstr "Sampel"
+
+#: netops/analysis/report.py:409
+msgid "Time online, h"
+msgstr "Waktu online, jam"
+
+#: netops/analysis/report.py:410
+msgid "Downloaded, MB"
+msgstr "Diunduh, MB"
+
+#: netops/analysis/report.py:410
+msgid "Uploaded, MB"
+msgstr "Diunggah, MB"
+
+#: netops/analysis/report.py:49
+msgid "IP"
+msgstr "IP"
+
+#: netops/analysis/report.py:49
+msgid "MAC"
+msgstr "MAC"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/events.py:248
+msgid "Type"
+msgstr "Jenis"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:694
+msgid "Vendor"
+msgstr "Vendor"
+
+#: netops/analysis/report.py:49
+msgid "id"
+msgstr "id"
+
+#: netops/analysis/report.py:50
+msgid "From"
+msgstr "Dari"
+
+#: netops/analysis/report.py:50
+msgid "Last active"
+msgstr "Aktivitas terakhir"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:700
+msgid "Model"
+msgstr "Model"
+
+#: netops/analysis/report.py:50
+#: netops/analysis/report.py:313
+#: netops/analysis/report.py:316
+msgid "Name"
+msgstr "Nama"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:35
+#: netops/gui/topology.py:691
+msgid "State"
+msgstr "Status"
+
+#: netops/analysis/report.py:51
+msgid "Capacity, Mbps"
+msgstr "Kapasitas, Mbps"
+
+#: netops/analysis/report.py:51
+msgid "Receive, bps"
+msgstr "Terima, bps"
+
+#: netops/analysis/report.py:51
+msgid "To"
+msgstr "Ke"
+
+#: netops/analysis/report.py:51
+msgid "Transmit, bps"
+msgstr "Kirim, bps"
+
+#: netops/analysis/report.py:52
+msgid "Utilization, %"
+msgstr "Pemakaian, %"
+
+#: netops/analysis/report.py:52
+msgctxt "report column"
+msgid "Utilization"
+msgstr "Pemakaian"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:318
+#: netops/gui/events.py:248
+msgid "Level"
+msgstr "Tingkat"
+
+#: netops/analysis/report.py:53
+#: netops/gui/events.py:248
+msgid "Object"
+msgstr "Objek"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:316
+#: netops/gui/dashboard.py:143
+msgid "Time"
+msgstr "Waktu"
+
+#: netops/analysis/report.py:54
+msgctxt "report column"
+msgid "Description"
+msgstr "Deskripsi"
+
+#: netops/collectors/capture.py:141
+msgid "Packet capture active"
+msgstr "Penangkapan paket aktif"
+
+#: netops/collectors/capture.py:154
+msgid "Packet capture stopped: administrator rights or Npcap without restriction are required ({error})"
+msgstr "Penangkapan paket berhenti: perlu hak administrator atau Npcap tanpa batasan ({error})"
+
+#: netops/collectors/capture.py:43
+msgid "Packet capture unavailable: scapy is not installed (pip install scapy)"
+msgstr "Penangkapan paket tidak tersedia: scapy tidak terpasang (pip install scapy)"
+
+#: netops/collectors/capture.py:47
+msgid "Packet capture unavailable: Npcap is not installed (https://npcap.com)"
+msgstr "Penangkapan paket tidak tersedia: Npcap tidak terpasang (https://npcap.com)"
+
+#: netops/collectors/capture.py:48
+msgid "Packet capture available"
+msgstr "Penangkapan paket tersedia"
+
+#: netops/collectors/dhcp_sniff.py:154
+msgid "Passive DHCP listening is active"
+msgstr "Penyimakan DHCP pasif aktif"
+
+#: netops/collectors/dhcp_sniff.py:161
+msgid "Passive DHCP listening stopped ({error})"
+msgstr "Penyimakan DHCP pasif berhenti ({error})"
+
+#: netops/collectors/dns_check.py:85
+msgid "The router DNS ({router}) does not answer, but {server} does in {ms} ms. Set {server} as the DNS server in the router or Windows settings."
+msgstr "DNS router ({router}) tidak menjawab, tetapi {server} menjawab dalam {ms} ms. Atur {server} sebagai server DNS di router atau Windows."
+
+#: netops/collectors/dns_check.py:89
+msgid "The router DNS answers in {own} ms, while {server} answers in {ms} ms. Switching DNS to {server} would speed up opening websites."
+msgstr "DNS router menjawab dalam {own} ms, sedangkan {server} dalam {ms} ms. Mengganti DNS ke {server} akan mempercepat membuka situs."
+
+#: netops/collectors/lan_scan.py:724
+msgid "Network equipment (TTL>128)"
+msgstr "Peralatan jaringan (TTL>128)"
+
+#: netops/collectors/lan_scan.py:726
+msgid "Windows (TTL>64)"
+msgstr "Windows (TTL>64)"
+
+#: netops/collectors/lan_scan.py:727
+msgid "Linux / Android / Apple (TTL≤64)"
+msgstr "Linux / Android / Apple (TTL≤64)"
+
+#: netops/collectors/router/clients.py:132
+#: netops/collectors/router/snmp.py:93
+msgid "pysnmp is not installed"
+msgstr "pysnmp tidak terpasang"
+
+#: netops/collectors/router/clients.py:153
+msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
+msgstr "SNMP: router tidak merespons (periksa community dan pastikan SNMP aktif)"
+
+#: netops/collectors/router/drivers/base.py:36
+msgid "WAN traffic"
+msgstr "Lalu lintas WAN"
+
+#: netops/collectors/router/drivers/base.py:37
+msgid "clients"
+msgstr "klien"
+
+#: netops/collectors/router/drivers/base.py:38
+msgid "client names"
+msgstr "nama klien"
+
+#: netops/collectors/router/drivers/base.py:39
+msgid "ports"
+msgstr "port"
+
+#: netops/collectors/router/drivers/base.py:40
+msgid "client traffic"
+msgstr "lalu lintas klien"
+
+#: netops/collectors/router/drivers/base.py:41
+msgid "mobile signal"
+msgstr "sinyal seluler"
+
+#: netops/collectors/router/drivers/registry.py:114
+#: netops/gui/settings_tab.py:184
+msgid " (experimental)"
+msgstr " (eksperimental)"
+
+#: netops/collectors/router/drivers/registry.py:70
+msgid "works"
+msgstr "berfungsi"
+
+#: netops/collectors/router/drivers/registry.py:71
+msgid "router type not recognized"
+msgstr "jenis router tidak dikenali"
+
+#: netops/collectors/router/drivers/registry.py:72
+msgid "router login and password are required"
+msgstr "perlu nama pengguna dan kata sandi router"
+
+#: netops/collectors/router/drivers/registry.py:73
+msgid "the router rejected the login or password"
+msgstr "router menolak nama pengguna atau kata sandi"
+
+#: netops/collectors/router/drivers/registry.py:74
+msgid "stopped after an error: {detail}"
+msgstr "dihentikan setelah galat: {detail}"
+
+#: netops/collectors/router/drivers/registry.py:75
+msgid "experimental; allow experimental drivers to try it"
+msgstr "eksperimental; izinkan driver eksperimental untuk mencobanya"
+
+#: netops/collectors/router/drivers/registry.py:79
+msgid "Without a router driver, clients come from the LAN scan, DHCP and DNS: names may be missing and ports are unknown. Enter the router login in the settings or enable SNMP on the router."
+msgstr "Tanpa driver router, klien berasal dari pindai LAN, DHCP, dan DNS: nama bisa hilang dan port tidak diketahui. Masukkan login router di pengaturan atau aktifkan SNMP di router."
+
+#: netops/collectors/speedtest.py:102
+msgid "Speed test: empty response"
+msgstr "Tes kecepatan: respons kosong"
+
+#: netops/collectors/speedtest.py:70
+msgid "iperf3 measurement failed: {error}"
+msgstr "Pengukuran iperf3 gagal: {error}"
+
+#: netops/collectors/speedtest.py:95
+msgid "Speed test unavailable: {error}"
+msgstr "Tes kecepatan tidak tersedia: {error}"
+
+#: netops/collectors/wifi.py:125
+msgid "Wi-Fi channel {ch} is crowded: {n} neighbouring networks overlap it. Switch the router to channel {best} ({m} networks)."
+msgstr "Kanal Wi-Fi {ch} padat: {n} jaringan tetangga menimpanya. Pindahkan router ke kanal {best} ({m} jaringan)."
+
+#: netops/collectors/wifi.py:130
+msgid "Your network is also available on 5 GHz: connect this PC to it for more speed and less interference."
+msgstr "Jaringan Anda juga tersedia di 5 GHz: hubungkan PC ini ke sana agar lebih cepat dan minim gangguan."
+
+#: netops/collectors/wifi.py:133
+msgid "The 2.4 GHz band around you is very busy ({n} networks). If the router supports it, turn on 5 GHz."
+msgstr "Pita 2,4 GHz di sekitar Anda sangat sibuk ({n} jaringan). Jika router mendukung, aktifkan 5 GHz."
+
+#: netops/collectors/wifi.py:138
+msgid "{n} neighbouring networks use the same {band} GHz channel {ch}. Choose another channel in the router settings."
+msgstr "{n} jaringan tetangga memakai kanal {band} GHz yang sama, {ch}. Pilih kanal lain di pengaturan router."
+
+#: netops/collectors/wifi.py:142
+msgid "Weak Wi-Fi signal on this PC ({pct}%): move closer to the router, or add a mesh point or a cable."
+msgstr "Sinyal Wi-Fi lemah di PC ini ({pct}%): dekati router, atau tambahkan titik mesh atau kabel."
+
+#: netops/core/data_usage.py:105
+msgid "GB"
+msgstr "GB"
+
+#: netops/core/data_usage.py:105
+msgid "KB"
+msgstr "KB"
+
+#: netops/core/data_usage.py:105
+msgid "MB"
+msgstr "MB"
+
+#: netops/core/data_usage.py:116
+msgid "B"
+msgstr "B"
+
+#: netops/core/elevate.py:72
+msgid "Dead Zone Optimizer runs only on Windows"
+msgstr "Dead Zone Optimizer hanya berjalan di Windows"
+
+#: netops/core/elevate.py:78
+#: netops/gui/instal.py:146
+msgid "File is corrupted: hash mismatch"
+msgstr "Berkas rusak: hash tidak cocok"
+
+#: netops/core/elevate.py:83
+msgid "Administrator rights were not granted, the Optimizer was not started"
+msgstr "Hak administrator tidak diberikan, Optimizer tidak dijalankan"
+
+#: netops/core/elevate.py:85
+msgid "Windows could not start the file (code {code})"
+msgstr "Windows tidak dapat menjalankan berkas (kode {code})"
+
+#: netops/core/labels.py:145
+msgid "Hop {n}: no response"
+msgstr "Hop {n}: tidak ada respons"
+
+#: netops/core/labels.py:22
+msgid "Link down"
+msgstr "Tautan putus"
+
+#: netops/core/labels.py:22
+msgid "Link up"
+msgstr "Tautan tersambung"
+
+#: netops/core/labels.py:22
+msgid "Link warning"
+msgstr "Peringatan tautan"
+
+#: netops/core/labels.py:23
+msgid "Link critical"
+msgstr "Tautan kritis"
+
+#: netops/core/labels.py:23
+msgid "Link normal"
+msgstr "Tautan normal"
+
+#: netops/core/labels.py:24
+msgid "New node"
+msgstr "Simpul baru"
+
+#: netops/core/labels.py:24
+msgid "Node offline"
+msgstr "Simpul offline"
+
+#: netops/core/labels.py:24
+msgid "Node online"
+msgstr "Simpul online"
+
+#: netops/core/labels.py:25
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "Latency"
+msgstr "Latensi"
+
+#: netops/core/labels.py:25
+#: netops/core/notify_policy.py:44
+msgid "Packet loss"
+msgstr "Kehilangan paket"
+
+#: netops/core/labels.py:25
+msgid "Speed test"
+msgstr "Tes kecepatan"
+
+#: netops/core/labels.py:26
+msgid "System"
+msgstr "Sistem"
+
+#: netops/core/labels.py:30
+msgid "PC"
+msgstr "PC"
+
+#: netops/core/labels.py:30
+msgid "Phone"
+msgstr "Ponsel"
+
+#: netops/core/labels.py:30
+msgid "Router"
+msgstr "Router"
+
+#: netops/core/labels.py:30
+msgid "Switch"
+msgstr "Switch"
+
+#: netops/core/labels.py:30
+msgid "TV"
+msgstr "TV"
+
+#: netops/core/labels.py:31
+msgid "Hop"
+msgstr "Hop"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:55
+#: netops/core/labels.py:56
+msgid "Internet"
+msgstr "Internet"
+
+#: netops/core/labels.py:31
+msgid "IoT"
+msgstr "IoT"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:36
+#: netops/core/labels.py:39
+msgid "Unknown"
+msgstr "Tidak dikenal"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: netops/core/labels.py:35
+msgid "Virtual"
+msgstr "Virtual"
+
+#: netops/core/labels.py:35
+msgid "WAN"
+msgstr "WAN"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Offline"
+msgstr "Offline"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Online"
+msgstr "Online"
+
+#: netops/core/labels.py:42
+msgid "Critical"
+msgstr "Kritis"
+
+#: netops/core/labels.py:42
+msgid "Down"
+msgstr "Mati"
+
+#: netops/core/labels.py:42
+#: netops/gui/dashboard.py:1910
+msgid "OK"
+msgstr "OK"
+
+#: netops/core/labels.py:42
+msgid "Warning"
+msgstr "Peringatan"
+
+#: netops/core/labels.py:48
+#: netops/core/labels.py:49
+#: netops/core/labels.py:50
+msgid "Unknown vendor"
+msgstr "Vendor tidak dikenal"
+
+#: netops/core/labels.py:51
+#: netops/core/labels.py:52
+msgid "Private address"
+msgstr "Alamat privat"
+
+#: netops/core/labels.py:57
+#: netops/core/labels.py:58
+msgid "ISP router / CGNAT"
+msgstr "Router penyedia / CGNAT"
+
+#: netops/core/labels.py:59
+#: netops/core/labels.py:60
+msgid "ISP router (double NAT)"
+msgstr "Router penyedia (NAT ganda)"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Info"
+msgstr "Info"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Warning"
+msgstr "Peringatan"
+
+#: netops/core/labels.py:75
+msgctxt "event level"
+msgid "Critical"
+msgstr "Kritis"
+
+#: netops/core/messages.py:25
+msgid "Device is back online: {name}"
+msgstr "Perangkat kembali online: {name}"
+
+#: netops/core/messages.py:26
+msgid "New device detected: {name} ({vendor})"
+msgstr "Perangkat baru terdeteksi: {name} ({vendor})"
+
+#: netops/core/messages.py:27
+msgid "New device detected: {name} ({vendor}) - possibly the same as {match}"
+msgstr "Perangkat baru terdeteksi: {name} ({vendor}) - mungkin sama dengan {match}"
+
+#: netops/core/messages.py:28
+msgid "Device not responding: {name}"
+msgstr "Perangkat tidak merespons: {name}"
+
+#: netops/core/messages.py:29
+msgid "Measured link capacity: {mbps} Mbps"
+msgstr "Kapasitas tautan terukur: {mbps} Mbps"
+
+#: netops/core/messages.py:30
+msgid "Measured link capacity (iperf3): download {down} Mbps, upload {up} Mbps"
+msgstr "Kapasitas tautan terukur (iperf3): unduh {down} Mbps, unggah {up} Mbps"
+
+#: netops/core/messages.py:31
+msgid "Link {id}: load back to normal ({util}%)"
+msgstr "Tautan {id}: beban kembali normal ({util}%)"
+
+#: netops/core/messages.py:32
+msgid "Link {id}: utilization {util}% > {thr}%"
+msgstr "Tautan {id}: pemakaian {util}% > {thr}%"
+
+#: netops/core/messages.py:33
+msgid "Link {id}: CRITICAL utilization {util}% > {thr}%"
+msgstr "Tautan {id}: pemakaian KRITIS {util}% > {thr}%"
+
+#: netops/core/messages.py:34
+msgid "Link {id}: no connectivity"
+msgstr "Tautan {id}: tidak ada konektivitas"
+
+#: netops/core/messages.py:35
+msgid "Node {name} appeared on the network"
+msgstr "Simpul {name} muncul di jaringan"
+
+#: netops/core/messages.py:36
+msgid "Node {name} is unreachable"
+msgstr "Simpul {name} tidak terjangkau"
+
+#: netops/core/messages.py:37
+msgid "Node {name}: state unknown"
+msgstr "Simpul {name}: status tidak diketahui"
+
+#: netops/core/messages.py:39
+msgid "High latency to {target}: {rtt} ms > {thr} ms"
+msgstr "Latensi tinggi ke {target}: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:40
+msgid "CRITICAL latency to {target}: {rtt} ms > {thr} ms"
+msgstr "Latensi KRITIS ke {target}: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:41
+msgid "Latency to {target} back to normal ({rtt} ms)"
+msgstr "Latensi ke {target} kembali normal ({rtt} ms)"
+
+#: netops/core/messages.py:42
+msgid "Packet loss to {target}: {loss}% > {thr}%"
+msgstr "Kehilangan paket ke {target}: {loss}% > {thr}%"
+
+#: netops/core/messages.py:43
+msgid "CRITICAL packet loss to {target}: {loss}% > {thr}%"
+msgstr "Kehilangan paket KRITIS ke {target}: {loss}% > {thr}%"
+
+#: netops/core/messages.py:44
+msgid "Packet loss to {target} back to normal ({loss}%)"
+msgstr "Kehilangan paket ke {target} kembali normal ({loss}%)"
+
+#: netops/core/messages.py:46
+msgid "Metered connection: the speed test is paused and the route is traced less often"
+msgstr "Koneksi berkuota: tes kecepatan dijeda dan rute dilacak lebih jarang"
+
+#: netops/core/messages.py:47
+msgid "Unmetered connection: the speed test and route tracing are back to normal"
+msgstr "Koneksi tanpa kuota: tes kecepatan dan pelacakan rute kembali normal"
+
+#: netops/core/messages.py:48
+msgid "IPv4 is unavailable: latency and the route are measured over IPv6"
+msgstr "IPv4 tidak tersedia: latensi dan rute diukur lewat IPv6"
+
+#: netops/core/messages.py:49
+msgid "IPv4 is available again"
+msgstr "IPv4 tersedia lagi"
+
+#: netops/core/messages.py:50
+msgid "Mobile data this month: {used} of {limit} ({pct}%)"
+msgstr "Data seluler bulan ini: {used} dari {limit} ({pct}%)"
+
+#: netops/core/messages.py:51
+msgid "Mobile data limit reached: {used} of {limit} this month"
+msgstr "Batas data seluler tercapai: {used} dari {limit} bulan ini"
+
+#: netops/core/messages.py:53
+msgid "No connection to the gateway {ip}: this PC is cut off from the local network"
+msgstr "Tidak ada koneksi ke gateway {ip}: PC ini terputus dari jaringan lokal"
+
+#: netops/core/messages.py:54
+msgid "Connection to the gateway {ip} restored"
+msgstr "Koneksi ke gateway {ip} pulih"
+
+#: netops/core/messages.py:55
+msgid "No internet connection: the gateway responds, but DNS and external hosts do not"
+msgstr "Tidak ada internet: gateway merespons, tetapi DNS dan host luar tidak"
+
+#: netops/core/messages.py:56
+msgid "Internet connection restored"
+msgstr "Koneksi internet pulih"
+
+#: netops/core/messages.py:58
+msgid "Unusual latency to {target}: {value} ms (usually about {usual} ms at this hour)"
+msgstr "Latensi tak biasa ke {target}: {value} ms (biasanya sekitar {usual} ms pada jam ini)"
+
+#: netops/core/messages.py:59
+msgid "Unusual packet loss to {target}: {value}% (usually about {usual}% at this hour)"
+msgstr "Kehilangan paket tak biasa ke {target}: {value}% (biasanya sekitar {usual}% pada jam ini)"
+
+#: netops/core/messages.py:60
+msgid "Unusual traffic: {value} Mbps (usually about {usual} Mbps at this hour)"
+msgstr "Lalu lintas tak biasa: {value} Mbps (biasanya sekitar {usual} Mbps pada jam ini)"
+
+#: netops/core/messages.py:61
+msgid "New device detected at night: {name} ({vendor})"
+msgstr "Perangkat baru terdeteksi malam hari: {name} ({vendor})"
+
+#: netops/core/messages.py:62
+msgid "New device detected at night: {name} ({vendor}) - possibly the same as {match}"
+msgstr "Perangkat baru terdeteksi malam hari: {name} ({vendor}) - mungkin sama dengan {match}"
+
+#: netops/core/messages.py:67
+msgid "the gateway"
+msgstr "gateway"
+
+#: netops/core/messages.py:68
+#: netops/core/protocol_stats.py:28
+msgid "DNS"
+msgstr "DNS"
+
+#: netops/core/messages.py:69
+msgid "the internet"
+msgstr "internet"
+
+#: netops/core/notify_policy.py:39
+msgid "New device"
+msgstr "Perangkat baru"
+
+#: netops/core/notify_policy.py:40
+msgid "Device back online"
+msgstr "Perangkat kembali online"
+
+#: netops/core/notify_policy.py:41
+msgid "Device lost"
+msgstr "Perangkat hilang"
+
+#: netops/core/notify_policy.py:42
+msgid "Links and failures"
+msgstr "Tautan dan gangguan"
+
+#: netops/core/notify_policy.py:43
+msgid "High latency"
+msgstr "Latensi tinggi"
+
+#: netops/core/notify_policy.py:45
+msgid "Mobile data limit"
+msgstr "Batas data seluler"
+
+#: netops/core/notify_policy.py:46
+msgid "Unusual activity"
+msgstr "Aktivitas tak biasa"
+
+#: netops/core/notify_policy.py:47
+msgid "Capacity measured"
+msgstr "Kapasitas terukur"
+
+#: netops/core/notify_policy.py:48
+msgid "System messages"
+msgstr "Pesan sistem"
+
+#: netops/core/protocol_stats.py:26
+msgid "HTTPS (web)"
+msgstr "HTTPS (web)"
+
+#: netops/core/protocol_stats.py:27
+msgid "QUIC (video, Google)"
+msgstr "QUIC (video, Google)"
+
+#: netops/core/protocol_stats.py:29
+msgid "HTTP"
+msgstr "HTTP"
+
+#: netops/core/protocol_stats.py:30
+msgid "Games"
+msgstr "Gim"
+
+#: netops/core/protocol_stats.py:31
+msgid "Other"
+msgstr "Lainnya"
+
+#: netops/gui/dashboard.py:103
+msgid "Full area"
+msgstr "Seluruh area"
+
+#: netops/gui/dashboard.py:104
+#: netops/gui/dashboard.py:1608
+msgid "Top half"
+msgstr "Separuh atas"
+
+#: netops/gui/dashboard.py:105
+#: netops/gui/dashboard.py:1609
+msgid "Bottom half"
+msgstr "Separuh bawah"
+
+#: netops/gui/dashboard.py:106
+msgid "Left half"
+msgstr "Separuh kiri"
+
+#: netops/gui/dashboard.py:107
+msgid "Right half"
+msgstr "Separuh kanan"
+
+#: netops/gui/dashboard.py:108
+msgid "Top-left quarter"
+msgstr "Seperempat kiri atas"
+
+#: netops/gui/dashboard.py:109
+msgid "Top-right quarter"
+msgstr "Seperempat kanan atas"
+
+#: netops/gui/dashboard.py:110
+msgid "Bottom-left quarter"
+msgstr "Seperempat kiri bawah"
+
+#: netops/gui/dashboard.py:111
+msgid "Bottom-right quarter"
+msgstr "Seperempat kanan bawah"
+
+#: netops/gui/dashboard.py:1152
+msgid "No Wi-Fi connection: the signal appears when this PC uses Wi-Fi."
+msgstr "Tidak ada koneksi Wi-Fi: sinyal muncul saat PC ini memakai Wi-Fi."
+
+#: netops/gui/dashboard.py:1268
+#: netops/gui/dashboard.py:1526
+msgid "Download"
+msgstr "Unduh"
+
+#: netops/gui/dashboard.py:1269
+#: netops/gui/dashboard.py:1527
+msgid "Upload"
+msgstr "Unggah"
+
+#: netops/gui/dashboard.py:1272
+#: netops/gui/dashboard.py:1530
+msgid "Packet Loss"
+msgstr "Kehilangan paket"
+
+#: netops/gui/dashboard.py:1273
+#: netops/gui/dashboard.py:1531
+msgid "Devices"
+msgstr "Perangkat"
+
+#: netops/gui/dashboard.py:1288
+#: netops/gui/dashboard.py:1533
+msgid "Traffic Source:"
+msgstr "Sumber lalu lintas:"
+
+#: netops/gui/dashboard.py:1293
+#: netops/gui/dashboard.py:1550
+msgid "Local PC"
+msgstr "PC lokal"
+
+#: netops/gui/dashboard.py:1294
+#: netops/gui/dashboard.py:1551
+msgid "Router WAN"
+msgstr "WAN router"
+
+#: netops/gui/dashboard.py:1299
+#: netops/gui/dashboard.py:1300
+msgid "Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."
+msgstr "Sumber lalu lintas\nYang ditampilkan grafik dan kartu: adaptor PC ini atau penghitung WAN router."
+
+#: netops/gui/dashboard.py:1307
+#: netops/gui/dashboard.py:1534
+msgid "Period:"
+msgstr "Periode:"
+
+#: netops/gui/dashboard.py:1317
+#: netops/gui/dashboard.py:1318
+msgid "Period\nTime range for the average and maximum values and the charts."
+msgstr "Periode\nRentang waktu untuk nilai rata-rata, maksimum, dan grafik."
+
+#: netops/gui/dashboard.py:1322
+#: netops/gui/dashboard.py:1535
+msgid "Chart Windows"
+msgstr "Jendela grafik"
+
+#: netops/gui/dashboard.py:1325
+#: netops/gui/dashboard.py:1536
+msgid "Open or close chart windows"
+msgstr "Buka atau tutup jendela grafik"
+
+#: netops/gui/dashboard.py:1347
+#: netops/gui/dashboard.py:1537
+msgid "Layout"
+msgstr "Tata letak"
+
+#: netops/gui/dashboard.py:1350
+#: netops/gui/dashboard.py:1538
+msgid "Arrange open chart windows"
+msgstr "Rapikan jendela grafik yang terbuka"
+
+#: netops/gui/dashboard.py:1363
+msgid "Download\nHow much data this PC receives right now. Below - the average and the maximum."
+msgstr "Unduh\nData yang diterima PC ini sekarang. Di bawahnya: rata-rata dan maksimum."
+
+#: netops/gui/dashboard.py:1364
+msgid "Upload\nHow much data this PC sends right now. Below - the average and the maximum."
+msgstr "Unggah\nData yang dikirim PC ini sekarang. Di bawahnya: rata-rata dan maksimum."
+
+#: netops/gui/dashboard.py:1365
+msgid "RTT (latency)\nTime for a packet to reach a host and come back, in milliseconds. Lower is better."
+msgstr "RTT (latensi)\nWaktu paket mencapai host dan kembali, dalam milidetik. Makin rendah makin baik."
+
+#: netops/gui/dashboard.py:1366
+msgid "Jitter\nHow much the latency varies between packets. High jitter spoils calls and games."
+msgstr "Jitter\nSeberapa besar latensi berubah antarpaket. Jitter tinggi merusak panggilan dan gim."
+
+#: netops/gui/dashboard.py:1367
+msgid "Packet loss\nShare of ping packets that got no answer. Even a few percent are noticeable."
+msgstr "Kehilangan paket\nPorsi paket ping tanpa jawaban. Beberapa persen saja sudah terasa."
+
+#: netops/gui/dashboard.py:1368
+msgid "Devices\nHow many devices of your network are online now."
+msgstr "Perangkat\nJumlah perangkat di jaringan Anda yang online sekarang."
+
+#: netops/gui/dashboard.py:1369
+msgid "Utilization\nHow full the link is compared with its capacity. Above 70% - warning, above 90% - critical."
+msgstr "Pemakaian\nSeberapa penuh tautan dibanding kapasitasnya. Di atas 70% peringatan, di atas 90% kritis."
+
+#: netops/gui/dashboard.py:143
+#: netops/gui/dashboard.py:316
+msgid "s"
+msgstr "d"
+
+#: netops/gui/dashboard.py:1528
+msgid "RTT"
+msgstr "RTT"
+
+#: netops/gui/dashboard.py:1607
+msgid "Full chart workspace"
+msgstr "Area grafik penuh"
+
+#: netops/gui/dashboard.py:1706
+msgid "Choose a chart to fill the remaining area"
+msgstr "Pilih grafik untuk mengisi sisa area"
+
+#: netops/gui/dashboard.py:1860
+msgid "Select Time Period"
+msgstr "Pilih periode"
+
+#: netops/gui/dashboard.py:1896
+msgid "Start:"
+msgstr "Mulai:"
+
+#: netops/gui/dashboard.py:1900
+msgid "End:"
+msgstr "Selesai:"
+
+#: netops/gui/dashboard.py:1911
+#: netops/gui/feedback_dialog.py:98
+#: netops/gui/recommendations.py:636
+msgid "Cancel"
+msgstr "Batal"
+
+#: netops/gui/dashboard.py:2169
+msgid "avg {avg}"
+msgstr "rata {avg}"
+
+#: netops/gui/dashboard.py:2184
+#: netops/gui/dashboard.py:2125
+#: netops/gui/dashboard.py:2129
+msgid "avg {avg} · max {max}"
+msgstr "rata {avg} · maks {max}"
+
+#: netops/gui/dashboard.py:2287
+msgid "Collecting data: traffic appears after the second reading of the router counters (about a minute)."
+msgstr "Mengumpulkan data: lalu lintas muncul setelah pembacaan kedua penghitung router (sekitar semenit)."
+
+#: netops/gui/dashboard.py:2290
+msgid "The router does not report traffic per device. Supported: MikroTik, OpenWrt (Wi-Fi clients), Keenetic, UniFi, ASUS (firmware 388+)."
+msgstr "Router tidak melaporkan lalu lintas per perangkat. Didukung: MikroTik, OpenWrt (klien Wi-Fi), Keenetic, UniFi, ASUS (firmware 388+)."
+
+#: netops/gui/dashboard.py:2298
+msgid "Turn on «Real packet capture» in the settings (requires Npcap): the breakdown is built from packet headers of this PC."
+msgstr "Aktifkan «Penangkapan paket nyata» di pengaturan (perlu Npcap): rincian dibuat dari header paket PC ini."
+
+#: netops/gui/dashboard.py:2298
+msgid "Waiting for packets…"
+msgstr "Menunggu paket…"
+
+#: netops/gui/dashboard.py:243
+msgid "Click to hide or show this channel"
+msgstr "Klik untuk menyembunyikan atau menampilkan kanal ini"
+
+#: netops/gui/dashboard.py:303
+msgid "Gbps"
+msgstr "Gbps"
+
+#: netops/gui/dashboard.py:307
+msgid "Kbps"
+msgstr "Kbps"
+
+#: netops/gui/dashboard.py:308
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "bps"
+msgstr "bps"
+
+#: netops/gui/dashboard.py:317
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "ms"
+msgstr "ms"
+
+#: netops/gui/dashboard.py:481
+#: netops/gui/dashboard.py:681
+#: netops/gui/dashboard.py:718
+msgid "Utilization"
+msgstr "Pemakaian"
+
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "Speed"
+msgstr "Kecepatan"
+
+#: netops/gui/dashboard.py:585
+#: netops/gui/dashboard.py:609
+msgid "Download (Rx)"
+msgstr "Unduh (Rx)"
+
+#: netops/gui/dashboard.py:589
+#: netops/gui/dashboard.py:610
+msgid "Upload (Tx)"
+msgstr "Unggah (Tx)"
+
+#: netops/gui/dashboard.py:63
+msgid "Real-time"
+msgstr "Waktu nyata"
+
+#: netops/gui/dashboard.py:64
+msgid "1 minute"
+msgstr "1 menit"
+
+#: netops/gui/dashboard.py:65
+msgid "15 minutes"
+msgstr "15 menit"
+
+#: netops/gui/dashboard.py:66
+msgid "1 hour"
+msgstr "1 jam"
+
+#: netops/gui/dashboard.py:67
+msgid "1 day"
+msgstr "1 hari"
+
+#: netops/gui/dashboard.py:68
+msgid "Custom..."
+msgstr "Khusus..."
+
+#: netops/gui/dashboard.py:69
+msgid "All time"
+msgstr "Sepanjang waktu"
+
+#: netops/gui/dashboard.py:76
+msgid "Traffic Speed"
+msgstr "Kecepatan lalu lintas"
+
+#: netops/gui/dashboard.py:77
+msgid "Channel Utilization"
+msgstr "Pemakaian kanal"
+
+#: netops/gui/dashboard.py:78
+msgid "Latency (RTT)"
+msgstr "Latensi (RTT)"
+
+#: netops/gui/dashboard.py:79
+msgctxt "chart title"
+msgid "Jitter"
+msgstr "Jitter"
+
+#: netops/gui/dashboard.py:80
+msgctxt "chart title"
+msgid "Packet Loss"
+msgstr "Kehilangan paket"
+
+#: netops/gui/dashboard.py:81
+msgid "Top devices by traffic"
+msgstr "Perangkat dengan lalu lintas terbesar"
+
+#: netops/gui/dashboard.py:82
+msgid "Traffic by protocol"
+msgstr "Lalu lintas per protokol"
+
+#: netops/gui/dashboard.py:83
+msgid "Wi-Fi signal of this PC"
+msgstr "Sinyal Wi-Fi PC ini"
+
+#: netops/gui/dashboard.py:850
+#: netops/gui/dashboard.py:887
+#: netops/gui/dashboard.py:1271
+msgid "Jitter"
+msgstr "Jitter"
+
+#: netops/gui/dashboard.py:90
+msgid "Auto arrange"
+msgstr "Atur otomatis"
+
+#: netops/gui/dashboard.py:91
+msgid "Side by side, 2 columns"
+msgstr "Berdampingan, 2 kolom"
+
+#: netops/gui/dashboard.py:92
+msgid "3 columns"
+msgstr "3 kolom"
+
+#: netops/gui/dashboard.py:93
+msgid "2 top + 1 bottom centered"
+msgstr "2 atas + 1 bawah di tengah"
+
+#: netops/gui/dashboard.py:936
+#: netops/gui/dashboard.py:974
+msgid "Loss"
+msgstr "Kehilangan"
+
+#: netops/gui/dashboard.py:94
+msgid "2×2 — four windows"
+msgstr "2×2 — empat jendela"
+
+#: netops/gui/dashboard.py:95
+msgid "Focus + side windows"
+msgstr "Utama + jendela samping"
+
+#: netops/gui/dashboard.py:96
+msgid "Cascade"
+msgstr "Bertingkat"
+
+#: netops/gui/device_edit_dialog.py:29
+msgctxt "dialog title"
+msgid "Edit device"
+msgstr "Ubah perangkat"
+
+#: netops/gui/device_edit_dialog.py:33
+msgid "Name (leave empty to use the detected one):"
+msgstr "Nama (kosongkan untuk memakai yang terdeteksi):"
+
+#: netops/gui/device_edit_dialog.py:39
+#: netops/gui/feedback_dialog.py:60
+msgid "Type:"
+msgstr "Jenis:"
+
+#: netops/gui/device_edit_dialog.py:42
+msgid "Detected automatically ({type})"
+msgstr "Terdeteksi otomatis ({type})"
+
+#: netops/gui/device_edit_dialog.py:51
+msgid "Notes:"
+msgstr "Catatan:"
+
+#: netops/gui/device_edit_dialog.py:57
+msgid "This is my own device (trusted)"
+msgstr "Ini perangkat saya (tepercaya)"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "No"
+msgstr "Tidak"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "Yes"
+msgstr "Ya"
+
+#: netops/gui/devices_tab.py:299
+msgid "Mark all as own\nEvery device seen now becomes yours; unknown ones will be new from now on."
+msgstr "Tandai semua milik saya\nSemua perangkat yang terlihat menjadi milik Anda; yang tak dikenal akan dianggap baru mulai sekarang."
+
+#: netops/gui/devices_tab.py:303
+msgid "Search\nFind devices by name, IP, MAC or vendor."
+msgstr "Cari\nTemukan perangkat menurut nama, IP, MAC, atau vendor."
+
+#: netops/gui/devices_tab.py:304
+msgid "Type filter\nShow only devices of one kind."
+msgstr "Filter jenis\nTampilkan satu jenis perangkat saja."
+
+#: netops/gui/devices_tab.py:305
+msgid "State filter\nShow only online or only offline devices."
+msgstr "Filter status\nTampilkan hanya perangkat online atau offline."
+
+#: netops/gui/devices_tab.py:306
+msgid "Own filter\nShow your devices or unknown ones."
+msgstr "Filter kepemilikan\nTampilkan perangkat Anda atau yang tak dikenal."
+
+#: netops/gui/devices_tab.py:307
+msgid "Private MAC\nShow only devices that use a random (private) MAC address."
+msgstr "MAC privat\nTampilkan hanya perangkat dengan MAC acak (privat)."
+
+#: netops/gui/devices_tab.py:335
+msgid "Devices\nHow many devices are shown with the current filters."
+msgstr "Perangkat\nJumlah perangkat yang tampil dengan filter saat ini."
+
+#: netops/gui/devices_tab.py:35
+msgid "Own"
+msgstr "Milik saya"
+
+#: netops/gui/devices_tab.py:36
+#: netops/gui/topology.py:723
+msgid "Last Active"
+msgstr "Aktivitas terakhir"
+
+#: netops/gui/devices_tab.py:36
+msgid "Online, 7 days"
+msgstr "Online, 7 hari"
+
+#: netops/gui/devices_tab.py:36
+msgid "Traffic, 24 h"
+msgstr "Lalu lintas, 24 jam"
+
+#: netops/gui/devices_tab.py:365
+msgid "Search: name, IP, MAC, vendor…"
+msgstr "Cari: nama, IP, MAC, vendor…"
+
+#: netops/gui/devices_tab.py:366
+#: netops/gui/events.py:221
+msgid "All types"
+msgstr "Semua jenis"
+
+#: netops/gui/devices_tab.py:368
+msgid "Any state"
+msgstr "Semua status"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own and unknown"
+msgstr "Milik saya dan tak dikenal"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own only"
+msgstr "Hanya milik saya"
+
+#: netops/gui/devices_tab.py:369
+msgid "Unknown only"
+msgstr "Hanya tak dikenal"
+
+#: netops/gui/devices_tab.py:370
+msgid "Private MAC only"
+msgstr "Hanya MAC privat"
+
+#: netops/gui/devices_tab.py:371
+#: netops/gui/devices_tab.py:448
+msgid "Mark all as own"
+msgstr "Tandai semua milik saya"
+
+#: netops/gui/devices_tab.py:39
+msgid "Name\nName you gave the device, or the one the device reports."
+msgstr "Nama\nNama yang Anda berikan atau yang dilaporkan perangkat."
+
+#: netops/gui/devices_tab.py:40
+msgid "Type\nKind of device: phone, PC, TV, router and so on (can be set by hand)."
+msgstr "Jenis\nMacam perangkat: ponsel, PC, TV, router, dan lain-lain (bisa diatur manual)."
+
+#: netops/gui/devices_tab.py:409
+msgid "Devices: {n}"
+msgstr "Perangkat: {n}"
+
+#: netops/gui/devices_tab.py:41
+msgid "Vendor\nManufacturer of the network card, found by the MAC address."
+msgstr "Vendor\nPembuat kartu jaringan, dari alamat MAC."
+
+#: netops/gui/devices_tab.py:42
+msgid "Model\nDevice model, if it reports one itself."
+msgstr "Model\nModel perangkat, jika dilaporkan."
+
+#: netops/gui/devices_tab.py:43
+msgid "IP address\nAddress of the device in your network; the router may change it."
+msgstr "Alamat IP\nAlamat perangkat di jaringan Anda; router bisa mengubahnya."
+
+#: netops/gui/devices_tab.py:44
+msgid "MAC address\nHardware address of the network card; phones may use a random one."
+msgstr "Alamat MAC\nAlamat perangkat keras kartu jaringan; ponsel bisa memakai yang acak."
+
+#: netops/gui/devices_tab.py:449
+msgid "Mark {n} unknown devices as your own?"
+msgstr "Tandai {n} perangkat tak dikenal sebagai milik Anda?"
+
+#: netops/gui/devices_tab.py:45
+msgid "State\nOnline if the device answered the last scans, otherwise offline."
+msgstr "Status\nOnline jika perangkat menjawab pindaian terakhir, jika tidak offline."
+
+#: netops/gui/devices_tab.py:46
+msgid "Own\nWhether you marked the device as yours. Others are treated as unknown."
+msgstr "Milik saya\nApakah perangkat ditandai milik Anda. Lainnya dianggap tak dikenal."
+
+#: netops/gui/devices_tab.py:461
+#: netops/gui/topology.py:633
+#: netops/gui/topology.py:646
+msgid "Edit…"
+msgstr "Ubah…"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as own"
+msgstr "Tandai milik saya"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as unknown"
+msgstr "Tandai tak dikenal"
+
+#: netops/gui/devices_tab.py:47
+msgid "Online, 7 days\nHow long the device was in the network during the last week."
+msgstr "Online, 7 hari\nLamanya perangkat berada di jaringan selama seminggu terakhir."
+
+#: netops/gui/devices_tab.py:48
+msgid "Traffic, 24 h\nDownloaded and uploaded for a day. Only routers with per-device counters."
+msgstr "Lalu lintas, 24 jam\nUnduhan dan unggahan sehari. Hanya router dengan penghitung per perangkat."
+
+#: netops/gui/devices_tab.py:49
+msgid "Last active\nWhen the device was seen for the last time."
+msgstr "Aktivitas terakhir\nKapan perangkat terakhir terlihat."
+
+#: netops/gui/events.py:105
+#: netops/gui/events.py:258
+msgid "Search: device, address, text, date or time…"
+msgstr "Cari: perangkat, alamat, teks, tanggal, atau waktu…"
+
+#: netops/gui/events.py:119
+#: netops/gui/events.py:255
+msgid "Reset filters"
+msgstr "Atur ulang filter"
+
+#: netops/gui/events.py:127
+#: netops/gui/events.py:256
+msgid "From:"
+msgstr "Dari:"
+
+#: netops/gui/events.py:128
+#: netops/gui/events.py:257
+msgid "To:"
+msgstr "Sampai:"
+
+#: netops/gui/events.py:152
+msgid "Search\nFind events by device, address, text, date or time."
+msgstr "Cari\nTemukan peristiwa menurut perangkat, alamat, teks, tanggal, atau waktu."
+
+#: netops/gui/events.py:153
+msgid "Level filter\nShow events of one importance level."
+msgstr "Filter tingkat\nTampilkan peristiwa dengan satu tingkat kepentingan."
+
+#: netops/gui/events.py:154
+msgid "Type filter\nShow events of one kind."
+msgstr "Filter jenis\nTampilkan satu jenis peristiwa."
+
+#: netops/gui/events.py:155
+msgid "Period\nShow events for today, a week, a month or your own date range."
+msgstr "Periode\nTampilkan peristiwa hari ini, seminggu, sebulan, atau rentang sendiri."
+
+#: netops/gui/events.py:156
+msgid "Reset filters\nShow all events again; nothing is deleted."
+msgstr "Atur ulang filter\nTampilkan lagi semua peristiwa; tidak ada yang dihapus."
+
+#: netops/gui/events.py:157
+msgid "Clear log\nDelete all events from the journal (asks for confirmation)."
+msgstr "Bersihkan log\nHapus semua peristiwa dari jurnal (minta konfirmasi)."
+
+#: netops/gui/events.py:158
+msgid "From\nStart of the date and time range."
+msgstr "Dari\nAwal rentang tanggal dan waktu."
+
+#: netops/gui/events.py:159
+msgid "To\nEnd of the date and time range."
+msgstr "Sampai\nAkhir rentang tanggal dan waktu."
+
+#: netops/gui/events.py:160
+msgid "Shown\nHow many events match the filters out of all loaded ones."
+msgstr "Ditampilkan\nJumlah peristiwa yang cocok dengan filter dari yang dimuat."
+
+#: netops/gui/events.py:200
+msgid "Time\nWhen the event happened."
+msgstr "Waktu\nKapan peristiwa terjadi."
+
+#: netops/gui/events.py:201
+msgid "Level\nHow important it is: information, warning or critical."
+msgstr "Tingkat\nKepentingannya: info, peringatan, atau kritis."
+
+#: netops/gui/events.py:202
+msgid "Type\nWhat kind of event it is: device, link, latency, loss and so on."
+msgstr "Jenis\nMacam peristiwa: perangkat, tautan, latensi, kehilangan, dll."
+
+#: netops/gui/events.py:203
+msgid "Object\nDevice or link the event is about."
+msgstr "Objek\nPerangkat atau tautan terkait peristiwa."
+
+#: netops/gui/events.py:204
+msgid "Description\nWhat happened, with the measured values."
+msgstr "Deskripsi\nApa yang terjadi, beserta nilai terukur."
+
+#: netops/gui/events.py:220
+msgid "All levels"
+msgstr "Semua tingkat"
+
+#: netops/gui/events.py:248
+msgid "Description"
+msgstr "Deskripsi"
+
+#: netops/gui/events.py:332
+msgid "Nothing found"
+msgstr "Tidak ditemukan"
+
+#: netops/gui/events.py:333
+msgid "No events match these filters. Try a wider date range or reset the filters."
+msgstr "Tidak ada peristiwa yang cocok. Coba rentang tanggal lebih luas atau atur ulang filter."
+
+#: netops/gui/events.py:353
+msgid "Shown: {shown} of {total}"
+msgstr "Ditampilkan: {shown} dari {total}"
+
+#: netops/gui/events.py:39
+msgid "30 days"
+msgstr "30 hari"
+
+#: netops/gui/events.py:39
+msgid "7 days"
+msgstr "7 hari"
+
+#: netops/gui/events.py:39
+msgid "Today"
+msgstr "Hari ini"
+
+#: netops/gui/events.py:40
+msgid "Date range…"
+msgstr "Rentang tanggal…"
+
+#: netops/gui/events.py:404
+msgid "Clear the journal"
+msgstr "Bersihkan jurnal"
+
+#: netops/gui/events.py:405
+msgid "Delete all events from the journal? This cannot be undone."
+msgstr "Hapus semua peristiwa dari jurnal? Ini tidak bisa dibatalkan."
+
+#: netops/gui/events.py:92
+#: netops/gui/events.py:252
+msgid " Event Log"
+msgstr " Log peristiwa"
+
+#: netops/gui/events.py:96
+#: netops/gui/events.py:253
+msgid " Clear Log"
+msgstr " Bersihkan log"
+
+#: netops/gui/events.py:97
+#: netops/gui/events.py:254
+msgid "Delete all events from the journal (asks for confirmation)"
+msgstr "Hapus semua peristiwa dari jurnal (minta konfirmasi)"
+
+#: netops/gui/feedback_dialog.py:119
+msgid "Technical details"
+msgstr "Detail teknis"
+
+#: netops/gui/feedback_dialog.py:128
+msgid "Please describe the problem, suggestion or question first."
+msgstr "Jelaskan dulu masalah, saran, atau pertanyaannya."
+
+#: netops/gui/feedback_dialog.py:139
+msgid "Could not open a mail app. Use Gmail, or copy the text and send it to {email}."
+msgstr "Tidak dapat membuka aplikasi email. Gunakan Gmail, atau salin teks dan kirim ke {email}."
+
+#: netops/gui/feedback_dialog.py:146
+msgid "Copied: paste it into a new letter to {email}."
+msgstr "Tersalin: tempel ke email baru untuk {email}."
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Problem or error"
+msgstr "Masalah atau galat"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Question"
+msgstr "Pertanyaan"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Suggestion"
+msgstr "Saran"
+
+#: netops/gui/feedback_dialog.py:32
+#: netops/gui/settings_tab.py:623
+msgid "Contact the developer"
+msgstr "Hubungi pengembang"
+
+#: netops/gui/feedback_dialog.py:50
+msgid "Describe a problem, a suggestion or a question. The letter opens in your mail app or in Gmail - you will see the whole text before sending it."
+msgstr "Jelaskan masalah, saran, atau pertanyaan. Surat terbuka di aplikasi email atau Gmail Anda; Anda melihat seluruh teks sebelum mengirim."
+
+#: netops/gui/feedback_dialog.py:54
+msgid "Address: {email}"
+msgstr "Alamat: {email}"
+
+#: netops/gui/feedback_dialog.py:69
+msgid "What happened? What did you do before it? What did you expect?"
+msgstr "Apa yang terjadi? Apa yang Anda lakukan sebelumnya? Apa yang Anda harapkan?"
+
+#: netops/gui/feedback_dialog.py:73
+msgid "Add technical details"
+msgstr "Tambahkan detail teknis"
+
+#: netops/gui/feedback_dialog.py:77
+msgid "Versions, connection type and router driver state. No IP or MAC addresses and no device names."
+msgstr "Versi, jenis koneksi, dan status driver router. Tanpa alamat IP atau MAC dan tanpa nama perangkat."
+
+#: netops/gui/feedback_dialog.py:94
+msgid "Open in mail app"
+msgstr "Buka di aplikasi email"
+
+#: netops/gui/feedback_dialog.py:96
+msgid "Open in Gmail"
+msgstr "Buka di Gmail"
+
+#: netops/gui/feedback_dialog.py:97
+msgid "Copy text"
+msgstr "Salin teks"
+
+#: netops/gui/instal.py:124
+msgid "Download refused: no checksum to verify the file"
+msgstr "Unduhan ditolak: tidak ada checksum untuk memverifikasi berkas"
+
+#: netops/gui/instal.py:127
+msgid "Download refused: the address is not HTTPS"
+msgstr "Unduhan ditolak: alamat bukan HTTPS"
+
+#: netops/gui/instal.py:139
+msgid "Cancelled"
+msgstr "Dibatalkan"
+
+#: netops/gui/instal.py:269
+msgid "RETRY"
+msgstr "ULANGI"
+
+#: netops/gui/instal.py:271
+#: netops/gui/instal.py:332
+msgid "CLOSE"
+msgstr "TUTUP"
+
+#: netops/gui/instal.py:322
+msgid "Installation complete"
+msgstr "Pemasangan selesai"
+
+#: netops/gui/instal.py:327
+msgid "Dead Zone Optimizer has been started"
+msgstr "Dead Zone Optimizer telah dijalankan"
+
+#: netops/gui/instal.py:444
+msgid "The Optimizer is not published yet"
+msgstr "Optimizer belum diterbitkan"
+
+#: netops/gui/instal.py:450
+msgid "Connecting to the server…"
+msgstr "Menghubungi server…"
+
+#: netops/gui/instal.py:464
+msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
+msgstr "Mengunduh komponen… {percent}% · {done:.1f} / {total:.1f} MB"
+
+#: netops/gui/instal.py:467
+msgid "Downloading components… {done:.1f} MB"
+msgstr "Mengunduh komponen… {done:.1f} MB"
+
+#: netops/gui/instal.py:472
+msgid "Starting the Optimizer: confirm administrator rights…"
+msgstr "Menjalankan Optimizer: konfirmasi hak administrator…"
+
+#: netops/gui/instal.py:488
+msgid "Error: {message}"
+msgstr "Galat: {message}"
+
+#: netops/gui/loading_screen.py:245
+msgid "WELCOME"
+msgstr "SELAMAT DATANG"
+
+#: netops/gui/loading_screen.py:251
+msgid "NETWORK MONITOR"
+msgstr "PEMANTAU JARINGAN"
+
+#: netops/gui/loading_screen.py:36
+msgid "Preparing the network dashboard"
+msgstr "Menyiapkan dasbor jaringan"
+
+#: netops/gui/loading_screen.py:38
+msgid "Preparing charts and network services…"
+msgstr "Menyiapkan grafik dan layanan jaringan…"
+
+#: netops/gui/main_window.py:1036
+msgid "Scanning network…"
+msgstr "Memindai jaringan…"
+
+#: netops/gui/main_window.py:1067
+#: netops/gui/main_window.py:1057
+msgid "Loading complete"
+msgstr "Pemuatan selesai"
+
+#: netops/gui/main_window.py:1090
+msgid "Gateway not found"
+msgstr "Gateway tidak ditemukan"
+
+#: netops/gui/main_window.py:1097
+#: netops/gui/main_window.py:1110
+msgid "Probing…"
+msgstr "Memeriksa…"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (Android)"
+msgstr "Ponsel (Android)"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (iPhone)"
+msgstr "Ponsel (iPhone)"
+
+#: netops/gui/main_window.py:1256
+msgid "Mobile modem"
+msgstr "Modem seluler"
+
+#: netops/gui/main_window.py:1262
+msgid "Connection type is being determined…"
+msgstr "Menentukan jenis koneksi…"
+
+#: netops/gui/main_window.py:1265
+msgid "metered — the speed test is paused, the route is traced less often"
+msgstr "berkuota — tes kecepatan dijeda, rute dilacak lebih jarang"
+
+#: netops/gui/main_window.py:1268
+msgid "Windows does not report whether it is metered"
+msgstr "Windows tidak melaporkan apakah berkuota"
+
+#: netops/gui/main_window.py:1270
+msgid "not metered"
+msgstr "tanpa kuota"
+
+#: netops/gui/main_window.py:1272
+msgid "roaming"
+msgstr "roaming"
+
+#: netops/gui/main_window.py:1274
+msgid "IPv4 is unavailable — measured over IPv6"
+msgstr "IPv4 tidak tersedia — diukur lewat IPv6"
+
+#: netops/gui/main_window.py:1276
+msgid "IPv4 over IPv6 (464XLAT)"
+msgstr "IPv4 lewat IPv6 (464XLAT)"
+
+#: netops/gui/main_window.py:1278
+msgid "a phone hotspot has no router interface — this is not an error"
+msgstr "hotspot ponsel tidak punya antarmuka router — ini bukan galat"
+
+#: netops/gui/main_window.py:1293
+msgid "excellent"
+msgstr "sangat baik"
+
+#: netops/gui/main_window.py:1293
+msgid "fair"
+msgstr "cukup"
+
+#: netops/gui/main_window.py:1293
+msgid "good"
+msgstr "baik"
+
+#: netops/gui/main_window.py:1293
+msgid "poor"
+msgstr "buruk"
+
+#: netops/gui/main_window.py:1304
+msgid "Network"
+msgstr "Jaringan"
+
+#: netops/gui/main_window.py:1304
+msgid "Operator"
+msgstr "Operator"
+
+#: netops/gui/main_window.py:1305
+msgid "Band"
+msgstr "Pita"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+msgid "{v} dB"
+msgstr "{v} dB"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+#: netops/gui/main_window.py:1287
+msgid "{v} dBm"
+msgstr "{v} dBm"
+
+#: netops/gui/main_window.py:1308
+msgid "Roaming"
+msgstr "Roaming"
+
+#: netops/gui/main_window.py:1309
+msgid "Router counter, month"
+msgstr "Penghitung router, bulan"
+
+#: netops/gui/main_window.py:1318
+#: netops/gui/main_window.py:1266
+msgid "metered"
+msgstr "berkuota"
+
+#: netops/gui/main_window.py:1338
+msgid "Today: {today}\nThis month: {month}"
+msgstr "Hari ini: {today}\nBulan ini: {month}"
+
+#: netops/gui/main_window.py:1374
+msgid "Phone hotspot"
+msgstr "Hotspot ponsel"
+
+#: netops/gui/main_window.py:1388
+msgid "Method not found"
+msgstr "Metode tidak ditemukan"
+
+#: netops/gui/main_window.py:1424
+msgid "Router collector active"
+msgstr "Pengumpul router aktif"
+
+#: netops/gui/main_window.py:1569
+msgid "Packet capture disabled"
+msgstr "Penangkapan paket nonaktif"
+
+#: netops/gui/main_window.py:1689
+msgid "Open Dead Zone"
+msgstr "Buka Dead Zone"
+
+#: netops/gui/main_window.py:1690
+msgid "Pause monitoring"
+msgstr "Jeda pemantauan"
+
+#: netops/gui/main_window.py:1690
+msgid "Resume monitoring"
+msgstr "Lanjutkan pemantauan"
+
+#: netops/gui/main_window.py:1691
+msgid "Quit"
+msgstr "Keluar"
+
+#: netops/gui/main_window.py:1693
+msgid "monitoring paused"
+msgstr "pemantauan dijeda"
+
+#: netops/gui/main_window.py:1722
+msgid "Monitoring paused"
+msgstr "Pemantauan dijeda"
+
+#: netops/gui/main_window.py:186
+msgid "Collecting network traffic data…"
+msgstr "Mengumpulkan data lalu lintas…"
+
+#: netops/gui/main_window.py:187
+msgid "Measuring RTT, jitter and packet loss…"
+msgstr "Mengukur RTT, jitter, dan kehilangan paket…"
+
+#: netops/gui/main_window.py:188
+msgid "Scanning the local network and building the topology…"
+msgstr "Memindai jaringan lokal dan menyusun topologi…"
+
+#: netops/gui/main_window.py:189
+msgid "Building the route to the internet…"
+msgstr "Menyusun rute ke internet…"
+
+#: netops/gui/main_window.py:190
+msgid "Probing the router…"
+msgstr "Memeriksa router…"
+
+#: netops/gui/main_window.py:1900
+msgid "Found {n} devices on the LAN"
+msgstr "Ditemukan {n} perangkat di LAN"
+
+#: netops/gui/main_window.py:1901
+msgid " (+{n} new)"
+msgstr " (+{n} baru)"
+
+#: netops/gui/main_window.py:1902
+msgid " ({n} offline)"
+msgstr " ({n} offline)"
+
+#: netops/gui/main_window.py:191
+msgid "Starting and arranging charts…"
+msgstr "Memulai dan menata grafik…"
+
+#: netops/gui/main_window.py:1923
+msgid "Router ({driver}): {n} clients"
+msgstr "Router ({driver}): {n} klien"
+
+#: netops/gui/main_window.py:1946
+msgid "Traceroute: {paths} targets, {hops} nodes"
+msgstr "Traceroute: {paths} tujuan, {hops} simpul"
+
+#: netops/gui/main_window.py:1988
+msgid "Collectors running"
+msgstr "Pengumpul berjalan"
+
+#: netops/gui/main_window.py:2026
+msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
+msgstr "Dead Zone tetap memantau di area notifikasi. Keluar lewat menunya."
+
+#: netops/gui/main_window.py:406
+#: netops/gui/main_window.py:792
+msgid " Dashboard"
+msgstr " Dasbor"
+
+#: netops/gui/main_window.py:407
+#: netops/gui/main_window.py:793
+msgid " Topology"
+msgstr " Topologi"
+
+#: netops/gui/main_window.py:408
+#: netops/gui/main_window.py:794
+msgid " Devices"
+msgstr " Perangkat"
+
+#: netops/gui/main_window.py:409
+#: netops/gui/main_window.py:795
+msgid " Events"
+msgstr " Peristiwa"
+
+#: netops/gui/main_window.py:410
+#: netops/gui/main_window.py:796
+msgid " Recommendations"
+msgstr " Rekomendasi"
+
+#: netops/gui/main_window.py:417
+#: netops/gui/main_window.py:797
+msgid " Settings"
+msgstr " Pengaturan"
+
+#: netops/gui/main_window.py:457
+#: netops/gui/main_window.py:801
+msgid " Probe Router"
+msgstr " Periksa router"
+
+#: netops/gui/main_window.py:577
+msgid "Gateway:"
+msgstr "Gateway:"
+
+#: netops/gui/main_window.py:578
+msgid "Method:"
+msgstr "Metode:"
+
+#: netops/gui/main_window.py:579
+msgid "Interface:"
+msgstr "Antarmuka:"
+
+#: netops/gui/main_window.py:580
+msgid "Uptime:"
+msgstr "Lama berjalan:"
+
+#: netops/gui/main_window.py:581
+msgid "Devices:"
+msgstr "Perangkat:"
+
+#: netops/gui/main_window.py:583
+msgid "Connection:"
+msgstr "Koneksi:"
+
+#: netops/gui/main_window.py:584
+msgid "Signal:"
+msgstr "Sinyal:"
+
+#: netops/gui/main_window.py:585
+msgid "Mobile data:"
+msgstr "Data seluler:"
+
+#: netops/gui/main_window.py:614
+#: netops/gui/main_window.py:787
+msgid "Open navigation menu"
+msgstr "Buka menu navigasi"
+
+#: netops/gui/main_window.py:640
+#: netops/gui/main_window.py:789
+msgid "Settings"
+msgstr "Pengaturan"
+
+#: netops/gui/main_window.py:659
+msgid "Live charts: traffic, ping, signal and devices"
+msgstr "Grafik langsung: lalu lintas, ping, sinyal, dan perangkat"
+
+#: netops/gui/main_window.py:660
+msgid "Network diagram with devices and the route to the internet"
+msgstr "Diagram jaringan dengan perangkat dan rute ke internet"
+
+#: netops/gui/main_window.py:661
+msgid "All devices: search, filters, own names"
+msgstr "Semua perangkat: pencarian, filter, nama sendiri"
+
+#: netops/gui/main_window.py:662
+msgid "Event journal with filters and search"
+msgstr "Jurnal peristiwa dengan filter dan pencarian"
+
+#: netops/gui/main_window.py:663
+msgid "Analysis, what-if tests, reports and advice"
+msgstr "Analisis, uji pengandaian, laporan, dan saran"
+
+#: netops/gui/recommendations.py:104
+msgid "Secure the network perimeter"
+msgstr "Amankan perimeter jaringan"
+
+#: netops/gui/recommendations.py:105
+msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
+msgstr "Aktifkan firewall SPI di router. Matikan UPnP jika tidak perlu. Ganti kredensial administrator bawaan. Perbarui firmware secara berkala. Aktifkan translasi alamat (NAT) dan, bila bisa, IDS/IPS (deteksi dan pencegahan intrusi)."
+
+#: netops/gui/recommendations.py:116
+msgid "AI recommendations"
+msgstr "Rekomendasi AI"
+
+#: netops/gui/recommendations.py:116
+msgid "Free"
+msgstr "Gratis"
+
+#: netops/gui/recommendations.py:116
+msgid "QoS Wizard"
+msgstr "Wisaya QoS"
+
+#: netops/gui/recommendations.py:116
+msgid "Traffic analysis"
+msgstr "Analisis lalu lintas"
+
+#: netops/gui/recommendations.py:117
+msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
+msgstr "Klik «Analisis jaringan» untuk pemeriksaan topologi otomatis. Sistem akan mencari titik kegagalan tunggal, hambatan, dan simpul tak stabil."
+
+#: netops/gui/recommendations.py:185
+#: netops/gui/recommendations.py:197
+msgid "Source: {source}"
+msgstr "Sumber: {source}"
+
+#: netops/gui/recommendations.py:242
+#: netops/gui/recommendations.py:316
+msgid "Automatic network analyzer and optimizer"
+msgstr "Penganalisis dan pengoptimal jaringan otomatis"
+
+#: netops/gui/recommendations.py:250
+#: netops/gui/recommendations.py:317
+msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
+msgstr "Analisis topologi mendalam, deteksi hambatan dan titik kegagalan tunggal, pengaturan QoS otomatis, dan rekomendasi pribadi berdasarkan data nyata jaringan Anda."
+
+#: netops/gui/recommendations.py:273
+#: netops/gui/recommendations.py:319
+msgid "Download\nOptimizer"
+msgstr "Unduh\nOptimizer"
+
+#: netops/gui/recommendations.py:331
+msgid "Coming soon — Dead Zone Optimizer download"
+msgstr "Segera — unduhan Dead Zone Optimizer"
+
+#: netops/gui/recommendations.py:332
+msgid "Download and start Dead Zone Optimizer (administrator rights are required)"
+msgstr "Unduh dan jalankan Dead Zone Optimizer (perlu hak administrator)"
+
+#: netops/gui/recommendations.py:37
+msgid "Minimize RTT between client and server"
+msgstr "Kecilkan RTT antara klien dan server"
+
+#: netops/gui/recommendations.py:38
+msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
+msgstr "Tempatkan sumber daya server sedekat mungkin dengan pengguna. Gunakan CDN (jaringan pengiriman konten) untuk berkas statis. Setiap 10 ms RTT menurunkan throughput TCP sekitar 1–2% karena batas ukuran jendela."
+
+#: netops/gui/recommendations.py:383
+#: netops/gui/recommendations.py:510
+msgid "Analyze Network"
+msgstr "Analisis jaringan"
+
+#: netops/gui/recommendations.py:410
+#: netops/gui/recommendations.py:511
+#: netops/gui/recommendations.py:558
+msgid "Test"
+msgstr "Uji"
+
+#: netops/gui/recommendations.py:424
+#: netops/gui/recommendations.py:513
+#: netops/gui/recommendations.py:630
+msgid "Export report"
+msgstr "Ekspor laporan"
+
+#: netops/gui/recommendations.py:445
+#: netops/gui/recommendations.py:514
+msgid "Your network analysis"
+msgstr "Analisis jaringan Anda"
+
+#: netops/gui/recommendations.py:462
+msgid "Analyze network\nCheck links, bottlenecks, Wi-Fi, DNS and the forecast and list advice."
+msgstr "Analisis jaringan\nMemeriksa tautan, hambatan, Wi-Fi, DNS, dan prakiraan, lalu mendaftar saran."
+
+#: netops/gui/recommendations.py:463
+msgid "Test\nTry an extra link or device and see how the network would change."
+msgstr "Uji\nCoba tautan atau perangkat tambahan dan lihat perubahan jaringan."
+
+#: netops/gui/recommendations.py:464
+msgid "Export report\nSave a report as HTML, PDF or CSV, also for a week or a month."
+msgstr "Ekspor laporan\nSimpan laporan sebagai HTML, PDF, atau CSV, juga mingguan atau bulanan."
+
+#: netops/gui/recommendations.py:465
+msgid "Your network analysis\nAdvice based on what Dead Zone sees in your network."
+msgstr "Analisis jaringan Anda\nSaran berdasarkan yang dilihat Dead Zone di jaringan Anda."
+
+#: netops/gui/recommendations.py:468
+#: netops/gui/recommendations.py:522
+msgid "DEAD ZONE TOOLS"
+msgstr "ALAT DEAD ZONE"
+
+#: netops/gui/recommendations.py:477
+msgid "Dead Zone Optimizer\nA separate program with extra tools, downloaded only when you ask."
+msgstr "Dead Zone Optimizer\nProgram terpisah dengan alat tambahan, diunduh hanya bila diminta."
+
+#: netops/gui/recommendations.py:48
+msgid "Enable QoS / Traffic Shaping"
+msgstr "Aktifkan QoS / pembentukan lalu lintas"
+
+#: netops/gui/recommendations.py:481
+#: netops/gui/recommendations.py:521
+msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
+msgstr "REKOMENDASI UMUM (PRAKTIK TERBAIK)"
+
+#: netops/gui/recommendations.py:49
+msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
+msgstr "Utamakan lalu lintas penting (VoIP, panggilan video) di atas unduhan besar. Gunakan penandaan DSCP dan WMM di titik akses Wi-Fi. Cisco menyarankan 5 antrean: EF (suara), AF41 (video), AF21 (data bisnis), BE (upaya terbaik), CS1 (latar belakang)."
+
+#: netops/gui/recommendations.py:500
+msgid "Best practice\nGeneral advice from industry guidance; it does not depend on your network."
+msgstr "Praktik terbaik\nSaran umum dari panduan industri; tidak bergantung pada jaringan Anda."
+
+#: netops/gui/recommendations.py:542
+#: netops/gui/recommendations.py:518
+msgid "No problems found. The network is operating normally."
+msgstr "Tidak ditemukan masalah. Jaringan berjalan normal."
+
+#: netops/gui/recommendations.py:553
+msgid "No links with known capacity."
+msgstr "Tidak ada tautan dengan kapasitas diketahui."
+
+#: netops/gui/recommendations.py:559
+msgid "Capacity of the additional link {src} → {dst}, Mbps:"
+msgstr "Kapasitas tautan tambahan {src} → {dst}, Mbps:"
+
+#: netops/gui/recommendations.py:575
+msgid "Additional link at the bottleneck…"
+msgstr "Tautan tambahan di hambatan…"
+
+#: netops/gui/recommendations.py:576
+msgid "Add a node (router, mesh, LTE modem)…"
+msgstr "Tambah simpul (router, mesh, modem LTE)…"
+
+#: netops/gui/recommendations.py:577
+msgid "Remove what-if nodes"
+msgstr "Hapus simpul pengandaian"
+
+#: netops/gui/recommendations.py:59
+msgid "Optimize Wi-Fi settings"
+msgstr "Optimalkan pengaturan Wi-Fi"
+
+#: netops/gui/recommendations.py:60
+msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
+msgstr "Pindah ke pita 5 GHz atau 6 GHz (Wi-Fi 6E) agar tidak padat. Atur lebar kanal 80 MHz (atau 160 MHz untuk Wi-Fi 6). Aktifkan MU-MIMO dan BSS Coloring. Letakkan titik akses di tengah ruangan, setinggi 2–3 m tanpa halangan."
+
+#: netops/gui/recommendations.py:600
+msgid "The network has not been discovered yet."
+msgstr "Jaringan belum ditemukan."
+
+#: netops/gui/recommendations.py:631
+msgid "Choose the report format."
+msgstr "Pilih format laporan."
+
+#: netops/gui/recommendations.py:632
+msgid "HTML report"
+msgstr "Laporan HTML"
+
+#: netops/gui/recommendations.py:633
+msgid "CSV files"
+msgstr "Berkas CSV"
+
+#: netops/gui/recommendations.py:634
+msgid "Week report"
+msgstr "Laporan mingguan"
+
+#: netops/gui/recommendations.py:635
+msgid "Month report"
+msgstr "Laporan bulanan"
+
+#: netops/gui/recommendations.py:650
+msgid "Database is unavailable."
+msgstr "Basis data tidak tersedia."
+
+#: netops/gui/recommendations.py:650
+#: netops/gui/recommendations.py:685
+#: netops/gui/recommendations.py:663
+msgid "Export"
+msgstr "Ekspor"
+
+#: netops/gui/recommendations.py:656
+#: netops/gui/recommendations.py:673
+msgid "Save report"
+msgstr "Simpan laporan"
+
+#: netops/gui/recommendations.py:663
+#: netops/gui/recommendations.py:683
+msgid "Report saved:\n{path}"
+msgstr "Laporan disimpan:\n{path}"
+
+#: netops/gui/recommendations.py:665
+msgid "CSV folder"
+msgstr "Folder CSV"
+
+#: netops/gui/recommendations.py:669
+msgid "Saved:\n{files}"
+msgstr "Disimpan:\n{files}"
+
+#: netops/gui/recommendations.py:685
+msgid "Could not write the file: {exc}"
+msgstr "Tidak dapat menulis berkas: {exc}"
+
+#: netops/gui/recommendations.py:71
+msgid "Use modern transport protocols"
+msgstr "Gunakan protokol transpor modern"
+
+#: netops/gui/recommendations.py:72
+msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
+msgstr "Aktifkan HTTP/3 (QUIC) di server: lebih tahan kehilangan paket daripada TCP. Gunakan BBR (Bottleneck Bandwidth and RTT) sebagai kendali kemacetan menggantikan CUBIC untuk menaikkan throughput di tautan panjang atau sering hilang paket."
+
+#: netops/gui/recommendations.py:82
+msgid "Consider SD-WAN or a VPN with split tunneling"
+msgstr "Pertimbangkan SD-WAN atau VPN dengan split tunneling"
+
+#: netops/gui/recommendations.py:83
+msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
+msgstr "SD-WAN mengarahkan lalu lintas secara dinamis lewat tautan terbaik. Split tunneling pada VPN mengurangi latensi lalu lintas lokal. Untuk jaringan rumah: atur DNS-over-HTTPS (DoH) atau DNS-over-TLS (DoT) sebagai ganti DNS biasa demi privasi dan perlindungan dari pemalsuan."
+
+#: netops/gui/recommendations.py:93
+msgid "Monitor and analyze metrics regularly"
+msgstr "Pantau dan analisis metrik secara berkala"
+
+#: netops/gui/recommendations.py:94
+msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
+msgstr "Pantau: RTT < 50 ms (lokal), < 150 ms (internasional), jitter < 10 ms (VoIP), kehilangan paket < 0,1% (kritis). Gunakan SNMP v3 atau gNMI untuk mengumpulkan metrik. Pasang peringatan ambang: reaksi dini mengurangi waktu henti."
+
+#: netops/gui/settings_tab.py:141
+msgid "Router login:"
+msgstr "Login router:"
+
+#: netops/gui/settings_tab.py:142
+msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
+msgstr "Hanya untuk membaca daftar klien dari router. Disimpan di Windows Credential Manager."
+
+#: netops/gui/settings_tab.py:147
+msgid "Password:"
+msgstr "Kata sandi:"
+
+#: netops/gui/settings_tab.py:151
+msgid "Router driver:"
+msgstr "Driver router:"
+
+#: netops/gui/settings_tab.py:159
+msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+msgstr "Izinkan driver eksperimental (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+
+#: netops/gui/settings_tab.py:160
+msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
+msgstr "Driver ini memakai antarmuka web tidak resmi. Hanya membaca data dan mati sendiri setelah galat pertama."
+
+#: netops/gui/settings_tab.py:164
+msgid "Learn device names from DHCP requests (requires Npcap)"
+msgstr "Pelajari nama perangkat dari permintaan DHCP (perlu Npcap)"
+
+#: netops/gui/settings_tab.py:165
+msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
+msgstr "Perangkat mengumumkan namanya saat bergabung. Dead Zone hanya menyimak; bekerja dengan router apa pun."
+
+#: netops/gui/settings_tab.py:182
+#: netops/gui/settings_tab.py:597
+msgid "Automatic"
+msgstr "Otomatis"
+
+#: netops/gui/settings_tab.py:199
+msgid "⟳ Looking for a router driver…"
+msgstr "⟳ Mencari driver router…"
+
+#: netops/gui/settings_tab.py:203
+msgid "Router driver is off."
+msgstr "Driver router dimatikan."
+
+#: netops/gui/settings_tab.py:211
+msgid "No router driver works."
+msgstr "Tidak ada driver router yang berfungsi."
+
+#: netops/gui/settings_tab.py:221
+msgid "⟳ Probing…"
+msgstr "⟳ Memeriksa…"
+
+#: netops/gui/settings_tab.py:223
+msgid "not detected"
+msgstr "tidak terdeteksi"
+
+#: netops/gui/settings_tab.py:224
+msgid "Method: {method}"
+msgstr "Metode: {method}"
+
+#: netops/gui/settings_tab.py:258
+msgid "SYSTEM SETTINGS"
+msgstr "PENGATURAN SISTEM"
+
+#: netops/gui/settings_tab.py:264
+msgid "Interface language"
+msgstr "Bahasa antarmuka"
+
+#: netops/gui/settings_tab.py:277
+msgid "Gateway / Router"
+msgstr "Gateway / Router"
+
+#: netops/gui/settings_tab.py:283
+msgid "Router IP:"
+msgstr "IP router:"
+
+#: netops/gui/settings_tab.py:302
+msgid "Probe now"
+msgstr "Periksa sekarang"
+
+#: netops/gui/settings_tab.py:315
+msgid "Polling intervals (seconds)"
+msgstr "Interval pemeriksaan (detik)"
+
+#: netops/gui/settings_tab.py:319
+msgid "Traffic:"
+msgstr "Lalu lintas:"
+
+#: netops/gui/settings_tab.py:324
+msgid "Ping:"
+msgstr "Ping:"
+
+#: netops/gui/settings_tab.py:330
+msgid "LAN scan:"
+msgstr "Pindai LAN:"
+
+#: netops/gui/settings_tab.py:336
+msgid "Route:"
+msgstr "Rute:"
+
+#: netops/gui/settings_tab.py:337
+msgid "Route tracing to the internet. On a metered connection it runs less often."
+msgstr "Pelacakan rute ke internet. Pada koneksi berkuota lebih jarang."
+
+#: netops/gui/settings_tab.py:348
+msgid "Alerts and links"
+msgstr "Peringatan dan tautan"
+
+#: netops/gui/settings_tab.py:354
+msgid "Warning, %:"
+msgstr "Peringatan, %:"
+
+#: netops/gui/settings_tab.py:358
+msgid "Critical, %:"
+msgstr "Kritis, %:"
+
+#: netops/gui/settings_tab.py:362
+msgid "After N samples:"
+msgstr "Setelah N sampel:"
+
+#: netops/gui/settings_tab.py:370
+msgid "WAN capacity, Mbps (0 = measure):"
+msgstr "Kapasitas WAN, Mbps (0 = ukur):"
+
+#: netops/gui/settings_tab.py:377
+msgid "Measure link capacity (test download once an hour)"
+msgstr "Ukur kapasitas tautan (unduhan uji sejam sekali)"
+
+#: netops/gui/settings_tab.py:38
+msgid "New device:"
+msgstr "Perangkat baru:"
+
+#: netops/gui/settings_tab.py:381
+msgid "Warn about unusual latency, loss and traffic for this hour"
+msgstr "Peringatkan latensi, kehilangan, dan lalu lintas tak biasa untuk jam ini"
+
+#: netops/gui/settings_tab.py:382
+msgid "Compared with the same hours of the last four weeks; needs a few days of history."
+msgstr "Dibandingkan dengan jam yang sama empat minggu terakhir; perlu beberapa hari riwayat."
+
+#: netops/gui/settings_tab.py:385
+msgid "Check Wi-Fi channels around and the signal of this PC"
+msgstr "Periksa kanal Wi-Fi sekitar dan sinyal PC ini"
+
+#: netops/gui/settings_tab.py:386
+msgid "Uses netsh. Windows 11 may require location access for the scan."
+msgstr "Memakai netsh. Windows 11 mungkin meminta akses lokasi untuk pemindaian."
+
+#: netops/gui/settings_tab.py:389
+msgid "Compare the router DNS with public DNS servers"
+msgstr "Bandingkan DNS router dengan server DNS publik"
+
+#: netops/gui/settings_tab.py:39
+msgid "Device back online:"
+msgstr "Perangkat kembali online:"
+
+#: netops/gui/settings_tab.py:390
+msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
+msgstr "Sejam sekali, beberapa permintaan DNS ke router, 1.1.1.1, dan 8.8.8.8."
+
+#: netops/gui/settings_tab.py:395
+msgid "iperf3 server (optional):"
+msgstr "Server iperf3 (opsional):"
+
+#: netops/gui/settings_tab.py:396
+msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
+msgstr "Jika iperf3.exe terpasang (di PATH) dan server diisi, kapasitas diukur dengan iperf3: unduh dan unggah. Format: host atau host:port."
+
+#: netops/gui/settings_tab.py:40
+msgid "Device lost:"
+msgstr "Perangkat hilang:"
+
+#: netops/gui/settings_tab.py:405
+msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
+msgstr "Penangkapan paket nyata di PC ini untuk animasi dan rincian protokol (perlu Npcap)"
+
+#: netops/gui/settings_tab.py:406
+msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
+msgstr "Hanya header paket PC ini yang dibaca (alamat, protokol, ukuran); isinya tidak pernah.\nPerlu scapy dan driver Npcap; mungkin harus dijalankan sebagai administrator."
+
+#: netops/gui/settings_tab.py:41
+msgid "Link load:"
+msgstr "Beban tautan:"
+
+#: netops/gui/settings_tab.py:412
+msgid "Packets shown on the topology:"
+msgstr "Paket yang ditampilkan di topologi:"
+
+#: netops/gui/settings_tab.py:413
+msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
+msgstr "Porsi paket pada animasi topologi. Turunkan jika jaringan sibuk dan diagram tersendat."
+
+#: netops/gui/settings_tab.py:42
+msgid "High latency:"
+msgstr "Latensi tinggi:"
+
+#: netops/gui/settings_tab.py:424
+#: netops/gui/topology.py:955
+#: netops/gui/topology.py:1043
+msgid "Auto"
+msgstr "Otomatis"
+
+#: netops/gui/settings_tab.py:425
+#: netops/gui/topology.py:959
+#: netops/gui/topology.py:1044
+msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
+msgstr "Pilih porsi paket otomatis agar diagram berjalan 45 fps"
+
+#: netops/gui/settings_tab.py:43
+msgid "Packet loss:"
+msgstr "Kehilangan paket:"
+
+#: netops/gui/settings_tab.py:434
+msgid "Router SNMP community:"
+msgstr "Community SNMP router:"
+
+#: netops/gui/settings_tab.py:44
+msgid "Mobile data limit:"
+msgstr "Batas data seluler:"
+
+#: netops/gui/settings_tab.py:45
+msgid "Unusual activity:"
+msgstr "Aktivitas tak biasa:"
+
+#: netops/gui/settings_tab.py:46
+msgid "Capacity measured:"
+msgstr "Kapasitas terukur:"
+
+#: netops/gui/settings_tab.py:461
+msgid "×  Reset settings"
+msgstr "×  Atur ulang"
+
+#: netops/gui/settings_tab.py:462
+msgid "Restore the default settings. The language menu appears again at the next start."
+msgstr "Kembalikan pengaturan bawaan. Menu bahasa muncul lagi saat dibuka berikutnya."
+
+#: netops/gui/settings_tab.py:469
+msgid "Save"
+msgstr "Simpan"
+
+#: netops/gui/settings_tab.py:47
+msgid "System messages:"
+msgstr "Pesan sistem:"
+
+#: netops/gui/settings_tab.py:479
+msgid "Notifications"
+msgstr "Notifikasi"
+
+#: netops/gui/settings_tab.py:484
+msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
+msgstr "Notifikasi: jurnal dan notifikasi sistem; Hanya jurnal: tanpa notifikasi; Mati: peristiwa diabaikan."
+
+#: netops/gui/settings_tab.py:50
+msgid "Notification"
+msgstr "Notifikasi"
+
+#: netops/gui/settings_tab.py:503
+msgid "Notify only about unknown (untrusted) devices"
+msgstr "Beri tahu hanya untuk perangkat tak dikenal (tidak tepercaya)"
+
+#: netops/gui/settings_tab.py:504
+msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
+msgstr "Notifikasi perangkat baru atau kembali hanya muncul untuk yang belum ditandai milik Anda di halaman Perangkat. Semuanya tetap dicatat."
+
+#: netops/gui/settings_tab.py:51
+msgid "Journal only"
+msgstr "Hanya jurnal"
+
+#: netops/gui/settings_tab.py:510
+msgid "Latency, ms - warning:"
+msgstr "Latensi, ms - peringatan:"
+
+#: netops/gui/settings_tab.py:514
+#: netops/gui/settings_tab.py:526
+msgid "critical:"
+msgstr "kritis:"
+
+#: netops/gui/settings_tab.py:52
+#: netops/gui/settings_tab.py:185
+msgid "Off"
+msgstr "Mati"
+
+#: netops/gui/settings_tab.py:522
+msgid "Packet loss, % - warning:"
+msgstr "Kehilangan paket, % - peringatan:"
+
+#: netops/gui/settings_tab.py:534
+msgid "Quiet hours from"
+msgstr "Jam tenang dari"
+
+#: netops/gui/settings_tab.py:535
+msgid "No system notifications during these hours; events are still logged."
+msgstr "Tidak ada notifikasi sistem pada jam ini; peristiwa tetap dicatat."
+
+#: netops/gui/settings_tab.py:540
+msgid "to"
+msgstr "sampai"
+
+#: netops/gui/settings_tab.py:552
+msgid "Mobile and metered connection"
+msgstr "Koneksi seluler dan berkuota"
+
+#: netops/gui/settings_tab.py:564
+msgid "Metered connection:"
+msgstr "Koneksi berkuota:"
+
+#: netops/gui/settings_tab.py:565
+msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
+msgstr "Otomatis: sesuai laporan Windows; hotspot atau modem seluler dianggap berkuota jika Windows tidak tahu."
+
+#: netops/gui/settings_tab.py:575
+msgid "On a metered connection, pause the speed test and trace the route less often"
+msgstr "Pada koneksi berkuota, jeda tes kecepatan dan lacak rute lebih jarang"
+
+#: netops/gui/settings_tab.py:579
+msgid "Monthly mobile data limit, MB (0 = none):"
+msgstr "Batas data seluler bulanan, MB (0 = tanpa):"
+
+#: netops/gui/settings_tab.py:580
+msgid "Traffic of this PC is counted only while the connection is metered."
+msgstr "Lalu lintas PC ini dihitung hanya saat koneksi berkuota."
+
+#: netops/gui/settings_tab.py:585
+msgid "warn at, %:"
+msgstr "peringatkan pada, %:"
+
+#: netops/gui/settings_tab.py:597
+msgid "Always metered"
+msgstr "Selalu berkuota"
+
+#: netops/gui/settings_tab.py:597
+msgid "Never metered"
+msgstr "Tidak pernah berkuota"
+
+#: netops/gui/settings_tab.py:608
+msgid "Background work"
+msgstr "Kerja latar belakang"
+
+#: netops/gui/settings_tab.py:613
+msgid "Closing the window keeps Dead Zone running in the tray"
+msgstr "Menutup jendela membuat Dead Zone tetap berjalan di area notifikasi"
+
+#: netops/gui/settings_tab.py:614
+msgid "Monitoring and notifications continue. Quit from the tray icon menu."
+msgstr "Pemantauan dan notifikasi berlanjut. Keluar lewat menu ikonnya."
+
+#: netops/gui/settings_tab.py:627
+msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
+msgstr "Menemukan masalah atau punya ide? Tulis ke pengembang: surat terbuka di aplikasi email Anda dan seluruh teks terlihat sebelum dikirim."
+
+#: netops/gui/settings_tab.py:633
+msgid "Report a problem or idea…"
+msgstr "Laporkan masalah atau ide…"
+
+#: netops/gui/settings_tab.py:660
+msgid "Start with Windows (minimized to the tray)"
+msgstr "Jalankan bersama Windows (diperkecil ke area notifikasi)"
+
+#: netops/gui/settings_tab.py:663
+msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
+msgstr "Menambahkan Dead Zone ke aplikasi awal Windows. Tidak perlu hak administrator."
+
+#: netops/gui/settings_tab.py:667
+msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
+msgstr "Hanya tersedia pada program terpasang (Dead Zone.exe), bukan dari kode sumber."
+
+#: netops/gui/settings_tab.py:684
+msgid "The SNMP community and router password are stored in Windows Credential Manager."
+msgstr "Community SNMP dan kata sandi router disimpan di Windows Credential Manager."
+
+#: netops/gui/settings_tab.py:687
+msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
+msgstr "Windows Credential Manager tidak tersedia: rahasia disimpan di config/secrets.json."
+
+#: netops/gui/settings_tab.py:832
+msgid "Thresholds"
+msgstr "Ambang batas"
+
+#: netops/gui/settings_tab.py:833
+msgid "The critical threshold must be higher than the warning one."
+msgstr "Ambang kritis harus lebih tinggi dari ambang peringatan."
+
+#: netops/gui/settings_tab.py:853
+msgid "Reset settings"
+msgstr "Atur ulang pengaturan"
+
+#: netops/gui/settings_tab.py:854
+msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
+msgstr "Kembalikan semua pengaturan ke bawaan? Menu bahasa muncul lagi saat dibuka berikutnya."
+
+#: netops/gui/settings_tab.py:856
+msgid "Reset"
+msgstr "Atur ulang"
+
+#: netops/gui/settings_tab.py:871
+#: netops/gui/settings_tab.py:130
+msgid "Settings were reset. The language menu will appear at the next start."
+msgstr "Pengaturan diatur ulang. Menu bahasa akan muncul saat dibuka berikutnya."
+
+#: netops/gui/settings_tab.py:877
+#: netops/gui/settings_tab.py:131
+msgid "Settings saved"
+msgstr "Pengaturan disimpan"
+
+#: netops/gui/setup_screen.py:170
+#: netops/gui/setup_screen.py:222
+msgid "Choose the interface language"
+msgstr "Pilih bahasa antarmuka"
+
+#: netops/gui/setup_screen.py:173
+#: netops/gui/setup_screen.py:223
+msgid "You can change it later in the settings"
+msgstr "Anda bisa mengubahnya nanti di pengaturan"
+
+#: netops/gui/setup_screen.py:225
+msgid "Packet traffic on the topology"
+msgstr "Lalu lintas paket di topologi"
+
+#: netops/gui/setup_screen.py:226
+msgid "Auto (recommended)"
+msgstr "Otomatis (disarankan)"
+
+#: netops/gui/setup_screen.py:227
+msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
+msgstr "Otomatis memilih porsi paket agar diagram tetap lancar. Matikan untuk mengatur sendiri."
+
+#: netops/gui/setup_screen.py:229
+msgid "Continue"
+msgstr "Lanjutkan"
+
+#: netops/gui/setup_screen.py:277
+msgid "Welcome"
+msgstr "Selamat datang"
+
+#: netops/gui/setup_screen.py:76
+#: netops/gui/setup_screen.py:85
+msgid "Other languages…"
+msgstr "Bahasa lain…"
+
+#: netops/gui/topology.py:1086
+msgid "Scanning topology…"
+msgstr "Memindai topologi…"
+
+#: netops/gui/topology.py:1092
+msgid "Updating topology…"
+msgstr "Memperbarui topologi…"
+
+#: netops/gui/topology.py:1200
+#: netops/gui/topology.py:1052
+msgid "Saved: {name}"
+msgstr "Disimpan: {name}"
+
+#: netops/gui/topology.py:1291
+msgid "Layout name:"
+msgstr "Nama tata letak:"
+
+#: netops/gui/topology.py:1291
+msgctxt "dialog title"
+msgid "Save layout"
+msgstr "Simpan tata letak"
+
+#: netops/gui/topology.py:1453
+msgid "This is a what-if node: it exists only for the analysis and disappears when you remove the what-if nodes."
+msgstr "Ini simpul pengandaian: hanya ada untuk analisis dan hilang saat simpul pengandaian dihapus."
+
+#: netops/gui/topology.py:1456
+msgid "This is the Internet, not a device of your network."
+msgstr "Ini Internet, bukan perangkat di jaringan Anda."
+
+#: netops/gui/topology.py:1458
+msgid "This is a transit router on the way to the internet. It belongs to your provider, so it cannot be changed."
+msgstr "Ini router transit di jalur ke internet. Milik penyedia Anda, jadi tidak bisa diubah."
+
+#: netops/gui/topology.py:1461
+msgid "The MAC address of this device is unknown (it is outside your local network segment), and device settings are stored by MAC address."
+msgstr "Alamat MAC perangkat ini tidak diketahui (di luar segmen lokal Anda), sedangkan pengaturan perangkat disimpan menurut MAC."
+
+#: netops/gui/topology.py:1464
+msgid "This node is not a device of your local network."
+msgstr "Simpul ini bukan perangkat di jaringan lokal Anda."
+
+#: netops/gui/topology.py:1469
+msgid "This node cannot be edited"
+msgstr "Simpul ini tidak bisa diubah"
+
+#: netops/gui/topology.py:1488
+msgid "Tiered"
+msgstr "Bertingkat"
+
+#: netops/gui/topology.py:1489
+msgid "Force-directed (Kamada-Kawai)"
+msgstr "Berbasis gaya (Kamada-Kawai)"
+
+#: netops/gui/topology.py:1490
+msgid "Circular"
+msgstr "Melingkar"
+
+#: netops/gui/topology.py:1491
+msgid "Concentric (shells)"
+msgstr "Konsentris (lapisan)"
+
+#: netops/gui/topology.py:1492
+msgid "Spring"
+msgstr "Pegas"
+
+#: netops/gui/topology.py:1547
+msgctxt "short unit"
+msgid "Gbit"
+msgstr "Gbit"
+
+#: netops/gui/topology.py:1549
+msgctxt "short unit"
+msgid "Mbit"
+msgstr "Mbit"
+
+#: netops/gui/topology.py:1551
+msgctxt "short unit"
+msgid "Kbit"
+msgstr "Kbit"
+
+#: netops/gui/topology.py:1552
+msgctxt "short unit"
+msgid "b"
+msgstr "b"
+
+#: netops/gui/topology.py:169
+msgid "The device uses a random MAC address, so its vendor cannot be determined"
+msgstr "Perangkat memakai MAC acak, sehingga vendornya tidak bisa ditentukan"
+
+#: netops/gui/topology.py:281
+msgid "failure"
+msgstr "gangguan"
+
+#: netops/gui/topology.py:289
+msgid "inferred"
+msgstr "perkiraan"
+
+#: netops/gui/topology.py:292
+msgid "router"
+msgstr "router"
+
+#: netops/gui/topology.py:292
+msgid "router: {port}"
+msgstr "router: {port}"
+
+#: netops/gui/topology.py:613
+#: netops/gui/topology.py:645
+msgid "Node Details"
+msgstr "Detail simpul"
+
+#: netops/gui/topology.py:661
+msgid "not found yet"
+msgstr "belum ditemukan"
+
+#: netops/gui/topology.py:662
+#: netops/gui/topology.py:661
+msgid "Routes to the internet"
+msgstr "Rute ke internet"
+
+#: netops/gui/topology.py:664
+msgid "no backup"
+msgstr "tanpa cadangan"
+
+#: netops/gui/topology.py:670
+msgid "Click on any node\nto view details."
+msgstr "Klik simpul mana pun\nuntuk melihat detail."
+
+#: netops/gui/topology.py:695
+msgid "Hostname"
+msgstr "Nama host"
+
+#: netops/gui/topology.py:702
+msgid "Own device"
+msgstr "Perangkat saya"
+
+#: netops/gui/topology.py:704
+msgid "Notes"
+msgstr "Catatan"
+
+#: netops/gui/topology.py:711
+msgid "Hop #"
+msgstr "Hop ke-"
+
+#: netops/gui/topology.py:711
+msgid "OS (guess)"
+msgstr "OS (perkiraan)"
+
+#: netops/gui/topology.py:824
+#: netops/gui/topology.py:1418
+msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
+msgstr "Perangkat: {dev}  |  Hop: {hops}  |  Total: {total}"
+
+#: netops/gui/topology.py:860
+#: netops/gui/topology.py:1032
+msgid "Network Topology"
+msgstr "Topologi jaringan"
+
+#: netops/gui/topology.py:865
+#: netops/gui/topology.py:1033
+msgid "Fit View"
+msgstr "Paskan tampilan"
+
+#: netops/gui/topology.py:875
+#: netops/gui/topology.py:1034
+msgctxt "button"
+msgid "Layout"
+msgstr "Tata letak"
+
+#: netops/gui/topology.py:881
+#: netops/gui/topology.py:1035
+msgid "Refresh"
+msgstr "Segarkan"
+
+#: netops/gui/topology.py:892
+#: netops/gui/topology.py:1046
+msgid "Node layout"
+msgstr "Tata letak simpul"
+
+#: netops/gui/topology.py:896
+#: netops/gui/topology.py:1036
+msgid "Save layout"
+msgstr "Simpan tata letak"
+
+#: netops/gui/topology.py:900
+msgid "Fit view (F)\nScale the diagram so that all devices are visible."
+msgstr "Paskan tampilan (F)\nMenskalakan diagram agar semua perangkat terlihat."
+
+#: netops/gui/topology.py:901
+msgid "Layout\nArrange the nodes again using the layout chosen in the list."
+msgstr "Tata letak\nMenata ulang simpul sesuai tata letak di daftar."
+
+#: netops/gui/topology.py:902
+msgid "Refresh\nScan the network and trace the route again right now."
+msgstr "Segarkan\nMemindai jaringan dan melacak rute sekarang."
+
+#: netops/gui/topology.py:903
+msgid "Save layout\nRemember the node positions under a name, so you can return to them."
+msgstr "Simpan tata letak\nMengingat posisi simpul dengan nama agar bisa kembali."
+
+#: netops/gui/topology.py:908
+#: netops/gui/topology.py:1037
+msgid "Packets"
+msgstr "Paket"
+
+#: netops/gui/topology.py:910
+#: netops/gui/topology.py:1038
+msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
+msgstr "Animasi paket di atas diagram.\nTitik penuh adalah paket nyata, lingkaran kosong perkiraan aliran dari penghitung.\nWarna: ARP kuning, ICMP biru, DNS ungu, TCP/HTTPS hijau, UDP jingga."
+
+#: netops/gui/topology.py:914
+#: netops/gui/topology.py:1039
+msgid "Background dots"
+msgstr "Titik latar"
+
+#: netops/gui/topology.py:915
+#: netops/gui/topology.py:1040
+msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
+msgstr "Titik yang mengalir di tautan dari sumber ke tujuan (gaya amCharts).\nBukan paket nyata: hanya hiasan aliran."
+
+#: netops/gui/topology.py:939
+#: netops/gui/topology.py:1041
+#: netops/gui/topology.py:1167
+msgid "packets/s: {n}"
+msgstr "paket/d: {n}"
+
+#: netops/gui/topology.py:944
+#: netops/gui/topology.py:1042
+msgid "Show"
+msgstr "Tampilkan"
+
+#: netops/gui/topology.py:949
+#: netops/gui/topology.py:1045
+msgid "Share of packets shown on the diagram (100% - all packets)"
+msgstr "Porsi paket yang ditampilkan di diagram (100% - semua)"
+
+#: netops/gui/what_if_dialog.py:22
+msgid "Second router / mesh point"
+msgstr "Router kedua / titik mesh"
+
+#: netops/gui/what_if_dialog.py:23
+msgid "Switch / wired connection"
+msgstr "Switch / koneksi kabel"
+
+#: netops/gui/what_if_dialog.py:24
+msgid "LTE modem (backup uplink)"
+msgstr "Modem LTE (tautan cadangan)"
+
+#: netops/gui/what_if_dialog.py:31
+msgid "What if: add a node"
+msgstr "Bagaimana jika: tambah simpul"
+
+#: netops/gui/what_if_dialog.py:40
+msgid "What to add:"
+msgstr "Yang ditambahkan:"
+
+#: netops/gui/what_if_dialog.py:44
+msgid "Name:"
+msgstr "Nama:"
+
+#: netops/gui/what_if_dialog.py:49
+msgid "Connect to:"
+msgstr "Hubungkan ke:"
+
+#: netops/gui/what_if_dialog.py:56
+msgid "Link capacity:"
+msgstr "Kapasitas tautan:"
+
+#: netops/gui/what_if_dialog.py:58
+msgid "Has its own internet connection (backup uplink)"
+msgstr "Punya koneksi internet sendiri (cadangan)"
+
+#: netops/gui/what_if_dialog.py:67
+msgid "Uplink capacity:"
+msgstr "Kapasitas keluar:"

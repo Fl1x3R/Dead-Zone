@@ -214,7 +214,8 @@ _DROPLET_SPECS = _droplet_specs()
 
 class LiquidToggle(QWidget):
     """Перемикач з двох варіантів: вибір «перетікає» з одного в інший, як крапля рідини.
-    options: [(код, назва)] - рівно два варіанти: лівий і правий."""
+    options: [(код, назва)] - рівно два варіанти: лівий і правий.
+    Код "" означає, що не вибрано жодного (активна мова - з іншого списку): краплі немає."""
 
     selected = Signal(str)
 
@@ -226,7 +227,7 @@ class LiquidToggle(QWidget):
         if len(options) != 2:
             raise ValueError("LiquidToggle needs exactly two options")
         self._options = tuple(options)
-        self._code = current if current in dict(self._options) else self._options[0][0]
+        self._code = current if current in dict(self._options) else ""
         self._to_right = self._code == self._options[1][0]
         self._t = 1.0     # 1.0 - крапля стоїть на вибраному варіанті
         self._fill = QColor(ACCENT)
@@ -241,8 +242,10 @@ class LiquidToggle(QWidget):
 
     def select(self, code: str, animate: bool = True) -> None:
         """Вибрати варіант (без сигналу)."""
-        if code == self._code or code not in dict(self._options):
+        if code == self._code:
             return
+        if code not in dict(self._options):
+            code, animate = "", False
         self._code = code
         self._to_right = code == self._options[1][0]
         self._anim.stop()
@@ -316,11 +319,12 @@ class LiquidToggle(QWidget):
         painter.drawRoundedRect(left, 14, 14)
         painter.drawRoundedRect(right, 14, 14)
 
-        blob = self._blob_path()
+        blob = self._blob_path() if self._code else QPainterPath()
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(self._fill)
         painter.drawPath(blob)
-        self._paint_droplets(painter)
+        if self._code:
+            self._paint_droplets(painter)
 
         # Назви: приглушені поза краплею, яскраві всередині (колір «перетікає» разом із нею)
         painter.setFont(QFont(Fonts.BODY, 12, QFont.Weight.Bold))

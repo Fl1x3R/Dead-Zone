@@ -1,0 +1,2976 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Dead Zone\n"
+"Language: tr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: netops/analysis/forecast.py:77
+msgid "The internet link is already filled to {pct}% at its daily peaks. Consider a faster plan or moving heavy downloads to the night."
+msgstr "İnternet bağlantısı günlük yoğun saatlerde şimdiden %{pct} dolu. Daha hızlı bir tarife veya büyük indirmeleri geceye almayı düşünün."
+
+#: netops/analysis/forecast.py:79
+msgid "At the current growth the internet link will reach {target}% at daily peaks in about {weeks} weeks (now {pct}%, +{slope} points a week, based on {days} days)."
+msgstr "Mevcut artışla internet bağlantısı yaklaşık {weeks} hafta içinde günlük zirvelerde %{target} olacak (şimdi %{pct}, haftada +{slope} puan, {days} güne göre)."
+
+#: netops/analysis/recommendations.py:104
+msgid "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. A backup link or a separate router would help this segment."
+msgid_plural "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. A backup link or a separate router would help this segment."
+msgstr[0] "Tek hata noktası: {name}. Arızası {lost} düğümü ağ geçidinden ayırır. Yedek bağlantı veya ayrı bir yönlendirici bu kesime yardımcı olur."
+msgstr[1] "Tek hata noktası: {name}. Arızası {lost} düğümü ağ geçidinden ayırır. Yedek bağlantı veya ayrı bir yönlendirici bu kesime yardımcı olur."
+
+#: netops/analysis/recommendations.py:116
+msgid "There is only one route from the gateway to the internet ({hops} hops). If the provider fails, the whole network goes offline. A backup uplink (a second provider or an LTE modem with automatic failover) would remove this point of failure."
+msgstr "Ağ geçidinden internete yalnızca bir yol var ({hops} atlama). Sağlayıcı arızalanırsa tüm ağ çevrimdışı kalır. Yedek bir çıkış (ikinci sağlayıcı veya otomatik devreye giren LTE modem) bu hata noktasını kaldırır."
+
+#: netops/analysis/recommendations.py:126
+msgid "Node {name} carries the largest share of transit traffic between network devices. It is overloaded first, so it is better to offload it."
+msgstr "{name} düğümü cihazlar arasındaki transit trafiğin en büyük payını taşıyor. İlk o aşırı yüklenir, yükünü hafifletmek iyi olur."
+
+#: netops/analysis/recommendations.py:141
+msgid "With «{name}» added:"
+msgstr "«{name}» eklendiğinde:"
+
+#: netops/analysis/recommendations.py:143
+#: netops/analysis/recommendations.py:169
+msgid "Internet bandwidth is unknown: set the WAN capacity in settings."
+msgstr "İnternet bant genişliği bilinmiyor: ayarlarda WAN kapasitesini girin."
+
+#: netops/analysis/recommendations.py:145
+#: netops/analysis/recommendations.py:171
+msgid "Internet bandwidth: {before} → {after}."
+msgstr "İnternet bant genişliği: {before} → {after}."
+
+#: netops/analysis/recommendations.py:147
+msgid "Routes from the gateway to the internet: {before} → {after}."
+msgstr "Ağ geçidinden internete yollar: {before} → {after}."
+
+#: netops/analysis/recommendations.py:149
+msgid "Single points of failure: {before} → {after}."
+msgstr "Tek hata noktaları: {before} → {after}."
+
+#: netops/analysis/recommendations.py:152
+msgid "The network keeps internet access if the main provider fails."
+msgstr "Ana sağlayıcı arızalansa da ağ internet erişimini korur."
+
+#: netops/analysis/recommendations.py:154
+msgid "This node does not change bandwidth or redundancy: it only extends the network."
+msgstr "Bu düğüm bant genişliğini veya yedekliliği değiştirmez: yalnızca ağı genişletir."
+
+#: netops/analysis/recommendations.py:161
+msgid "Link {src} → {dst}: capacity {before} → {after}."
+msgstr "Bağlantı {src} → {dst}: kapasite {before} → {after}."
+
+#: netops/analysis/recommendations.py:164
+msgid "Current load: {load}; utilization {util_before} → {util_after}."
+msgstr "Mevcut yük: {load}; kullanım {util_before} → {util_after}."
+
+#: netops/analysis/recommendations.py:24
+#: netops/gui/main_window.py:1256
+msgid "unknown"
+msgstr "bilinmiyor"
+
+#: netops/analysis/recommendations.py:25
+#: netops/gui/dashboard.py:305
+#: netops/gui/what_if_dialog.py:55
+msgid "Mbps"
+msgstr "Mbps"
+
+#: netops/analysis/recommendations.py:59
+msgid "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same capacity would lower utilization to about {after}. Option: move some devices to a wired connection or another Wi-Fi band."
+msgstr "Bağlantı {src} → {dst}: kullanım {cap} kapasitenin %{util}. Aynı kapasitede ikinci bir bağlantı bunu yaklaşık {after} düzeyine indirir. Seçenek: bazı cihazları kabloya veya başka bir Wi-Fi bandına alın."
+
+#: netops/analysis/recommendations.py:70
+msgid "No known path from the gateway to the internet: check the connection to the router and the provider."
+msgstr "Ağ geçidinden internete bilinen bir yol yok: yönlendirici ve sağlayıcı bağlantısını kontrol edin."
+
+#: netops/analysis/recommendations.py:76
+msgid "Internet bandwidth is limited to {value} (bottleneck: {edges}). The total outgoing traffic of the network cannot exceed this value."
+msgstr "İnternet bant genişliği {value} ile sınırlı (darboğaz: {edges}). Ağın toplam giden trafiği bu değeri aşamaz."
+
+#: netops/analysis/recommendations.py:86
+msgid "A second link {src} → {dst} of the same capacity would raise internet bandwidth from {before} to {after}."
+msgstr "Aynı kapasitede ikinci bir {src} → {dst} bağlantısı internet bant genişliğini {before} değerinden {after} değerine çıkarır."
+
+#: netops/analysis/report.py:104
+msgid "Dead Zone — network report"
+msgstr "Dead Zone — ağ raporu"
+
+#: netops/analysis/report.py:121
+msgid "No problems found."
+msgstr "Sorun bulunamadı."
+
+#: netops/analysis/report.py:131
+msgid "no"
+msgstr "hayır"
+
+#: netops/analysis/report.py:131
+#: netops/gui/main_window.py:1308
+msgid "yes"
+msgstr "evet"
+
+#: netops/analysis/report.py:132
+msgid "Overloaded links (> {thr} %)"
+msgstr "Aşırı yüklü bağlantılar (> %{thr})"
+
+#: netops/analysis/report.py:133
+msgid "Events (last {n})"
+msgstr "Olaylar (son {n})"
+
+#: netops/analysis/report.py:145
+msgid "Generated: {ts}"
+msgstr "Oluşturulma: {ts}"
+
+#: netops/analysis/report.py:146
+msgid "Summary"
+msgstr "Özet"
+
+#: netops/analysis/report.py:148
+msgid "Devices online"
+msgstr "Çevrimiçi cihazlar"
+
+#: netops/analysis/report.py:149
+msgid "Devices offline"
+msgstr "Çevrimdışı cihazlar"
+
+#: netops/analysis/report.py:150
+msgctxt "summary count"
+msgid "Links"
+msgstr "Bağlantılar"
+
+#: netops/analysis/report.py:152
+msgid "Double NAT / CGNAT on the path to the internet"
+msgstr "İnternet yolunda çift NAT / CGNAT"
+
+#: netops/analysis/report.py:154
+msgid "Recommendations"
+msgstr "Öneriler"
+
+#: netops/analysis/report.py:155
+msgid "Nodes"
+msgstr "Düğümler"
+
+#: netops/analysis/report.py:157
+msgid "Links"
+msgstr "Bağlantılar"
+
+#: netops/analysis/report.py:171
+msgid "DNS 1.1.1.1"
+msgstr "DNS 1.1.1.1"
+
+#: netops/analysis/report.py:171
+#: netops/gui/dashboard.py:259
+msgid "Gateway"
+msgstr "Ağ geçidi"
+
+#: netops/analysis/report.py:171
+msgid "Internet 8.8.8.8"
+msgstr "İnternet 8.8.8.8"
+
+#: netops/analysis/report.py:245
+#: netops/gui/devices_tab.py:161
+msgid "{h} h {m} min"
+msgstr "{h} sa {m} dk"
+
+#: netops/analysis/report.py:272
+msgid "Dead Zone — report for {days} days"
+msgstr "Dead Zone — {days} günlük rapor"
+
+#: netops/analysis/report.py:273
+msgid "Period: {start} — {end}"
+msgstr "Dönem: {start} — {end}"
+
+#: netops/analysis/report.py:283
+msgid "Downloaded"
+msgstr "İndirilen"
+
+#: netops/analysis/report.py:283
+msgid "Uploaded"
+msgstr "Gönderilen"
+
+#: netops/analysis/report.py:286
+msgid "No new devices."
+msgstr "Yeni cihaz yok."
+
+#: netops/analysis/report.py:293
+msgid "Forecast of the internet link"
+msgstr "İnternet bağlantısı tahmini"
+
+#: netops/analysis/report.py:297
+msgid "Latency measurements are kept for 7 days: averages cover the period since {ts}."
+msgstr "Gecikme ölçümleri 7 gün saklanır: ortalamalar {ts} tarihinden bu yanadır."
+
+#: netops/analysis/report.py:311
+#: netops/analysis/report.py:313
+msgid "Time online"
+msgstr "Çevrimiçi süre"
+
+#: netops/analysis/report.py:314
+#: netops/analysis/report.py:409
+msgid "Share of the period"
+msgstr "Dönem payı"
+
+#: netops/analysis/report.py:315
+msgid "New devices"
+msgstr "Yeni cihazlar"
+
+#: netops/analysis/report.py:317
+msgid "Events"
+msgstr "Olaylar"
+
+#: netops/analysis/report.py:318
+msgid "Count"
+msgstr "Sayı"
+
+#: netops/analysis/report.py:319
+msgid "Latency and packet loss"
+msgstr "Gecikme ve paket kaybı"
+
+#: netops/analysis/report.py:321
+msgid "Average RTT, ms"
+msgstr "Ort. RTT, ms"
+
+#: netops/analysis/report.py:321
+msgid "Average loss, %"
+msgstr "Ort. kayıp, %"
+
+#: netops/analysis/report.py:321
+#: netops/gui/topology.py:711
+msgid "Target"
+msgstr "Hedef"
+
+#: netops/analysis/report.py:322
+msgid "Samples"
+msgstr "Örnekler"
+
+#: netops/analysis/report.py:409
+msgid "Time online, h"
+msgstr "Çevrimiçi süre, sa"
+
+#: netops/analysis/report.py:410
+msgid "Downloaded, MB"
+msgstr "İndirilen, MB"
+
+#: netops/analysis/report.py:410
+msgid "Uploaded, MB"
+msgstr "Gönderilen, MB"
+
+#: netops/analysis/report.py:49
+msgid "IP"
+msgstr "IP"
+
+#: netops/analysis/report.py:49
+msgid "MAC"
+msgstr "MAC"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/events.py:248
+msgid "Type"
+msgstr "Tür"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:694
+msgid "Vendor"
+msgstr "Üretici"
+
+#: netops/analysis/report.py:49
+msgid "id"
+msgstr "id"
+
+#: netops/analysis/report.py:50
+msgid "From"
+msgstr "Kaynak"
+
+#: netops/analysis/report.py:50
+msgid "Last active"
+msgstr "Son etkinlik"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:700
+msgid "Model"
+msgstr "Model"
+
+#: netops/analysis/report.py:50
+#: netops/analysis/report.py:313
+#: netops/analysis/report.py:316
+msgid "Name"
+msgstr "Ad"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:35
+#: netops/gui/topology.py:691
+msgid "State"
+msgstr "Durum"
+
+#: netops/analysis/report.py:51
+msgid "Capacity, Mbps"
+msgstr "Kapasite, Mbps"
+
+#: netops/analysis/report.py:51
+msgid "Receive, bps"
+msgstr "Alma, bps"
+
+#: netops/analysis/report.py:51
+msgid "To"
+msgstr "Hedef uç"
+
+#: netops/analysis/report.py:51
+msgid "Transmit, bps"
+msgstr "Gönderme, bps"
+
+#: netops/analysis/report.py:52
+msgid "Utilization, %"
+msgstr "Kullanım, %"
+
+#: netops/analysis/report.py:52
+msgctxt "report column"
+msgid "Utilization"
+msgstr "Kullanım"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:318
+#: netops/gui/events.py:248
+msgid "Level"
+msgstr "Düzey"
+
+#: netops/analysis/report.py:53
+#: netops/gui/events.py:248
+msgid "Object"
+msgstr "Nesne"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:316
+#: netops/gui/dashboard.py:143
+msgid "Time"
+msgstr "Zaman"
+
+#: netops/analysis/report.py:54
+msgctxt "report column"
+msgid "Description"
+msgstr "Açıklama"
+
+#: netops/collectors/capture.py:141
+msgid "Packet capture active"
+msgstr "Paket yakalama etkin"
+
+#: netops/collectors/capture.py:154
+msgid "Packet capture stopped: administrator rights or Npcap without restriction are required ({error})"
+msgstr "Paket yakalama durdu: yönetici hakları veya kısıtlamasız Npcap gerekli ({error})"
+
+#: netops/collectors/capture.py:43
+msgid "Packet capture unavailable: scapy is not installed (pip install scapy)"
+msgstr "Paket yakalama kullanılamıyor: scapy kurulu değil (pip install scapy)"
+
+#: netops/collectors/capture.py:47
+msgid "Packet capture unavailable: Npcap is not installed (https://npcap.com)"
+msgstr "Paket yakalama kullanılamıyor: Npcap kurulu değil (https://npcap.com)"
+
+#: netops/collectors/capture.py:48
+msgid "Packet capture available"
+msgstr "Paket yakalama kullanılabilir"
+
+#: netops/collectors/dhcp_sniff.py:154
+msgid "Passive DHCP listening is active"
+msgstr "Pasif DHCP dinleme etkin"
+
+#: netops/collectors/dhcp_sniff.py:161
+msgid "Passive DHCP listening stopped ({error})"
+msgstr "Pasif DHCP dinleme durdu ({error})"
+
+#: netops/collectors/dns_check.py:85
+msgid "The router DNS ({router}) does not answer, but {server} does in {ms} ms. Set {server} as the DNS server in the router or Windows settings."
+msgstr "Yönlendirici DNS'i ({router}) yanıt vermiyor, ama {server} {ms} ms'de yanıt veriyor. Yönlendiricide veya Windows'ta DNS sunucusu olarak {server} ayarlayın."
+
+#: netops/collectors/dns_check.py:89
+msgid "The router DNS answers in {own} ms, while {server} answers in {ms} ms. Switching DNS to {server} would speed up opening websites."
+msgstr "Yönlendirici DNS'i {own} ms'de, {server} ise {ms} ms'de yanıt veriyor. DNS'i {server} yapmak sitelerin açılışını hızlandırır."
+
+#: netops/collectors/lan_scan.py:724
+msgid "Network equipment (TTL>128)"
+msgstr "Ağ donanımı (TTL>128)"
+
+#: netops/collectors/lan_scan.py:726
+msgid "Windows (TTL>64)"
+msgstr "Windows (TTL>64)"
+
+#: netops/collectors/lan_scan.py:727
+msgid "Linux / Android / Apple (TTL≤64)"
+msgstr "Linux / Android / Apple (TTL≤64)"
+
+#: netops/collectors/router/clients.py:132
+#: netops/collectors/router/snmp.py:93
+msgid "pysnmp is not installed"
+msgstr "pysnmp kurulu değil"
+
+#: netops/collectors/router/clients.py:153
+msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
+msgstr "SNMP: yönlendirici yanıt vermedi (community değerini ve SNMP'nin açık olduğunu kontrol edin)"
+
+#: netops/collectors/router/drivers/base.py:36
+msgid "WAN traffic"
+msgstr "WAN trafiği"
+
+#: netops/collectors/router/drivers/base.py:37
+msgid "clients"
+msgstr "istemciler"
+
+#: netops/collectors/router/drivers/base.py:38
+msgid "client names"
+msgstr "istemci adları"
+
+#: netops/collectors/router/drivers/base.py:39
+msgid "ports"
+msgstr "portlar"
+
+#: netops/collectors/router/drivers/base.py:40
+msgid "client traffic"
+msgstr "istemci trafiği"
+
+#: netops/collectors/router/drivers/base.py:41
+msgid "mobile signal"
+msgstr "mobil sinyal"
+
+#: netops/collectors/router/drivers/registry.py:114
+#: netops/gui/settings_tab.py:184
+msgid " (experimental)"
+msgstr " (deneysel)"
+
+#: netops/collectors/router/drivers/registry.py:70
+msgid "works"
+msgstr "çalışıyor"
+
+#: netops/collectors/router/drivers/registry.py:71
+msgid "router type not recognized"
+msgstr "yönlendirici türü tanınmadı"
+
+#: netops/collectors/router/drivers/registry.py:72
+msgid "router login and password are required"
+msgstr "yönlendirici kullanıcı adı ve parolası gerekli"
+
+#: netops/collectors/router/drivers/registry.py:73
+msgid "the router rejected the login or password"
+msgstr "yönlendirici kullanıcı adını veya parolayı reddetti"
+
+#: netops/collectors/router/drivers/registry.py:74
+msgid "stopped after an error: {detail}"
+msgstr "bir hatadan sonra durduruldu: {detail}"
+
+#: netops/collectors/router/drivers/registry.py:75
+msgid "experimental; allow experimental drivers to try it"
+msgstr "deneysel; denemek için deneysel sürücülere izin verin"
+
+#: netops/collectors/router/drivers/registry.py:79
+msgid "Without a router driver, clients come from the LAN scan, DHCP and DNS: names may be missing and ports are unknown. Enter the router login in the settings or enable SNMP on the router."
+msgstr "Yönlendirici sürücüsü olmadan istemciler LAN taraması, DHCP ve DNS'ten gelir: adlar eksik olabilir, portlar bilinmez. Ayarlarda yönlendirici girişini yazın veya yönlendiricide SNMP'yi açın."
+
+#: netops/collectors/speedtest.py:102
+msgid "Speed test: empty response"
+msgstr "Hız testi: boş yanıt"
+
+#: netops/collectors/speedtest.py:70
+msgid "iperf3 measurement failed: {error}"
+msgstr "iperf3 ölçümü başarısız: {error}"
+
+#: netops/collectors/speedtest.py:95
+msgid "Speed test unavailable: {error}"
+msgstr "Hız testi kullanılamıyor: {error}"
+
+#: netops/collectors/wifi.py:125
+msgid "Wi-Fi channel {ch} is crowded: {n} neighbouring networks overlap it. Switch the router to channel {best} ({m} networks)."
+msgstr "Wi-Fi kanalı {ch} kalabalık: {n} komşu ağ örtüşüyor. Yönlendiriciyi {best} kanalına alın ({m} ağ)."
+
+#: netops/collectors/wifi.py:130
+msgid "Your network is also available on 5 GHz: connect this PC to it for more speed and less interference."
+msgstr "Ağınız 5 GHz'de de mevcut: daha fazla hız ve daha az parazit için bu bilgisayarı ona bağlayın."
+
+#: netops/collectors/wifi.py:133
+msgid "The 2.4 GHz band around you is very busy ({n} networks). If the router supports it, turn on 5 GHz."
+msgstr "Çevrenizde 2,4 GHz bandı çok yoğun ({n} ağ). Yönlendirici destekliyorsa 5 GHz'i açın."
+
+#: netops/collectors/wifi.py:138
+msgid "{n} neighbouring networks use the same {band} GHz channel {ch}. Choose another channel in the router settings."
+msgstr "{n} komşu ağ aynı {band} GHz kanalını ({ch}) kullanıyor. Yönlendirici ayarlarından başka kanal seçin."
+
+#: netops/collectors/wifi.py:142
+msgid "Weak Wi-Fi signal on this PC ({pct}%): move closer to the router, or add a mesh point or a cable."
+msgstr "Bu bilgisayarda Wi-Fi sinyali zayıf (%{pct}): yönlendiriciye yaklaşın ya da mesh noktası veya kablo ekleyin."
+
+#: netops/core/data_usage.py:105
+msgid "GB"
+msgstr "GB"
+
+#: netops/core/data_usage.py:105
+msgid "KB"
+msgstr "KB"
+
+#: netops/core/data_usage.py:105
+msgid "MB"
+msgstr "MB"
+
+#: netops/core/data_usage.py:116
+msgid "B"
+msgstr "B"
+
+#: netops/core/elevate.py:72
+msgid "Dead Zone Optimizer runs only on Windows"
+msgstr "Dead Zone Optimizer yalnızca Windows'ta çalışır"
+
+#: netops/core/elevate.py:78
+#: netops/gui/instal.py:146
+msgid "File is corrupted: hash mismatch"
+msgstr "Dosya bozuk: özet uyuşmuyor"
+
+#: netops/core/elevate.py:83
+msgid "Administrator rights were not granted, the Optimizer was not started"
+msgstr "Yönetici hakkı verilmedi, Optimizer başlatılmadı"
+
+#: netops/core/elevate.py:85
+msgid "Windows could not start the file (code {code})"
+msgstr "Windows dosyayı başlatamadı (kod {code})"
+
+#: netops/core/labels.py:145
+msgid "Hop {n}: no response"
+msgstr "Atlama {n}: yanıt yok"
+
+#: netops/core/labels.py:22
+msgid "Link down"
+msgstr "Bağlantı koptu"
+
+#: netops/core/labels.py:22
+msgid "Link up"
+msgstr "Bağlantı geldi"
+
+#: netops/core/labels.py:22
+msgid "Link warning"
+msgstr "Bağlantı uyarısı"
+
+#: netops/core/labels.py:23
+msgid "Link critical"
+msgstr "Bağlantı kritik"
+
+#: netops/core/labels.py:23
+msgid "Link normal"
+msgstr "Bağlantı normal"
+
+#: netops/core/labels.py:24
+msgid "New node"
+msgstr "Yeni düğüm"
+
+#: netops/core/labels.py:24
+msgid "Node offline"
+msgstr "Düğüm çevrimdışı"
+
+#: netops/core/labels.py:24
+msgid "Node online"
+msgstr "Düğüm çevrimiçi"
+
+#: netops/core/labels.py:25
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "Latency"
+msgstr "Gecikme"
+
+#: netops/core/labels.py:25
+#: netops/core/notify_policy.py:44
+msgid "Packet loss"
+msgstr "Paket kaybı"
+
+#: netops/core/labels.py:25
+msgid "Speed test"
+msgstr "Hız testi"
+
+#: netops/core/labels.py:26
+msgid "System"
+msgstr "Sistem"
+
+#: netops/core/labels.py:30
+msgid "PC"
+msgstr "Bilgisayar"
+
+#: netops/core/labels.py:30
+msgid "Phone"
+msgstr "Telefon"
+
+#: netops/core/labels.py:30
+msgid "Router"
+msgstr "Yönlendirici"
+
+#: netops/core/labels.py:30
+msgid "Switch"
+msgstr "Anahtar"
+
+#: netops/core/labels.py:30
+msgid "TV"
+msgstr "TV"
+
+#: netops/core/labels.py:31
+msgid "Hop"
+msgstr "Atlama"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:55
+#: netops/core/labels.py:56
+msgid "Internet"
+msgstr "İnternet"
+
+#: netops/core/labels.py:31
+msgid "IoT"
+msgstr "IoT"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:36
+#: netops/core/labels.py:39
+msgid "Unknown"
+msgstr "Bilinmiyor"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: netops/core/labels.py:35
+msgid "Virtual"
+msgstr "Sanal"
+
+#: netops/core/labels.py:35
+msgid "WAN"
+msgstr "WAN"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Offline"
+msgstr "Çevrimdışı"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Online"
+msgstr "Çevrimiçi"
+
+#: netops/core/labels.py:42
+msgid "Critical"
+msgstr "Kritik"
+
+#: netops/core/labels.py:42
+msgid "Down"
+msgstr "Kapalı"
+
+#: netops/core/labels.py:42
+#: netops/gui/dashboard.py:1910
+msgid "OK"
+msgstr "Tamam"
+
+#: netops/core/labels.py:42
+msgid "Warning"
+msgstr "Uyarı"
+
+#: netops/core/labels.py:48
+#: netops/core/labels.py:49
+#: netops/core/labels.py:50
+msgid "Unknown vendor"
+msgstr "Bilinmeyen üretici"
+
+#: netops/core/labels.py:51
+#: netops/core/labels.py:52
+msgid "Private address"
+msgstr "Özel adres"
+
+#: netops/core/labels.py:57
+#: netops/core/labels.py:58
+msgid "ISP router / CGNAT"
+msgstr "Sağlayıcı yönlendiricisi / CGNAT"
+
+#: netops/core/labels.py:59
+#: netops/core/labels.py:60
+msgid "ISP router (double NAT)"
+msgstr "Sağlayıcı yönlendiricisi (çift NAT)"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Info"
+msgstr "Bilgi"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Warning"
+msgstr "Uyarı"
+
+#: netops/core/labels.py:75
+msgctxt "event level"
+msgid "Critical"
+msgstr "Kritik"
+
+#: netops/core/messages.py:25
+msgid "Device is back online: {name}"
+msgstr "Cihaz yeniden çevrimiçi: {name}"
+
+#: netops/core/messages.py:26
+msgid "New device detected: {name} ({vendor})"
+msgstr "Yeni cihaz algılandı: {name} ({vendor})"
+
+#: netops/core/messages.py:27
+msgid "New device detected: {name} ({vendor}) - possibly the same as {match}"
+msgstr "Yeni cihaz algılandı: {name} ({vendor}) - {match} ile aynı olabilir"
+
+#: netops/core/messages.py:28
+msgid "Device not responding: {name}"
+msgstr "Cihaz yanıt vermiyor: {name}"
+
+#: netops/core/messages.py:29
+msgid "Measured link capacity: {mbps} Mbps"
+msgstr "Ölçülen bağlantı kapasitesi: {mbps} Mbps"
+
+#: netops/core/messages.py:30
+msgid "Measured link capacity (iperf3): download {down} Mbps, upload {up} Mbps"
+msgstr "Ölçülen bağlantı kapasitesi (iperf3): indirme {down} Mbps, yükleme {up} Mbps"
+
+#: netops/core/messages.py:31
+msgid "Link {id}: load back to normal ({util}%)"
+msgstr "Bağlantı {id}: yük normale döndü (%{util})"
+
+#: netops/core/messages.py:32
+msgid "Link {id}: utilization {util}% > {thr}%"
+msgstr "Bağlantı {id}: kullanım %{util} > %{thr}"
+
+#: netops/core/messages.py:33
+msgid "Link {id}: CRITICAL utilization {util}% > {thr}%"
+msgstr "Bağlantı {id}: KRİTİK kullanım %{util} > %{thr}"
+
+#: netops/core/messages.py:34
+msgid "Link {id}: no connectivity"
+msgstr "Bağlantı {id}: bağlantı yok"
+
+#: netops/core/messages.py:35
+msgid "Node {name} appeared on the network"
+msgstr "{name} düğümü ağda göründü"
+
+#: netops/core/messages.py:36
+msgid "Node {name} is unreachable"
+msgstr "{name} düğümüne ulaşılamıyor"
+
+#: netops/core/messages.py:37
+msgid "Node {name}: state unknown"
+msgstr "{name} düğümü: durum bilinmiyor"
+
+#: netops/core/messages.py:39
+msgid "High latency to {target}: {rtt} ms > {thr} ms"
+msgstr "{target} için yüksek gecikme: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:40
+msgid "CRITICAL latency to {target}: {rtt} ms > {thr} ms"
+msgstr "{target} için KRİTİK gecikme: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:41
+msgid "Latency to {target} back to normal ({rtt} ms)"
+msgstr "{target} gecikmesi normale döndü ({rtt} ms)"
+
+#: netops/core/messages.py:42
+msgid "Packet loss to {target}: {loss}% > {thr}%"
+msgstr "{target} için paket kaybı: %{loss} > %{thr}"
+
+#: netops/core/messages.py:43
+msgid "CRITICAL packet loss to {target}: {loss}% > {thr}%"
+msgstr "{target} için KRİTİK paket kaybı: %{loss} > %{thr}"
+
+#: netops/core/messages.py:44
+msgid "Packet loss to {target} back to normal ({loss}%)"
+msgstr "{target} paket kaybı normale döndü (%{loss})"
+
+#: netops/core/messages.py:46
+msgid "Metered connection: the speed test is paused and the route is traced less often"
+msgstr "Kotalı bağlantı: hız testi duraklatıldı, yol daha seyrek izleniyor"
+
+#: netops/core/messages.py:47
+msgid "Unmetered connection: the speed test and route tracing are back to normal"
+msgstr "Kotasız bağlantı: hız testi ve yol izleme normale döndü"
+
+#: netops/core/messages.py:48
+msgid "IPv4 is unavailable: latency and the route are measured over IPv6"
+msgstr "IPv4 kullanılamıyor: gecikme ve yol IPv6 üzerinden ölçülüyor"
+
+#: netops/core/messages.py:49
+msgid "IPv4 is available again"
+msgstr "IPv4 yeniden kullanılabilir"
+
+#: netops/core/messages.py:50
+msgid "Mobile data this month: {used} of {limit} ({pct}%)"
+msgstr "Bu ayki mobil veri: {used} / {limit} (%{pct})"
+
+#: netops/core/messages.py:51
+msgid "Mobile data limit reached: {used} of {limit} this month"
+msgstr "Mobil veri sınırına ulaşıldı: bu ay {used} / {limit}"
+
+#: netops/core/messages.py:53
+msgid "No connection to the gateway {ip}: this PC is cut off from the local network"
+msgstr "{ip} ağ geçidine bağlantı yok: bu bilgisayar yerel ağdan kopuk"
+
+#: netops/core/messages.py:54
+msgid "Connection to the gateway {ip} restored"
+msgstr "{ip} ağ geçidine bağlantı yeniden kuruldu"
+
+#: netops/core/messages.py:55
+msgid "No internet connection: the gateway responds, but DNS and external hosts do not"
+msgstr "İnternet yok: ağ geçidi yanıt veriyor, ama DNS ve dış sunucular vermiyor"
+
+#: netops/core/messages.py:56
+msgid "Internet connection restored"
+msgstr "İnternet bağlantısı yeniden kuruldu"
+
+#: netops/core/messages.py:58
+msgid "Unusual latency to {target}: {value} ms (usually about {usual} ms at this hour)"
+msgstr "{target} için olağandışı gecikme: {value} ms (bu saatte genelde yaklaşık {usual} ms)"
+
+#: netops/core/messages.py:59
+msgid "Unusual packet loss to {target}: {value}% (usually about {usual}% at this hour)"
+msgstr "{target} için olağandışı paket kaybı: %{value} (bu saatte genelde yaklaşık %{usual})"
+
+#: netops/core/messages.py:60
+msgid "Unusual traffic: {value} Mbps (usually about {usual} Mbps at this hour)"
+msgstr "Olağandışı trafik: {value} Mbps (bu saatte genelde yaklaşık {usual} Mbps)"
+
+#: netops/core/messages.py:61
+msgid "New device detected at night: {name} ({vendor})"
+msgstr "Gece yeni cihaz algılandı: {name} ({vendor})"
+
+#: netops/core/messages.py:62
+msgid "New device detected at night: {name} ({vendor}) - possibly the same as {match}"
+msgstr "Gece yeni cihaz algılandı: {name} ({vendor}) - {match} ile aynı olabilir"
+
+#: netops/core/messages.py:67
+msgid "the gateway"
+msgstr "ağ geçidi"
+
+#: netops/core/messages.py:68
+#: netops/core/protocol_stats.py:28
+msgid "DNS"
+msgstr "DNS"
+
+#: netops/core/messages.py:69
+msgid "the internet"
+msgstr "internet"
+
+#: netops/core/notify_policy.py:39
+msgid "New device"
+msgstr "Yeni cihaz"
+
+#: netops/core/notify_policy.py:40
+msgid "Device back online"
+msgstr "Cihaz yeniden çevrimiçi"
+
+#: netops/core/notify_policy.py:41
+msgid "Device lost"
+msgstr "Cihaz kayboldu"
+
+#: netops/core/notify_policy.py:42
+msgid "Links and failures"
+msgstr "Bağlantılar ve arızalar"
+
+#: netops/core/notify_policy.py:43
+msgid "High latency"
+msgstr "Yüksek gecikme"
+
+#: netops/core/notify_policy.py:45
+msgid "Mobile data limit"
+msgstr "Mobil veri sınırı"
+
+#: netops/core/notify_policy.py:46
+msgid "Unusual activity"
+msgstr "Olağandışı etkinlik"
+
+#: netops/core/notify_policy.py:47
+msgid "Capacity measured"
+msgstr "Kapasite ölçüldü"
+
+#: netops/core/notify_policy.py:48
+msgid "System messages"
+msgstr "Sistem iletileri"
+
+#: netops/core/protocol_stats.py:26
+msgid "HTTPS (web)"
+msgstr "HTTPS (web)"
+
+#: netops/core/protocol_stats.py:27
+msgid "QUIC (video, Google)"
+msgstr "QUIC (video, Google)"
+
+#: netops/core/protocol_stats.py:29
+msgid "HTTP"
+msgstr "HTTP"
+
+#: netops/core/protocol_stats.py:30
+msgid "Games"
+msgstr "Oyunlar"
+
+#: netops/core/protocol_stats.py:31
+msgid "Other"
+msgstr "Diğer"
+
+#: netops/gui/dashboard.py:103
+msgid "Full area"
+msgstr "Tüm alan"
+
+#: netops/gui/dashboard.py:104
+#: netops/gui/dashboard.py:1608
+msgid "Top half"
+msgstr "Üst yarı"
+
+#: netops/gui/dashboard.py:105
+#: netops/gui/dashboard.py:1609
+msgid "Bottom half"
+msgstr "Alt yarı"
+
+#: netops/gui/dashboard.py:106
+msgid "Left half"
+msgstr "Sol yarı"
+
+#: netops/gui/dashboard.py:107
+msgid "Right half"
+msgstr "Sağ yarı"
+
+#: netops/gui/dashboard.py:108
+msgid "Top-left quarter"
+msgstr "Sol üst çeyrek"
+
+#: netops/gui/dashboard.py:109
+msgid "Top-right quarter"
+msgstr "Sağ üst çeyrek"
+
+#: netops/gui/dashboard.py:110
+msgid "Bottom-left quarter"
+msgstr "Sol alt çeyrek"
+
+#: netops/gui/dashboard.py:111
+msgid "Bottom-right quarter"
+msgstr "Sağ alt çeyrek"
+
+#: netops/gui/dashboard.py:1152
+msgid "No Wi-Fi connection: the signal appears when this PC uses Wi-Fi."
+msgstr "Wi-Fi bağlantısı yok: sinyal, bu bilgisayar Wi-Fi kullanınca görünür."
+
+#: netops/gui/dashboard.py:1268
+#: netops/gui/dashboard.py:1526
+msgid "Download"
+msgstr "İndirme"
+
+#: netops/gui/dashboard.py:1269
+#: netops/gui/dashboard.py:1527
+msgid "Upload"
+msgstr "Yükleme"
+
+#: netops/gui/dashboard.py:1272
+#: netops/gui/dashboard.py:1530
+msgid "Packet Loss"
+msgstr "Paket kaybı"
+
+#: netops/gui/dashboard.py:1273
+#: netops/gui/dashboard.py:1531
+msgid "Devices"
+msgstr "Cihazlar"
+
+#: netops/gui/dashboard.py:1288
+#: netops/gui/dashboard.py:1533
+msgid "Traffic Source:"
+msgstr "Trafik kaynağı:"
+
+#: netops/gui/dashboard.py:1293
+#: netops/gui/dashboard.py:1550
+msgid "Local PC"
+msgstr "Bu bilgisayar"
+
+#: netops/gui/dashboard.py:1294
+#: netops/gui/dashboard.py:1551
+msgid "Router WAN"
+msgstr "Yönlendirici WAN"
+
+#: netops/gui/dashboard.py:1299
+#: netops/gui/dashboard.py:1300
+msgid "Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."
+msgstr "Trafik kaynağı\nGrafik ve kartların gösterdiği: bu bilgisayarın bağdaştırıcıları veya yönlendiricinin WAN sayaçları."
+
+#: netops/gui/dashboard.py:1307
+#: netops/gui/dashboard.py:1534
+msgid "Period:"
+msgstr "Dönem:"
+
+#: netops/gui/dashboard.py:1317
+#: netops/gui/dashboard.py:1318
+msgid "Period\nTime range for the average and maximum values and the charts."
+msgstr "Dönem\nOrtalama ve en yüksek değerler ile grafiklerin zaman aralığı."
+
+#: netops/gui/dashboard.py:1322
+#: netops/gui/dashboard.py:1535
+msgid "Chart Windows"
+msgstr "Grafik pencereleri"
+
+#: netops/gui/dashboard.py:1325
+#: netops/gui/dashboard.py:1536
+msgid "Open or close chart windows"
+msgstr "Grafik pencerelerini aç veya kapat"
+
+#: netops/gui/dashboard.py:1347
+#: netops/gui/dashboard.py:1537
+msgid "Layout"
+msgstr "Yerleşim"
+
+#: netops/gui/dashboard.py:1350
+#: netops/gui/dashboard.py:1538
+msgid "Arrange open chart windows"
+msgstr "Açık grafik pencerelerini düzenle"
+
+#: netops/gui/dashboard.py:1363
+msgid "Download\nHow much data this PC receives right now. Below - the average and the maximum."
+msgstr "İndirme\nBu bilgisayarın şu an aldığı veri. Altında: ortalama ve en yüksek."
+
+#: netops/gui/dashboard.py:1364
+msgid "Upload\nHow much data this PC sends right now. Below - the average and the maximum."
+msgstr "Yükleme\nBu bilgisayarın şu an gönderdiği veri. Altında: ortalama ve en yüksek."
+
+#: netops/gui/dashboard.py:1365
+msgid "RTT (latency)\nTime for a packet to reach a host and come back, in milliseconds. Lower is better."
+msgstr "RTT (gecikme)\nBir paketin sunucuya gidip dönme süresi, milisaniye. Düşük olması iyidir."
+
+#: netops/gui/dashboard.py:1366
+msgid "Jitter\nHow much the latency varies between packets. High jitter spoils calls and games."
+msgstr "Jitter\nGecikmenin paketler arasında ne kadar değiştiği. Yüksek jitter aramaları ve oyunları bozar."
+
+#: netops/gui/dashboard.py:1367
+msgid "Packet loss\nShare of ping packets that got no answer. Even a few percent are noticeable."
+msgstr "Paket kaybı\nYanıtsız kalan ping paketlerinin oranı. Yüzde birkaç bile hissedilir."
+
+#: netops/gui/dashboard.py:1368
+msgid "Devices\nHow many devices of your network are online now."
+msgstr "Cihazlar\nAğınızda şu an çevrimiçi olan cihaz sayısı."
+
+#: netops/gui/dashboard.py:1369
+msgid "Utilization\nHow full the link is compared with its capacity. Above 70% - warning, above 90% - critical."
+msgstr "Kullanım\nBağlantının kapasitesine göre doluluğu. %70 üstü uyarı, %90 üstü kritik."
+
+#: netops/gui/dashboard.py:143
+#: netops/gui/dashboard.py:316
+msgid "s"
+msgstr "sn"
+
+#: netops/gui/dashboard.py:1528
+msgid "RTT"
+msgstr "RTT"
+
+#: netops/gui/dashboard.py:1607
+msgid "Full chart workspace"
+msgstr "Tam grafik alanı"
+
+#: netops/gui/dashboard.py:1706
+msgid "Choose a chart to fill the remaining area"
+msgstr "Kalan alanı dolduracak grafiği seçin"
+
+#: netops/gui/dashboard.py:1860
+msgid "Select Time Period"
+msgstr "Dönem seçin"
+
+#: netops/gui/dashboard.py:1896
+msgid "Start:"
+msgstr "Başlangıç:"
+
+#: netops/gui/dashboard.py:1900
+msgid "End:"
+msgstr "Bitiş:"
+
+#: netops/gui/dashboard.py:1911
+#: netops/gui/feedback_dialog.py:98
+#: netops/gui/recommendations.py:636
+msgid "Cancel"
+msgstr "İptal"
+
+#: netops/gui/dashboard.py:2169
+msgid "avg {avg}"
+msgstr "ort. {avg}"
+
+#: netops/gui/dashboard.py:2184
+#: netops/gui/dashboard.py:2125
+#: netops/gui/dashboard.py:2129
+msgid "avg {avg} · max {max}"
+msgstr "ort. {avg} · en çok {max}"
+
+#: netops/gui/dashboard.py:2287
+msgid "Collecting data: traffic appears after the second reading of the router counters (about a minute)."
+msgstr "Veri toplanıyor: trafik, yönlendirici sayaçları ikinci kez okununca görünür (yaklaşık bir dakika)."
+
+#: netops/gui/dashboard.py:2290
+msgid "The router does not report traffic per device. Supported: MikroTik, OpenWrt (Wi-Fi clients), Keenetic, UniFi, ASUS (firmware 388+)."
+msgstr "Yönlendirici cihaz başına trafik bildirmiyor. Desteklenenler: MikroTik, OpenWrt (Wi-Fi istemcileri), Keenetic, UniFi, ASUS (bellenim 388+)."
+
+#: netops/gui/dashboard.py:2298
+msgid "Turn on «Real packet capture» in the settings (requires Npcap): the breakdown is built from packet headers of this PC."
+msgstr "Ayarlarda «Gerçek paket yakalama» seçeneğini açın (Npcap gerekir): döküm bu bilgisayarın paket başlıklarından çıkarılır."
+
+#: netops/gui/dashboard.py:2298
+msgid "Waiting for packets…"
+msgstr "Paketler bekleniyor…"
+
+#: netops/gui/dashboard.py:243
+msgid "Click to hide or show this channel"
+msgstr "Bu kanalı gizlemek veya göstermek için tıklayın"
+
+#: netops/gui/dashboard.py:303
+msgid "Gbps"
+msgstr "Gbps"
+
+#: netops/gui/dashboard.py:307
+msgid "Kbps"
+msgstr "Kbps"
+
+#: netops/gui/dashboard.py:308
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "bps"
+msgstr "bps"
+
+#: netops/gui/dashboard.py:317
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "ms"
+msgstr "ms"
+
+#: netops/gui/dashboard.py:481
+#: netops/gui/dashboard.py:681
+#: netops/gui/dashboard.py:718
+msgid "Utilization"
+msgstr "Kullanım"
+
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "Speed"
+msgstr "Hız"
+
+#: netops/gui/dashboard.py:585
+#: netops/gui/dashboard.py:609
+msgid "Download (Rx)"
+msgstr "İndirme (Rx)"
+
+#: netops/gui/dashboard.py:589
+#: netops/gui/dashboard.py:610
+msgid "Upload (Tx)"
+msgstr "Yükleme (Tx)"
+
+#: netops/gui/dashboard.py:63
+msgid "Real-time"
+msgstr "Gerçek zamanlı"
+
+#: netops/gui/dashboard.py:64
+msgid "1 minute"
+msgstr "1 dakika"
+
+#: netops/gui/dashboard.py:65
+msgid "15 minutes"
+msgstr "15 dakika"
+
+#: netops/gui/dashboard.py:66
+msgid "1 hour"
+msgstr "1 saat"
+
+#: netops/gui/dashboard.py:67
+msgid "1 day"
+msgstr "1 gün"
+
+#: netops/gui/dashboard.py:68
+msgid "Custom..."
+msgstr "Özel..."
+
+#: netops/gui/dashboard.py:69
+msgid "All time"
+msgstr "Tüm zamanlar"
+
+#: netops/gui/dashboard.py:76
+msgid "Traffic Speed"
+msgstr "Trafik hızı"
+
+#: netops/gui/dashboard.py:77
+msgid "Channel Utilization"
+msgstr "Kanal kullanımı"
+
+#: netops/gui/dashboard.py:78
+msgid "Latency (RTT)"
+msgstr "Gecikme (RTT)"
+
+#: netops/gui/dashboard.py:79
+msgctxt "chart title"
+msgid "Jitter"
+msgstr "Jitter"
+
+#: netops/gui/dashboard.py:80
+msgctxt "chart title"
+msgid "Packet Loss"
+msgstr "Paket kaybı"
+
+#: netops/gui/dashboard.py:81
+msgid "Top devices by traffic"
+msgstr "En çok trafik kullanan cihazlar"
+
+#: netops/gui/dashboard.py:82
+msgid "Traffic by protocol"
+msgstr "Protokole göre trafik"
+
+#: netops/gui/dashboard.py:83
+msgid "Wi-Fi signal of this PC"
+msgstr "Bu bilgisayarın Wi-Fi sinyali"
+
+#: netops/gui/dashboard.py:850
+#: netops/gui/dashboard.py:887
+#: netops/gui/dashboard.py:1271
+msgid "Jitter"
+msgstr "Jitter"
+
+#: netops/gui/dashboard.py:90
+msgid "Auto arrange"
+msgstr "Otomatik yerleştir"
+
+#: netops/gui/dashboard.py:91
+msgid "Side by side, 2 columns"
+msgstr "Yan yana, 2 sütun"
+
+#: netops/gui/dashboard.py:92
+msgid "3 columns"
+msgstr "3 sütun"
+
+#: netops/gui/dashboard.py:93
+msgid "2 top + 1 bottom centered"
+msgstr "Üstte 2 + altta 1 ortada"
+
+#: netops/gui/dashboard.py:936
+#: netops/gui/dashboard.py:974
+msgid "Loss"
+msgstr "Kayıp"
+
+#: netops/gui/dashboard.py:94
+msgid "2×2 — four windows"
+msgstr "2×2 — dört pencere"
+
+#: netops/gui/dashboard.py:95
+msgid "Focus + side windows"
+msgstr "Ana + yan pencereler"
+
+#: netops/gui/dashboard.py:96
+msgid "Cascade"
+msgstr "Basamaklı"
+
+#: netops/gui/device_edit_dialog.py:29
+msgctxt "dialog title"
+msgid "Edit device"
+msgstr "Cihazı düzenle"
+
+#: netops/gui/device_edit_dialog.py:33
+msgid "Name (leave empty to use the detected one):"
+msgstr "Ad (algılananı kullanmak için boş bırakın):"
+
+#: netops/gui/device_edit_dialog.py:39
+#: netops/gui/feedback_dialog.py:60
+msgid "Type:"
+msgstr "Tür:"
+
+#: netops/gui/device_edit_dialog.py:42
+msgid "Detected automatically ({type})"
+msgstr "Otomatik algılandı ({type})"
+
+#: netops/gui/device_edit_dialog.py:51
+msgid "Notes:"
+msgstr "Notlar:"
+
+#: netops/gui/device_edit_dialog.py:57
+msgid "This is my own device (trusted)"
+msgstr "Bu benim cihazım (güvenilir)"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "No"
+msgstr "Hayır"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "Yes"
+msgstr "Evet"
+
+#: netops/gui/devices_tab.py:299
+msgid "Mark all as own\nEvery device seen now becomes yours; unknown ones will be new from now on."
+msgstr "Tümünü benim olarak işaretle\nŞu an görünen tüm cihazlar sizin olur; bilinmeyenler bundan sonra yeni sayılır."
+
+#: netops/gui/devices_tab.py:303
+msgid "Search\nFind devices by name, IP, MAC or vendor."
+msgstr "Ara\nCihazları ad, IP, MAC veya üreticiye göre bulun."
+
+#: netops/gui/devices_tab.py:304
+msgid "Type filter\nShow only devices of one kind."
+msgstr "Tür filtresi\nYalnızca bir tür cihazı göster."
+
+#: netops/gui/devices_tab.py:305
+msgid "State filter\nShow only online or only offline devices."
+msgstr "Durum filtresi\nYalnızca çevrimiçi veya çevrimdışı cihazları göster."
+
+#: netops/gui/devices_tab.py:306
+msgid "Own filter\nShow your devices or unknown ones."
+msgstr "Sahiplik filtresi\nSizin veya bilinmeyen cihazları göster."
+
+#: netops/gui/devices_tab.py:307
+msgid "Private MAC\nShow only devices that use a random (private) MAC address."
+msgstr "Özel MAC\nYalnızca rastgele (özel) MAC adresli cihazları göster."
+
+#: netops/gui/devices_tab.py:335
+msgid "Devices\nHow many devices are shown with the current filters."
+msgstr "Cihazlar\nMevcut filtrelerle gösterilen cihaz sayısı."
+
+#: netops/gui/devices_tab.py:35
+msgid "Own"
+msgstr "Benim"
+
+#: netops/gui/devices_tab.py:36
+#: netops/gui/topology.py:723
+msgid "Last Active"
+msgstr "Son etkinlik"
+
+#: netops/gui/devices_tab.py:36
+msgid "Online, 7 days"
+msgstr "Çevrimiçi, 7 gün"
+
+#: netops/gui/devices_tab.py:36
+msgid "Traffic, 24 h"
+msgstr "Trafik, 24 sa"
+
+#: netops/gui/devices_tab.py:365
+msgid "Search: name, IP, MAC, vendor…"
+msgstr "Ara: ad, IP, MAC, üretici…"
+
+#: netops/gui/devices_tab.py:366
+#: netops/gui/events.py:221
+msgid "All types"
+msgstr "Tüm türler"
+
+#: netops/gui/devices_tab.py:368
+msgid "Any state"
+msgstr "Her durum"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own and unknown"
+msgstr "Benim ve bilinmeyen"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own only"
+msgstr "Yalnız benim"
+
+#: netops/gui/devices_tab.py:369
+msgid "Unknown only"
+msgstr "Yalnız bilinmeyen"
+
+#: netops/gui/devices_tab.py:370
+msgid "Private MAC only"
+msgstr "Yalnız özel MAC"
+
+#: netops/gui/devices_tab.py:371
+#: netops/gui/devices_tab.py:448
+msgid "Mark all as own"
+msgstr "Tümünü benim olarak işaretle"
+
+#: netops/gui/devices_tab.py:39
+msgid "Name\nName you gave the device, or the one the device reports."
+msgstr "Ad\nCihaza verdiğiniz veya cihazın bildirdiği ad."
+
+#: netops/gui/devices_tab.py:40
+msgid "Type\nKind of device: phone, PC, TV, router and so on (can be set by hand)."
+msgstr "Tür\nCihaz çeşidi: telefon, bilgisayar, TV, yönlendirici vb. (elle ayarlanabilir)."
+
+#: netops/gui/devices_tab.py:409
+msgid "Devices: {n}"
+msgstr "Cihazlar: {n}"
+
+#: netops/gui/devices_tab.py:41
+msgid "Vendor\nManufacturer of the network card, found by the MAC address."
+msgstr "Üretici\nMAC adresinden bulunan ağ kartı üreticisi."
+
+#: netops/gui/devices_tab.py:42
+msgid "Model\nDevice model, if it reports one itself."
+msgstr "Model\nCihaz bildiriyorsa modeli."
+
+#: netops/gui/devices_tab.py:43
+msgid "IP address\nAddress of the device in your network; the router may change it."
+msgstr "IP adresi\nCihazın ağınızdaki adresi; yönlendirici değiştirebilir."
+
+#: netops/gui/devices_tab.py:44
+msgid "MAC address\nHardware address of the network card; phones may use a random one."
+msgstr "MAC adresi\nAğ kartının donanım adresi; telefonlar rastgele adres kullanabilir."
+
+#: netops/gui/devices_tab.py:449
+msgid "Mark {n} unknown devices as your own?"
+msgstr "{n} bilinmeyen cihaz sizin olarak işaretlensin mi?"
+
+#: netops/gui/devices_tab.py:45
+msgid "State\nOnline if the device answered the last scans, otherwise offline."
+msgstr "Durum\nCihaz son taramalara yanıt verdiyse çevrimiçi, yoksa çevrimdışı."
+
+#: netops/gui/devices_tab.py:46
+msgid "Own\nWhether you marked the device as yours. Others are treated as unknown."
+msgstr "Benim\nCihazı sizin olarak işaretleyip işaretlemediğiniz. Diğerleri bilinmeyen sayılır."
+
+#: netops/gui/devices_tab.py:461
+#: netops/gui/topology.py:633
+#: netops/gui/topology.py:646
+msgid "Edit…"
+msgstr "Düzenle…"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as own"
+msgstr "Benim olarak işaretle"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as unknown"
+msgstr "Bilinmeyen olarak işaretle"
+
+#: netops/gui/devices_tab.py:47
+msgid "Online, 7 days\nHow long the device was in the network during the last week."
+msgstr "Çevrimiçi, 7 gün\nCihazın son haftada ağda kaldığı süre."
+
+#: netops/gui/devices_tab.py:48
+msgid "Traffic, 24 h\nDownloaded and uploaded for a day. Only routers with per-device counters."
+msgstr "Trafik, 24 sa\nBir günde indirilen ve gönderilen. Yalnız cihaz başına sayaçlı yönlendiriciler."
+
+#: netops/gui/devices_tab.py:49
+msgid "Last active\nWhen the device was seen for the last time."
+msgstr "Son etkinlik\nCihazın en son görüldüğü zaman."
+
+#: netops/gui/events.py:105
+#: netops/gui/events.py:258
+msgid "Search: device, address, text, date or time…"
+msgstr "Ara: cihaz, adres, metin, tarih veya saat…"
+
+#: netops/gui/events.py:119
+#: netops/gui/events.py:255
+msgid "Reset filters"
+msgstr "Filtreleri sıfırla"
+
+#: netops/gui/events.py:127
+#: netops/gui/events.py:256
+msgid "From:"
+msgstr "Başlangıç:"
+
+#: netops/gui/events.py:128
+#: netops/gui/events.py:257
+msgid "To:"
+msgstr "Bitiş:"
+
+#: netops/gui/events.py:152
+msgid "Search\nFind events by device, address, text, date or time."
+msgstr "Ara\nOlayları cihaz, adres, metin, tarih veya saate göre bulun."
+
+#: netops/gui/events.py:153
+msgid "Level filter\nShow events of one importance level."
+msgstr "Düzey filtresi\nBir önem düzeyindeki olayları göster."
+
+#: netops/gui/events.py:154
+msgid "Type filter\nShow events of one kind."
+msgstr "Tür filtresi\nBir tür olayı göster."
+
+#: netops/gui/events.py:155
+msgid "Period\nShow events for today, a week, a month or your own date range."
+msgstr "Dönem\nBugünün, bir haftanın, bir ayın veya seçtiğiniz aralığın olaylarını göster."
+
+#: netops/gui/events.py:156
+msgid "Reset filters\nShow all events again; nothing is deleted."
+msgstr "Filtreleri sıfırla\nTüm olayları yeniden göster; hiçbir şey silinmez."
+
+#: netops/gui/events.py:157
+msgid "Clear log\nDelete all events from the journal (asks for confirmation)."
+msgstr "Günlüğü temizle\nGünlükteki tüm olayları sil (onay ister)."
+
+#: netops/gui/events.py:158
+msgid "From\nStart of the date and time range."
+msgstr "Başlangıç\nTarih ve saat aralığının başı."
+
+#: netops/gui/events.py:159
+msgid "To\nEnd of the date and time range."
+msgstr "Bitiş\nTarih ve saat aralığının sonu."
+
+#: netops/gui/events.py:160
+msgid "Shown\nHow many events match the filters out of all loaded ones."
+msgstr "Gösterilen\nYüklenen olaylardan filtrelere uyanların sayısı."
+
+#: netops/gui/events.py:200
+msgid "Time\nWhen the event happened."
+msgstr "Zaman\nOlayın gerçekleştiği an."
+
+#: netops/gui/events.py:201
+msgid "Level\nHow important it is: information, warning or critical."
+msgstr "Düzey\nÖnemi: bilgi, uyarı veya kritik."
+
+#: netops/gui/events.py:202
+msgid "Type\nWhat kind of event it is: device, link, latency, loss and so on."
+msgstr "Tür\nOlay çeşidi: cihaz, bağlantı, gecikme, kayıp vb."
+
+#: netops/gui/events.py:203
+msgid "Object\nDevice or link the event is about."
+msgstr "Nesne\nOlayın ilgili olduğu cihaz veya bağlantı."
+
+#: netops/gui/events.py:204
+msgid "Description\nWhat happened, with the measured values."
+msgstr "Açıklama\nNe olduğu, ölçülen değerlerle."
+
+#: netops/gui/events.py:220
+msgid "All levels"
+msgstr "Tüm düzeyler"
+
+#: netops/gui/events.py:248
+msgid "Description"
+msgstr "Açıklama"
+
+#: netops/gui/events.py:332
+msgid "Nothing found"
+msgstr "Bir şey bulunamadı"
+
+#: netops/gui/events.py:333
+msgid "No events match these filters. Try a wider date range or reset the filters."
+msgstr "Bu filtrelere uyan olay yok. Daha geniş bir tarih aralığı deneyin veya filtreleri sıfırlayın."
+
+#: netops/gui/events.py:353
+msgid "Shown: {shown} of {total}"
+msgstr "Gösterilen: {shown} / {total}"
+
+#: netops/gui/events.py:39
+msgid "30 days"
+msgstr "30 gün"
+
+#: netops/gui/events.py:39
+msgid "7 days"
+msgstr "7 gün"
+
+#: netops/gui/events.py:39
+msgid "Today"
+msgstr "Bugün"
+
+#: netops/gui/events.py:40
+msgid "Date range…"
+msgstr "Tarih aralığı…"
+
+#: netops/gui/events.py:404
+msgid "Clear the journal"
+msgstr "Günlüğü temizle"
+
+#: netops/gui/events.py:405
+msgid "Delete all events from the journal? This cannot be undone."
+msgstr "Günlükteki tüm olaylar silinsin mi? Bu geri alınamaz."
+
+#: netops/gui/events.py:92
+#: netops/gui/events.py:252
+msgid " Event Log"
+msgstr " Olay günlüğü"
+
+#: netops/gui/events.py:96
+#: netops/gui/events.py:253
+msgid " Clear Log"
+msgstr " Günlüğü temizle"
+
+#: netops/gui/events.py:97
+#: netops/gui/events.py:254
+msgid "Delete all events from the journal (asks for confirmation)"
+msgstr "Günlükteki tüm olayları siler (onay ister)"
+
+#: netops/gui/feedback_dialog.py:119
+msgid "Technical details"
+msgstr "Teknik ayrıntılar"
+
+#: netops/gui/feedback_dialog.py:128
+msgid "Please describe the problem, suggestion or question first."
+msgstr "Lütfen önce sorunu, öneriyi veya soruyu anlatın."
+
+#: netops/gui/feedback_dialog.py:139
+msgid "Could not open a mail app. Use Gmail, or copy the text and send it to {email}."
+msgstr "Posta uygulaması açılamadı. Gmail kullanın veya metni kopyalayıp {email} adresine gönderin."
+
+#: netops/gui/feedback_dialog.py:146
+msgid "Copied: paste it into a new letter to {email}."
+msgstr "Kopyalandı: {email} adresine yeni bir e-postaya yapıştırın."
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Problem or error"
+msgstr "Sorun veya hata"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Question"
+msgstr "Soru"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Suggestion"
+msgstr "Öneri"
+
+#: netops/gui/feedback_dialog.py:32
+#: netops/gui/settings_tab.py:623
+msgid "Contact the developer"
+msgstr "Geliştiriciye ulaşın"
+
+#: netops/gui/feedback_dialog.py:50
+msgid "Describe a problem, a suggestion or a question. The letter opens in your mail app or in Gmail - you will see the whole text before sending it."
+msgstr "Bir sorunu, öneriyi veya soruyu anlatın. İleti posta uygulamanızda veya Gmail'de açılır; göndermeden önce tüm metni görürsünüz."
+
+#: netops/gui/feedback_dialog.py:54
+msgid "Address: {email}"
+msgstr "Adres: {email}"
+
+#: netops/gui/feedback_dialog.py:69
+msgid "What happened? What did you do before it? What did you expect?"
+msgstr "Ne oldu? Öncesinde ne yaptınız? Ne bekliyordunuz?"
+
+#: netops/gui/feedback_dialog.py:73
+msgid "Add technical details"
+msgstr "Teknik ayrıntıları ekle"
+
+#: netops/gui/feedback_dialog.py:77
+msgid "Versions, connection type and router driver state. No IP or MAC addresses and no device names."
+msgstr "Sürümler, bağlantı türü ve yönlendirici sürücüsünün durumu. IP veya MAC adresi ve cihaz adı yok."
+
+#: netops/gui/feedback_dialog.py:94
+msgid "Open in mail app"
+msgstr "Posta uygulamasında aç"
+
+#: netops/gui/feedback_dialog.py:96
+msgid "Open in Gmail"
+msgstr "Gmail'de aç"
+
+#: netops/gui/feedback_dialog.py:97
+msgid "Copy text"
+msgstr "Metni kopyala"
+
+#: netops/gui/instal.py:124
+msgid "Download refused: no checksum to verify the file"
+msgstr "İndirme reddedildi: dosyayı doğrulayacak sağlama yok"
+
+#: netops/gui/instal.py:127
+msgid "Download refused: the address is not HTTPS"
+msgstr "İndirme reddedildi: adres HTTPS değil"
+
+#: netops/gui/instal.py:139
+msgid "Cancelled"
+msgstr "İptal edildi"
+
+#: netops/gui/instal.py:269
+msgid "RETRY"
+msgstr "YENİDEN DENE"
+
+#: netops/gui/instal.py:271
+#: netops/gui/instal.py:332
+msgid "CLOSE"
+msgstr "KAPAT"
+
+#: netops/gui/instal.py:322
+msgid "Installation complete"
+msgstr "Kurulum tamamlandı"
+
+#: netops/gui/instal.py:327
+msgid "Dead Zone Optimizer has been started"
+msgstr "Dead Zone Optimizer başlatıldı"
+
+#: netops/gui/instal.py:444
+msgid "The Optimizer is not published yet"
+msgstr "Optimizer henüz yayımlanmadı"
+
+#: netops/gui/instal.py:450
+msgid "Connecting to the server…"
+msgstr "Sunucuya bağlanılıyor…"
+
+#: netops/gui/instal.py:464
+msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
+msgstr "Bileşenler indiriliyor… %{percent} · {done:.1f} / {total:.1f} MB"
+
+#: netops/gui/instal.py:467
+msgid "Downloading components… {done:.1f} MB"
+msgstr "Bileşenler indiriliyor… {done:.1f} MB"
+
+#: netops/gui/instal.py:472
+msgid "Starting the Optimizer: confirm administrator rights…"
+msgstr "Optimizer başlatılıyor: yönetici haklarını onaylayın…"
+
+#: netops/gui/instal.py:488
+msgid "Error: {message}"
+msgstr "Hata: {message}"
+
+#: netops/gui/loading_screen.py:245
+msgid "WELCOME"
+msgstr "HOŞ GELDİNİZ"
+
+#: netops/gui/loading_screen.py:251
+msgid "NETWORK MONITOR"
+msgstr "AĞ İZLEYİCİ"
+
+#: netops/gui/loading_screen.py:36
+msgid "Preparing the network dashboard"
+msgstr "Ağ paneli hazırlanıyor"
+
+#: netops/gui/loading_screen.py:38
+msgid "Preparing charts and network services…"
+msgstr "Grafikler ve ağ hizmetleri hazırlanıyor…"
+
+#: netops/gui/main_window.py:1036
+msgid "Scanning network…"
+msgstr "Ağ taranıyor…"
+
+#: netops/gui/main_window.py:1067
+#: netops/gui/main_window.py:1057
+msgid "Loading complete"
+msgstr "Yükleme tamamlandı"
+
+#: netops/gui/main_window.py:1090
+msgid "Gateway not found"
+msgstr "Ağ geçidi bulunamadı"
+
+#: netops/gui/main_window.py:1097
+#: netops/gui/main_window.py:1110
+msgid "Probing…"
+msgstr "Yoklanıyor…"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (Android)"
+msgstr "Telefon (Android)"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (iPhone)"
+msgstr "Telefon (iPhone)"
+
+#: netops/gui/main_window.py:1256
+msgid "Mobile modem"
+msgstr "Mobil modem"
+
+#: netops/gui/main_window.py:1262
+msgid "Connection type is being determined…"
+msgstr "Bağlantı türü belirleniyor…"
+
+#: netops/gui/main_window.py:1265
+msgid "metered — the speed test is paused, the route is traced less often"
+msgstr "kotalı — hız testi duraklatıldı, yol daha seyrek izleniyor"
+
+#: netops/gui/main_window.py:1268
+msgid "Windows does not report whether it is metered"
+msgstr "Windows kotalı olup olmadığını bildirmiyor"
+
+#: netops/gui/main_window.py:1270
+msgid "not metered"
+msgstr "kotasız"
+
+#: netops/gui/main_window.py:1272
+msgid "roaming"
+msgstr "dolaşım"
+
+#: netops/gui/main_window.py:1274
+msgid "IPv4 is unavailable — measured over IPv6"
+msgstr "IPv4 kullanılamıyor — IPv6 üzerinden ölçülüyor"
+
+#: netops/gui/main_window.py:1276
+msgid "IPv4 over IPv6 (464XLAT)"
+msgstr "IPv6 üzerinden IPv4 (464XLAT)"
+
+#: netops/gui/main_window.py:1278
+msgid "a phone hotspot has no router interface — this is not an error"
+msgstr "telefon erişim noktasının yönlendirici arayüzü yoktur — bu bir hata değildir"
+
+#: netops/gui/main_window.py:1293
+msgid "excellent"
+msgstr "mükemmel"
+
+#: netops/gui/main_window.py:1293
+msgid "fair"
+msgstr "orta"
+
+#: netops/gui/main_window.py:1293
+msgid "good"
+msgstr "iyi"
+
+#: netops/gui/main_window.py:1293
+msgid "poor"
+msgstr "zayıf"
+
+#: netops/gui/main_window.py:1304
+msgid "Network"
+msgstr "Ağ"
+
+#: netops/gui/main_window.py:1304
+msgid "Operator"
+msgstr "Operatör"
+
+#: netops/gui/main_window.py:1305
+msgid "Band"
+msgstr "Bant"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+msgid "{v} dB"
+msgstr "{v} dB"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+#: netops/gui/main_window.py:1287
+msgid "{v} dBm"
+msgstr "{v} dBm"
+
+#: netops/gui/main_window.py:1308
+msgid "Roaming"
+msgstr "Dolaşım"
+
+#: netops/gui/main_window.py:1309
+msgid "Router counter, month"
+msgstr "Yönlendirici sayacı, ay"
+
+#: netops/gui/main_window.py:1318
+#: netops/gui/main_window.py:1266
+msgid "metered"
+msgstr "kotalı"
+
+#: netops/gui/main_window.py:1338
+msgid "Today: {today}\nThis month: {month}"
+msgstr "Bugün: {today}\nBu ay: {month}"
+
+#: netops/gui/main_window.py:1374
+msgid "Phone hotspot"
+msgstr "Telefon erişim noktası"
+
+#: netops/gui/main_window.py:1388
+msgid "Method not found"
+msgstr "Yöntem bulunamadı"
+
+#: netops/gui/main_window.py:1424
+msgid "Router collector active"
+msgstr "Yönlendirici toplayıcı etkin"
+
+#: netops/gui/main_window.py:1569
+msgid "Packet capture disabled"
+msgstr "Paket yakalama kapalı"
+
+#: netops/gui/main_window.py:1689
+msgid "Open Dead Zone"
+msgstr "Dead Zone'u aç"
+
+#: netops/gui/main_window.py:1690
+msgid "Pause monitoring"
+msgstr "İzlemeyi duraklat"
+
+#: netops/gui/main_window.py:1690
+msgid "Resume monitoring"
+msgstr "İzlemeyi sürdür"
+
+#: netops/gui/main_window.py:1691
+msgid "Quit"
+msgstr "Çık"
+
+#: netops/gui/main_window.py:1693
+msgid "monitoring paused"
+msgstr "izleme duraklatıldı"
+
+#: netops/gui/main_window.py:1722
+msgid "Monitoring paused"
+msgstr "İzleme duraklatıldı"
+
+#: netops/gui/main_window.py:186
+msgid "Collecting network traffic data…"
+msgstr "Trafik verisi toplanıyor…"
+
+#: netops/gui/main_window.py:187
+msgid "Measuring RTT, jitter and packet loss…"
+msgstr "RTT, jitter ve paket kaybı ölçülüyor…"
+
+#: netops/gui/main_window.py:188
+msgid "Scanning the local network and building the topology…"
+msgstr "Yerel ağ taranıyor ve topoloji kuruluyor…"
+
+#: netops/gui/main_window.py:189
+msgid "Building the route to the internet…"
+msgstr "İnternete giden yol çıkarılıyor…"
+
+#: netops/gui/main_window.py:190
+msgid "Probing the router…"
+msgstr "Yönlendirici yoklanıyor…"
+
+#: netops/gui/main_window.py:1900
+msgid "Found {n} devices on the LAN"
+msgstr "LAN'da {n} cihaz bulundu"
+
+#: netops/gui/main_window.py:1901
+msgid " (+{n} new)"
+msgstr " (+{n} yeni)"
+
+#: netops/gui/main_window.py:1902
+msgid " ({n} offline)"
+msgstr " ({n} çevrimdışı)"
+
+#: netops/gui/main_window.py:191
+msgid "Starting and arranging charts…"
+msgstr "Grafikler başlatılıp düzenleniyor…"
+
+#: netops/gui/main_window.py:1923
+msgid "Router ({driver}): {n} clients"
+msgstr "Yönlendirici ({driver}): {n} istemci"
+
+#: netops/gui/main_window.py:1946
+msgid "Traceroute: {paths} targets, {hops} nodes"
+msgstr "Traceroute: {paths} hedef, {hops} düğüm"
+
+#: netops/gui/main_window.py:1988
+msgid "Collectors running"
+msgstr "Toplayıcılar çalışıyor"
+
+#: netops/gui/main_window.py:2026
+msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
+msgstr "Dead Zone tepside izlemeyi sürdürüyor. Çıkmak için tepsi menüsünü kullanın."
+
+#: netops/gui/main_window.py:406
+#: netops/gui/main_window.py:792
+msgid " Dashboard"
+msgstr " Panel"
+
+#: netops/gui/main_window.py:407
+#: netops/gui/main_window.py:793
+msgid " Topology"
+msgstr " Topoloji"
+
+#: netops/gui/main_window.py:408
+#: netops/gui/main_window.py:794
+msgid " Devices"
+msgstr " Cihazlar"
+
+#: netops/gui/main_window.py:409
+#: netops/gui/main_window.py:795
+msgid " Events"
+msgstr " Olaylar"
+
+#: netops/gui/main_window.py:410
+#: netops/gui/main_window.py:796
+msgid " Recommendations"
+msgstr " Öneriler"
+
+#: netops/gui/main_window.py:417
+#: netops/gui/main_window.py:797
+msgid " Settings"
+msgstr " Ayarlar"
+
+#: netops/gui/main_window.py:457
+#: netops/gui/main_window.py:801
+msgid " Probe Router"
+msgstr " Yönlendiriciyi yokla"
+
+#: netops/gui/main_window.py:577
+msgid "Gateway:"
+msgstr "Ağ geçidi:"
+
+#: netops/gui/main_window.py:578
+msgid "Method:"
+msgstr "Yöntem:"
+
+#: netops/gui/main_window.py:579
+msgid "Interface:"
+msgstr "Arayüz:"
+
+#: netops/gui/main_window.py:580
+msgid "Uptime:"
+msgstr "Çalışma süresi:"
+
+#: netops/gui/main_window.py:581
+msgid "Devices:"
+msgstr "Cihazlar:"
+
+#: netops/gui/main_window.py:583
+msgid "Connection:"
+msgstr "Bağlantı:"
+
+#: netops/gui/main_window.py:584
+msgid "Signal:"
+msgstr "Sinyal:"
+
+#: netops/gui/main_window.py:585
+msgid "Mobile data:"
+msgstr "Mobil veri:"
+
+#: netops/gui/main_window.py:614
+#: netops/gui/main_window.py:787
+msgid "Open navigation menu"
+msgstr "Gezinme menüsünü aç"
+
+#: netops/gui/main_window.py:640
+#: netops/gui/main_window.py:789
+msgid "Settings"
+msgstr "Ayarlar"
+
+#: netops/gui/main_window.py:659
+msgid "Live charts: traffic, ping, signal and devices"
+msgstr "Canlı grafikler: trafik, ping, sinyal ve cihazlar"
+
+#: netops/gui/main_window.py:660
+msgid "Network diagram with devices and the route to the internet"
+msgstr "Cihazları ve internete giden yolu gösteren ağ şeması"
+
+#: netops/gui/main_window.py:661
+msgid "All devices: search, filters, own names"
+msgstr "Tüm cihazlar: arama, filtreler, özel adlar"
+
+#: netops/gui/main_window.py:662
+msgid "Event journal with filters and search"
+msgstr "Filtreli ve aramalı olay günlüğü"
+
+#: netops/gui/main_window.py:663
+msgid "Analysis, what-if tests, reports and advice"
+msgstr "Analiz, varsayım testleri, raporlar ve tavsiyeler"
+
+#: netops/gui/recommendations.py:104
+msgid "Secure the network perimeter"
+msgstr "Ağ çevresini güvene alın"
+
+#: netops/gui/recommendations.py:105
+msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
+msgstr "Yönlendiricide SPI güvenlik duvarını açın. Gerekmiyorsa UPnP'yi kapatın. Varsayılan yönetici bilgilerini değiştirin. Bellenimi düzenli güncelleyin. Adres dönüştürmeyi (NAT) ve mümkünse IDS/IPS (saldırı tespit ve önleme) sistemini açın."
+
+#: netops/gui/recommendations.py:116
+msgid "AI recommendations"
+msgstr "Yapay zekâ önerileri"
+
+#: netops/gui/recommendations.py:116
+msgid "Free"
+msgstr "Ücretsiz"
+
+#: netops/gui/recommendations.py:116
+msgid "QoS Wizard"
+msgstr "QoS sihirbazı"
+
+#: netops/gui/recommendations.py:116
+msgid "Traffic analysis"
+msgstr "Trafik analizi"
+
+#: netops/gui/recommendations.py:117
+msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
+msgstr "Topolojiyi otomatik denetlemek için «Ağı analiz et» düğmesine basın. Sistem tek hata noktalarını, darboğazları ve kararsız düğümleri bulur."
+
+#: netops/gui/recommendations.py:185
+#: netops/gui/recommendations.py:197
+msgid "Source: {source}"
+msgstr "Kaynak: {source}"
+
+#: netops/gui/recommendations.py:242
+#: netops/gui/recommendations.py:316
+msgid "Automatic network analyzer and optimizer"
+msgstr "Otomatik ağ çözümleyici ve iyileştirici"
+
+#: netops/gui/recommendations.py:250
+#: netops/gui/recommendations.py:317
+msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
+msgstr "Derin topoloji analizi, darboğaz ve tek hata noktalarının tespiti, otomatik QoS kurulumu ve ağınızın gerçek verilerine dayalı kişisel öneriler."
+
+#: netops/gui/recommendations.py:273
+#: netops/gui/recommendations.py:319
+msgid "Download\nOptimizer"
+msgstr "Optimizer\nindir"
+
+#: netops/gui/recommendations.py:331
+msgid "Coming soon — Dead Zone Optimizer download"
+msgstr "Yakında — Dead Zone Optimizer indirmesi"
+
+#: netops/gui/recommendations.py:332
+msgid "Download and start Dead Zone Optimizer (administrator rights are required)"
+msgstr "Dead Zone Optimizer'ı indirip başlat (yönetici hakları gerekir)"
+
+#: netops/gui/recommendations.py:37
+msgid "Minimize RTT between client and server"
+msgstr "İstemci ile sunucu arasındaki RTT'yi azaltın"
+
+#: netops/gui/recommendations.py:38
+msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
+msgstr "Sunucu kaynaklarını kullanıcılara olabildiğince yakın yerleştirin. Statik dosyalar için CDN (içerik dağıtım ağı) kullanın. Her 10 ms RTT, pencere boyutu sınırı yüzünden TCP verimini yaklaşık %1–2 düşürür."
+
+#: netops/gui/recommendations.py:383
+#: netops/gui/recommendations.py:510
+msgid "Analyze Network"
+msgstr "Ağı analiz et"
+
+#: netops/gui/recommendations.py:410
+#: netops/gui/recommendations.py:511
+#: netops/gui/recommendations.py:558
+msgid "Test"
+msgstr "Dene"
+
+#: netops/gui/recommendations.py:424
+#: netops/gui/recommendations.py:513
+#: netops/gui/recommendations.py:630
+msgid "Export report"
+msgstr "Raporu dışa aktar"
+
+#: netops/gui/recommendations.py:445
+#: netops/gui/recommendations.py:514
+msgid "Your network analysis"
+msgstr "Ağınızın analizi"
+
+#: netops/gui/recommendations.py:462
+msgid "Analyze network\nCheck links, bottlenecks, Wi-Fi, DNS and the forecast and list advice."
+msgstr "Ağı analiz et\nBağlantıları, darboğazları, Wi-Fi'yi, DNS'i ve tahmini denetleyip tavsiyeleri listeler."
+
+#: netops/gui/recommendations.py:463
+msgid "Test\nTry an extra link or device and see how the network would change."
+msgstr "Dene\nFazladan bir bağlantı veya cihaz deneyin ve ağın nasıl değişeceğini görün."
+
+#: netops/gui/recommendations.py:464
+msgid "Export report\nSave a report as HTML, PDF or CSV, also for a week or a month."
+msgstr "Raporu dışa aktar\nRaporu HTML, PDF veya CSV olarak, haftalık veya aylık da kaydedin."
+
+#: netops/gui/recommendations.py:465
+msgid "Your network analysis\nAdvice based on what Dead Zone sees in your network."
+msgstr "Ağınızın analizi\nDead Zone'un ağınızda gördüklerine dayalı tavsiyeler."
+
+#: netops/gui/recommendations.py:468
+#: netops/gui/recommendations.py:522
+msgid "DEAD ZONE TOOLS"
+msgstr "DEAD ZONE ARAÇLARI"
+
+#: netops/gui/recommendations.py:477
+msgid "Dead Zone Optimizer\nA separate program with extra tools, downloaded only when you ask."
+msgstr "Dead Zone Optimizer\nEk araçlar içeren ayrı bir program; yalnız istediğinizde indirilir."
+
+#: netops/gui/recommendations.py:48
+msgid "Enable QoS / Traffic Shaping"
+msgstr "QoS / trafik şekillendirmeyi açın"
+
+#: netops/gui/recommendations.py:481
+#: netops/gui/recommendations.py:521
+msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
+msgstr "GENEL ÖNERİLER (İYİ UYGULAMALAR)"
+
+#: netops/gui/recommendations.py:49
+msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
+msgstr "Kritik trafiği (VoIP, görüntülü arama) büyük indirmelere göre önceliklendirin. Wi-Fi erişim noktalarında DSCP işaretleme ve WMM kullanın. Cisco 5 kuyruk önerir: EF (ses), AF41 (video), AF21 (iş verisi), BE (en iyi çaba), CS1 (arka plan)."
+
+#: netops/gui/recommendations.py:500
+msgid "Best practice\nGeneral advice from industry guidance; it does not depend on your network."
+msgstr "İyi uygulama\nSektör kılavuzlarından genel tavsiye; ağınıza bağlı değildir."
+
+#: netops/gui/recommendations.py:542
+#: netops/gui/recommendations.py:518
+msgid "No problems found. The network is operating normally."
+msgstr "Sorun bulunamadı. Ağ normal çalışıyor."
+
+#: netops/gui/recommendations.py:553
+msgid "No links with known capacity."
+msgstr "Kapasitesi bilinen bağlantı yok."
+
+#: netops/gui/recommendations.py:559
+msgid "Capacity of the additional link {src} → {dst}, Mbps:"
+msgstr "{src} → {dst} ek bağlantısının kapasitesi, Mbps:"
+
+#: netops/gui/recommendations.py:575
+msgid "Additional link at the bottleneck…"
+msgstr "Darboğaza ek bağlantı…"
+
+#: netops/gui/recommendations.py:576
+msgid "Add a node (router, mesh, LTE modem)…"
+msgstr "Düğüm ekle (yönlendirici, mesh, LTE modem)…"
+
+#: netops/gui/recommendations.py:577
+msgid "Remove what-if nodes"
+msgstr "Varsayım düğümlerini kaldır"
+
+#: netops/gui/recommendations.py:59
+msgid "Optimize Wi-Fi settings"
+msgstr "Wi-Fi ayarlarını iyileştirin"
+
+#: netops/gui/recommendations.py:60
+msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
+msgstr "Daha az yoğunluk için 5 GHz veya 6 GHz (Wi-Fi 6E) bandına geçin. Kanal genişliğini 80 MHz (Wi-Fi 6 için 160 MHz) yapın. MU-MIMO ve BSS Coloring'i açın. Erişim noktasını odanın ortasında, 2–3 m yükseklikte ve engelsiz yere koyun."
+
+#: netops/gui/recommendations.py:600
+msgid "The network has not been discovered yet."
+msgstr "Ağ henüz keşfedilmedi."
+
+#: netops/gui/recommendations.py:631
+msgid "Choose the report format."
+msgstr "Rapor biçimini seçin."
+
+#: netops/gui/recommendations.py:632
+msgid "HTML report"
+msgstr "HTML raporu"
+
+#: netops/gui/recommendations.py:633
+msgid "CSV files"
+msgstr "CSV dosyaları"
+
+#: netops/gui/recommendations.py:634
+msgid "Week report"
+msgstr "Haftalık rapor"
+
+#: netops/gui/recommendations.py:635
+msgid "Month report"
+msgstr "Aylık rapor"
+
+#: netops/gui/recommendations.py:650
+msgid "Database is unavailable."
+msgstr "Veritabanı kullanılamıyor."
+
+#: netops/gui/recommendations.py:650
+#: netops/gui/recommendations.py:685
+#: netops/gui/recommendations.py:663
+msgid "Export"
+msgstr "Dışa aktar"
+
+#: netops/gui/recommendations.py:656
+#: netops/gui/recommendations.py:673
+msgid "Save report"
+msgstr "Raporu kaydet"
+
+#: netops/gui/recommendations.py:663
+#: netops/gui/recommendations.py:683
+msgid "Report saved:\n{path}"
+msgstr "Rapor kaydedildi:\n{path}"
+
+#: netops/gui/recommendations.py:665
+msgid "CSV folder"
+msgstr "CSV klasörü"
+
+#: netops/gui/recommendations.py:669
+msgid "Saved:\n{files}"
+msgstr "Kaydedildi:\n{files}"
+
+#: netops/gui/recommendations.py:685
+msgid "Could not write the file: {exc}"
+msgstr "Dosya yazılamadı: {exc}"
+
+#: netops/gui/recommendations.py:71
+msgid "Use modern transport protocols"
+msgstr "Modern taşıma protokolleri kullanın"
+
+#: netops/gui/recommendations.py:72
+msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
+msgstr "Sunucularda HTTP/3 (QUIC) açın: paket kaybına TCP'den daha dayanıklıdır. Uzun veya kayıplı bağlantılarda verimi artırmak için tıkanıklık denetiminde CUBIC yerine BBR (Bottleneck Bandwidth and RTT) kullanın."
+
+#: netops/gui/recommendations.py:82
+msgid "Consider SD-WAN or a VPN with split tunneling"
+msgstr "SD-WAN veya bölünmüş tünelli VPN düşünün"
+
+#: netops/gui/recommendations.py:83
+msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
+msgstr "SD-WAN trafiği en iyi bağlantıdan dinamik olarak yönlendirir. VPN'de bölünmüş tünel yerel trafiğin gecikmesini azaltır. Ev ağlarında gizlilik ve sahteciliğe karşı koruma için düz DNS yerine DNS-over-HTTPS (DoH) veya DNS-over-TLS (DoT) kurun."
+
+#: netops/gui/recommendations.py:93
+msgid "Monitor and analyze metrics regularly"
+msgstr "Ölçümleri düzenli izleyip inceleyin"
+
+#: netops/gui/recommendations.py:94
+msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
+msgstr "İzleyin: RTT < 50 ms (yerel), < 150 ms (uluslararası), jitter < 10 ms (VoIP), paket kaybı < %0,1 (kritik). Ağ donanımından ölçüm toplamak için SNMP v3 veya gNMI kullanın. Eşik uyarıları kurun: erken müdahale kesintiyi kısaltır."
+
+#: netops/gui/settings_tab.py:141
+msgid "Router login:"
+msgstr "Yönlendirici kullanıcı adı:"
+
+#: netops/gui/settings_tab.py:142
+msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
+msgstr "Yalnızca yönlendiriciden istemci listesini okumak için. Windows Kimlik Bilgisi Yöneticisi'nde saklanır."
+
+#: netops/gui/settings_tab.py:147
+msgid "Password:"
+msgstr "Parola:"
+
+#: netops/gui/settings_tab.py:151
+msgid "Router driver:"
+msgstr "Yönlendirici sürücüsü:"
+
+#: netops/gui/settings_tab.py:159
+msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+msgstr "Deneysel sürücülere izin ver (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+
+#: netops/gui/settings_tab.py:160
+msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
+msgstr "Bu sürücüler resmi olmayan web arayüzlerini kullanır. Yalnızca veri okur ve ilk hatadan sonra kendini kapatır."
+
+#: netops/gui/settings_tab.py:164
+msgid "Learn device names from DHCP requests (requires Npcap)"
+msgstr "Cihaz adlarını DHCP isteklerinden öğren (Npcap gerekir)"
+
+#: netops/gui/settings_tab.py:165
+msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
+msgstr "Cihazlar ağa katılırken adlarını duyurur. Dead Zone yalnızca dinler; her yönlendiriciyle çalışır."
+
+#: netops/gui/settings_tab.py:182
+#: netops/gui/settings_tab.py:597
+msgid "Automatic"
+msgstr "Otomatik"
+
+#: netops/gui/settings_tab.py:199
+msgid "⟳ Looking for a router driver…"
+msgstr "⟳ Yönlendirici sürücüsü aranıyor…"
+
+#: netops/gui/settings_tab.py:203
+msgid "Router driver is off."
+msgstr "Yönlendirici sürücüsü kapalı."
+
+#: netops/gui/settings_tab.py:211
+msgid "No router driver works."
+msgstr "Hiçbir yönlendirici sürücüsü çalışmıyor."
+
+#: netops/gui/settings_tab.py:221
+msgid "⟳ Probing…"
+msgstr "⟳ Yoklanıyor…"
+
+#: netops/gui/settings_tab.py:223
+msgid "not detected"
+msgstr "algılanmadı"
+
+#: netops/gui/settings_tab.py:224
+msgid "Method: {method}"
+msgstr "Yöntem: {method}"
+
+#: netops/gui/settings_tab.py:258
+msgid "SYSTEM SETTINGS"
+msgstr "SİSTEM AYARLARI"
+
+#: netops/gui/settings_tab.py:264
+msgid "Interface language"
+msgstr "Arayüz dili"
+
+#: netops/gui/settings_tab.py:277
+msgid "Gateway / Router"
+msgstr "Ağ geçidi / Yönlendirici"
+
+#: netops/gui/settings_tab.py:283
+msgid "Router IP:"
+msgstr "Yönlendirici IP:"
+
+#: netops/gui/settings_tab.py:302
+msgid "Probe now"
+msgstr "Şimdi yokla"
+
+#: netops/gui/settings_tab.py:315
+msgid "Polling intervals (seconds)"
+msgstr "Sorgu aralıkları (saniye)"
+
+#: netops/gui/settings_tab.py:319
+msgid "Traffic:"
+msgstr "Trafik:"
+
+#: netops/gui/settings_tab.py:324
+msgid "Ping:"
+msgstr "Ping:"
+
+#: netops/gui/settings_tab.py:330
+msgid "LAN scan:"
+msgstr "LAN taraması:"
+
+#: netops/gui/settings_tab.py:336
+msgid "Route:"
+msgstr "Yol:"
+
+#: netops/gui/settings_tab.py:337
+msgid "Route tracing to the internet. On a metered connection it runs less often."
+msgstr "İnternete yol izleme. Kotalı bağlantıda daha seyrek çalışır."
+
+#: netops/gui/settings_tab.py:348
+msgid "Alerts and links"
+msgstr "Uyarılar ve bağlantılar"
+
+#: netops/gui/settings_tab.py:354
+msgid "Warning, %:"
+msgstr "Uyarı, %:"
+
+#: netops/gui/settings_tab.py:358
+msgid "Critical, %:"
+msgstr "Kritik, %:"
+
+#: netops/gui/settings_tab.py:362
+msgid "After N samples:"
+msgstr "N örnekten sonra:"
+
+#: netops/gui/settings_tab.py:370
+msgid "WAN capacity, Mbps (0 = measure):"
+msgstr "WAN kapasitesi, Mbps (0 = ölç):"
+
+#: netops/gui/settings_tab.py:377
+msgid "Measure link capacity (test download once an hour)"
+msgstr "Bağlantı kapasitesini ölç (saatte bir deneme indirmesi)"
+
+#: netops/gui/settings_tab.py:38
+msgid "New device:"
+msgstr "Yeni cihaz:"
+
+#: netops/gui/settings_tab.py:381
+msgid "Warn about unusual latency, loss and traffic for this hour"
+msgstr "Bu saat için olağandışı gecikme, kayıp ve trafikte uyar"
+
+#: netops/gui/settings_tab.py:382
+msgid "Compared with the same hours of the last four weeks; needs a few days of history."
+msgstr "Son dört haftanın aynı saatleriyle karşılaştırılır; birkaç günlük geçmiş gerekir."
+
+#: netops/gui/settings_tab.py:385
+msgid "Check Wi-Fi channels around and the signal of this PC"
+msgstr "Çevredeki Wi-Fi kanallarını ve bu bilgisayarın sinyalini denetle"
+
+#: netops/gui/settings_tab.py:386
+msgid "Uses netsh. Windows 11 may require location access for the scan."
+msgstr "netsh kullanır. Windows 11 tarama için konum erişimi isteyebilir."
+
+#: netops/gui/settings_tab.py:389
+msgid "Compare the router DNS with public DNS servers"
+msgstr "Yönlendirici DNS'ini açık DNS sunucularıyla karşılaştır"
+
+#: netops/gui/settings_tab.py:39
+msgid "Device back online:"
+msgstr "Cihaz yeniden çevrimiçi:"
+
+#: netops/gui/settings_tab.py:390
+msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
+msgstr "Saatte bir yönlendiriciye, 1.1.1.1 ve 8.8.8.8'e birkaç DNS isteği."
+
+#: netops/gui/settings_tab.py:395
+msgid "iperf3 server (optional):"
+msgstr "iperf3 sunucusu (isteğe bağlı):"
+
+#: netops/gui/settings_tab.py:396
+msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
+msgstr "iperf3.exe kuruluysa (PATH içinde) ve sunucu yazılmışsa kapasite iperf3 ile ölçülür: indirme ve yükleme. Biçim: sunucu veya sunucu:port."
+
+#: netops/gui/settings_tab.py:40
+msgid "Device lost:"
+msgstr "Cihaz kayboldu:"
+
+#: netops/gui/settings_tab.py:405
+msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
+msgstr "Animasyon ve protokol dökümü için bu bilgisayarda gerçek paket yakalama (Npcap gerekir)"
+
+#: netops/gui/settings_tab.py:406
+msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
+msgstr "Yalnızca bu bilgisayarın paket başlıkları okunur (adres, protokol, boyut); içerik asla okunmaz.\nscapy ve Npcap sürücüsü gerekir; yönetici olarak çalıştırmak gerekebilir."
+
+#: netops/gui/settings_tab.py:41
+msgid "Link load:"
+msgstr "Bağlantı yükü:"
+
+#: netops/gui/settings_tab.py:412
+msgid "Packets shown on the topology:"
+msgstr "Topolojide gösterilen paketler:"
+
+#: netops/gui/settings_tab.py:413
+msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
+msgstr "Topoloji animasyonunda gösterilen paket oranı. Ağ yoğunsa ve şema takılıyorsa azaltın."
+
+#: netops/gui/settings_tab.py:42
+msgid "High latency:"
+msgstr "Yüksek gecikme:"
+
+#: netops/gui/settings_tab.py:424
+#: netops/gui/topology.py:955
+#: netops/gui/topology.py:1043
+msgid "Auto"
+msgstr "Otomatik"
+
+#: netops/gui/settings_tab.py:425
+#: netops/gui/topology.py:959
+#: netops/gui/topology.py:1044
+msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
+msgstr "Şema 45 fps çalışacak şekilde paket oranını otomatik seç"
+
+#: netops/gui/settings_tab.py:43
+msgid "Packet loss:"
+msgstr "Paket kaybı:"
+
+#: netops/gui/settings_tab.py:434
+msgid "Router SNMP community:"
+msgstr "Yönlendirici SNMP community:"
+
+#: netops/gui/settings_tab.py:44
+msgid "Mobile data limit:"
+msgstr "Mobil veri sınırı:"
+
+#: netops/gui/settings_tab.py:45
+msgid "Unusual activity:"
+msgstr "Olağandışı etkinlik:"
+
+#: netops/gui/settings_tab.py:46
+msgid "Capacity measured:"
+msgstr "Kapasite ölçüldü:"
+
+#: netops/gui/settings_tab.py:461
+msgid "×  Reset settings"
+msgstr "×  Ayarları sıfırla"
+
+#: netops/gui/settings_tab.py:462
+msgid "Restore the default settings. The language menu appears again at the next start."
+msgstr "Varsayılan ayarları geri yükler. Dil menüsü sonraki açılışta yeniden görünür."
+
+#: netops/gui/settings_tab.py:469
+msgid "Save"
+msgstr "Kaydet"
+
+#: netops/gui/settings_tab.py:47
+msgid "System messages:"
+msgstr "Sistem iletileri:"
+
+#: netops/gui/settings_tab.py:479
+msgid "Notifications"
+msgstr "Bildirimler"
+
+#: netops/gui/settings_tab.py:484
+msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
+msgstr "Bildirim: günlük ve sistem bildirimi; Yalnız günlük: bildirim yok; Kapalı: olay yok sayılır."
+
+#: netops/gui/settings_tab.py:50
+msgid "Notification"
+msgstr "Bildirim"
+
+#: netops/gui/settings_tab.py:503
+msgid "Notify only about unknown (untrusted) devices"
+msgstr "Yalnızca bilinmeyen (güvenilmeyen) cihazlar için bildir"
+
+#: netops/gui/settings_tab.py:504
+msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
+msgstr "Yeni veya dönen cihaz bildirimleri yalnızca Cihazlar sayfasında sizin olarak işaretlenmeyenler için görünür. Her durumda hepsi günlüğe yazılır."
+
+#: netops/gui/settings_tab.py:51
+msgid "Journal only"
+msgstr "Yalnız günlük"
+
+#: netops/gui/settings_tab.py:510
+msgid "Latency, ms - warning:"
+msgstr "Gecikme, ms - uyarı:"
+
+#: netops/gui/settings_tab.py:514
+#: netops/gui/settings_tab.py:526
+msgid "critical:"
+msgstr "kritik:"
+
+#: netops/gui/settings_tab.py:52
+#: netops/gui/settings_tab.py:185
+msgid "Off"
+msgstr "Kapalı"
+
+#: netops/gui/settings_tab.py:522
+msgid "Packet loss, % - warning:"
+msgstr "Paket kaybı, % - uyarı:"
+
+#: netops/gui/settings_tab.py:534
+msgid "Quiet hours from"
+msgstr "Sessiz saatler:"
+
+#: netops/gui/settings_tab.py:535
+msgid "No system notifications during these hours; events are still logged."
+msgstr "Bu saatlerde sistem bildirimi yok; olaylar yine kaydedilir."
+
+#: netops/gui/settings_tab.py:540
+msgid "to"
+msgstr "bitiş"
+
+#: netops/gui/settings_tab.py:552
+msgid "Mobile and metered connection"
+msgstr "Mobil ve kotalı bağlantı"
+
+#: netops/gui/settings_tab.py:564
+msgid "Metered connection:"
+msgstr "Kotalı bağlantı:"
+
+#: netops/gui/settings_tab.py:565
+msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
+msgstr "Otomatik: Windows'un bildirdiği gibi; Windows bilmiyorsa telefon erişim noktası veya mobil modem kotalı sayılır."
+
+#: netops/gui/settings_tab.py:575
+msgid "On a metered connection, pause the speed test and trace the route less often"
+msgstr "Kotalı bağlantıda hız testini duraklat ve yolu daha seyrek izle"
+
+#: netops/gui/settings_tab.py:579
+msgid "Monthly mobile data limit, MB (0 = none):"
+msgstr "Aylık mobil veri sınırı, MB (0 = yok):"
+
+#: netops/gui/settings_tab.py:580
+msgid "Traffic of this PC is counted only while the connection is metered."
+msgstr "Bu bilgisayarın trafiği yalnızca bağlantı kotalıyken sayılır."
+
+#: netops/gui/settings_tab.py:585
+msgid "warn at, %:"
+msgstr "şu oranda uyar, %:"
+
+#: netops/gui/settings_tab.py:597
+msgid "Always metered"
+msgstr "Her zaman kotalı"
+
+#: netops/gui/settings_tab.py:597
+msgid "Never metered"
+msgstr "Asla kotalı değil"
+
+#: netops/gui/settings_tab.py:608
+msgid "Background work"
+msgstr "Arka planda çalışma"
+
+#: netops/gui/settings_tab.py:613
+msgid "Closing the window keeps Dead Zone running in the tray"
+msgstr "Pencere kapatılınca Dead Zone tepside çalışmayı sürdürür"
+
+#: netops/gui/settings_tab.py:614
+msgid "Monitoring and notifications continue. Quit from the tray icon menu."
+msgstr "İzleme ve bildirimler sürer. Tepsi simgesi menüsünden çıkın."
+
+#: netops/gui/settings_tab.py:627
+msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
+msgstr "Bir sorun mu buldunuz veya fikriniz mi var? Geliştiriciye yazın: ileti posta uygulamanızda açılır ve göndermeden önce tüm metni görürsünüz."
+
+#: netops/gui/settings_tab.py:633
+msgid "Report a problem or idea…"
+msgstr "Sorun veya fikir bildir…"
+
+#: netops/gui/settings_tab.py:660
+msgid "Start with Windows (minimized to the tray)"
+msgstr "Windows ile başlat (tepsiye küçültülmüş)"
+
+#: netops/gui/settings_tab.py:663
+msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
+msgstr "Dead Zone'u Windows başlangıç uygulamalarına ekler. Yönetici hakkı gerekmez."
+
+#: netops/gui/settings_tab.py:667
+msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
+msgstr "Yalnızca kurulu programda (Dead Zone.exe) kullanılabilir, kaynak koddan çalıştırırken değil."
+
+#: netops/gui/settings_tab.py:684
+msgid "The SNMP community and router password are stored in Windows Credential Manager."
+msgstr "SNMP community ve yönlendirici parolası Windows Kimlik Bilgisi Yöneticisi'nde saklanır."
+
+#: netops/gui/settings_tab.py:687
+msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
+msgstr "Windows Kimlik Bilgisi Yöneticisi kullanılamıyor: gizli bilgiler config/secrets.json içinde saklanır."
+
+#: netops/gui/settings_tab.py:832
+msgid "Thresholds"
+msgstr "Eşikler"
+
+#: netops/gui/settings_tab.py:833
+msgid "The critical threshold must be higher than the warning one."
+msgstr "Kritik eşik uyarı eşiğinden yüksek olmalı."
+
+#: netops/gui/settings_tab.py:853
+msgid "Reset settings"
+msgstr "Ayarları sıfırla"
+
+#: netops/gui/settings_tab.py:854
+msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
+msgstr "Tüm ayarlar varsayılana döndürülsün mü? Dil menüsü sonraki açılışta yeniden görünür."
+
+#: netops/gui/settings_tab.py:856
+msgid "Reset"
+msgstr "Sıfırla"
+
+#: netops/gui/settings_tab.py:871
+#: netops/gui/settings_tab.py:130
+msgid "Settings were reset. The language menu will appear at the next start."
+msgstr "Ayarlar sıfırlandı. Dil menüsü sonraki açılışta görünecek."
+
+#: netops/gui/settings_tab.py:877
+#: netops/gui/settings_tab.py:131
+msgid "Settings saved"
+msgstr "Ayarlar kaydedildi"
+
+#: netops/gui/setup_screen.py:170
+#: netops/gui/setup_screen.py:222
+msgid "Choose the interface language"
+msgstr "Arayüz dilini seçin"
+
+#: netops/gui/setup_screen.py:173
+#: netops/gui/setup_screen.py:223
+msgid "You can change it later in the settings"
+msgstr "Daha sonra ayarlardan değiştirebilirsiniz"
+
+#: netops/gui/setup_screen.py:225
+msgid "Packet traffic on the topology"
+msgstr "Topolojide paket trafiği"
+
+#: netops/gui/setup_screen.py:226
+msgid "Auto (recommended)"
+msgstr "Otomatik (önerilen)"
+
+#: netops/gui/setup_screen.py:227
+msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
+msgstr "Otomatik, şema akıcı kalsın diye paket oranını kendisi seçer. Elle ayarlamak için kapatın."
+
+#: netops/gui/setup_screen.py:229
+msgid "Continue"
+msgstr "Devam"
+
+#: netops/gui/setup_screen.py:277
+msgid "Welcome"
+msgstr "Hoş geldiniz"
+
+#: netops/gui/setup_screen.py:76
+#: netops/gui/setup_screen.py:85
+msgid "Other languages…"
+msgstr "Diğer diller…"
+
+#: netops/gui/topology.py:1086
+msgid "Scanning topology…"
+msgstr "Topoloji taranıyor…"
+
+#: netops/gui/topology.py:1092
+msgid "Updating topology…"
+msgstr "Topoloji güncelleniyor…"
+
+#: netops/gui/topology.py:1200
+#: netops/gui/topology.py:1052
+msgid "Saved: {name}"
+msgstr "Kaydedildi: {name}"
+
+#: netops/gui/topology.py:1291
+msgid "Layout name:"
+msgstr "Yerleşim adı:"
+
+#: netops/gui/topology.py:1291
+msgctxt "dialog title"
+msgid "Save layout"
+msgstr "Yerleşimi kaydet"
+
+#: netops/gui/topology.py:1453
+msgid "This is a what-if node: it exists only for the analysis and disappears when you remove the what-if nodes."
+msgstr "Bu bir varsayım düğümüdür: yalnızca analiz için vardır ve varsayım düğümlerini kaldırınca kaybolur."
+
+#: netops/gui/topology.py:1456
+msgid "This is the Internet, not a device of your network."
+msgstr "Bu İnternet'tir, ağınızdaki bir cihaz değildir."
+
+#: netops/gui/topology.py:1458
+msgid "This is a transit router on the way to the internet. It belongs to your provider, so it cannot be changed."
+msgstr "Bu, internete giden yolda bir transit yönlendiricidir. Sağlayıcınıza aittir, değiştirilemez."
+
+#: netops/gui/topology.py:1461
+msgid "The MAC address of this device is unknown (it is outside your local network segment), and device settings are stored by MAC address."
+msgstr "Bu cihazın MAC adresi bilinmiyor (yerel ağ kesiminizin dışında) ve cihaz ayarları MAC adresine göre saklanır."
+
+#: netops/gui/topology.py:1464
+msgid "This node is not a device of your local network."
+msgstr "Bu düğüm yerel ağınızdaki bir cihaz değildir."
+
+#: netops/gui/topology.py:1469
+msgid "This node cannot be edited"
+msgstr "Bu düğüm düzenlenemez"
+
+#: netops/gui/topology.py:1488
+msgid "Tiered"
+msgstr "Katmanlı"
+
+#: netops/gui/topology.py:1489
+msgid "Force-directed (Kamada-Kawai)"
+msgstr "Kuvvet yönlü (Kamada-Kawai)"
+
+#: netops/gui/topology.py:1490
+msgid "Circular"
+msgstr "Dairesel"
+
+#: netops/gui/topology.py:1491
+msgid "Concentric (shells)"
+msgstr "Eş merkezli (kabuklar)"
+
+#: netops/gui/topology.py:1492
+msgid "Spring"
+msgstr "Yaylı"
+
+#: netops/gui/topology.py:1547
+msgctxt "short unit"
+msgid "Gbit"
+msgstr "Gbit"
+
+#: netops/gui/topology.py:1549
+msgctxt "short unit"
+msgid "Mbit"
+msgstr "Mbit"
+
+#: netops/gui/topology.py:1551
+msgctxt "short unit"
+msgid "Kbit"
+msgstr "Kbit"
+
+#: netops/gui/topology.py:1552
+msgctxt "short unit"
+msgid "b"
+msgstr "b"
+
+#: netops/gui/topology.py:169
+msgid "The device uses a random MAC address, so its vendor cannot be determined"
+msgstr "Cihaz rastgele MAC adresi kullanıyor, bu yüzden üreticisi belirlenemiyor"
+
+#: netops/gui/topology.py:281
+msgid "failure"
+msgstr "arıza"
+
+#: netops/gui/topology.py:289
+msgid "inferred"
+msgstr "tahmini"
+
+#: netops/gui/topology.py:292
+msgid "router"
+msgstr "yönlendirici"
+
+#: netops/gui/topology.py:292
+msgid "router: {port}"
+msgstr "yönlendirici: {port}"
+
+#: netops/gui/topology.py:613
+#: netops/gui/topology.py:645
+msgid "Node Details"
+msgstr "Düğüm ayrıntıları"
+
+#: netops/gui/topology.py:661
+msgid "not found yet"
+msgstr "henüz bulunamadı"
+
+#: netops/gui/topology.py:662
+#: netops/gui/topology.py:661
+msgid "Routes to the internet"
+msgstr "İnternete yollar"
+
+#: netops/gui/topology.py:664
+msgid "no backup"
+msgstr "yedeksiz"
+
+#: netops/gui/topology.py:670
+msgid "Click on any node\nto view details."
+msgstr "Ayrıntıları görmek için\nbir düğüme tıklayın."
+
+#: netops/gui/topology.py:695
+msgid "Hostname"
+msgstr "Ana bilgisayar adı"
+
+#: netops/gui/topology.py:702
+msgid "Own device"
+msgstr "Benim cihazım"
+
+#: netops/gui/topology.py:704
+msgid "Notes"
+msgstr "Notlar"
+
+#: netops/gui/topology.py:711
+msgid "Hop #"
+msgstr "Atlama no."
+
+#: netops/gui/topology.py:711
+msgid "OS (guess)"
+msgstr "İS (tahmin)"
+
+#: netops/gui/topology.py:824
+#: netops/gui/topology.py:1418
+msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
+msgstr "Cihazlar: {dev}  |  Atlamalar: {hops}  |  Toplam: {total}"
+
+#: netops/gui/topology.py:860
+#: netops/gui/topology.py:1032
+msgid "Network Topology"
+msgstr "Ağ topolojisi"
+
+#: netops/gui/topology.py:865
+#: netops/gui/topology.py:1033
+msgid "Fit View"
+msgstr "Görünümü sığdır"
+
+#: netops/gui/topology.py:875
+#: netops/gui/topology.py:1034
+msgctxt "button"
+msgid "Layout"
+msgstr "Yerleşim"
+
+#: netops/gui/topology.py:881
+#: netops/gui/topology.py:1035
+msgid "Refresh"
+msgstr "Yenile"
+
+#: netops/gui/topology.py:892
+#: netops/gui/topology.py:1046
+msgid "Node layout"
+msgstr "Düğüm yerleşimi"
+
+#: netops/gui/topology.py:896
+#: netops/gui/topology.py:1036
+msgid "Save layout"
+msgstr "Yerleşimi kaydet"
+
+#: netops/gui/topology.py:900
+msgid "Fit view (F)\nScale the diagram so that all devices are visible."
+msgstr "Görünümü sığdır (F)\nTüm cihazlar görünecek şekilde şemayı ölçekler."
+
+#: netops/gui/topology.py:901
+msgid "Layout\nArrange the nodes again using the layout chosen in the list."
+msgstr "Yerleşim\nDüğümleri listeden seçilen yerleşimle yeniden dizer."
+
+#: netops/gui/topology.py:902
+msgid "Refresh\nScan the network and trace the route again right now."
+msgstr "Yenile\nAğı tarar ve yolu hemen yeniden izler."
+
+#: netops/gui/topology.py:903
+msgid "Save layout\nRemember the node positions under a name, so you can return to them."
+msgstr "Yerleşimi kaydet\nDüğüm konumlarını bir adla saklar, sonra dönebilirsiniz."
+
+#: netops/gui/topology.py:908
+#: netops/gui/topology.py:1037
+msgid "Packets"
+msgstr "Paketler"
+
+#: netops/gui/topology.py:910
+#: netops/gui/topology.py:1038
+msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
+msgstr "Şema üzerinde paket animasyonu.\nDolu nokta gerçek pakettir, boş daire sayaçlardan akış tahminidir.\nRenkler: ARP sarı, ICMP mavi, DNS mor, TCP/HTTPS yeşil, UDP turuncu."
+
+#: netops/gui/topology.py:914
+#: netops/gui/topology.py:1039
+msgid "Background dots"
+msgstr "Arka plan noktaları"
+
+#: netops/gui/topology.py:915
+#: netops/gui/topology.py:1040
+msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
+msgstr "Bağlantılar boyunca kaynaktan hedefe akan noktalar (amCharts tarzı).\nGerçek paketleri göstermez: akış süsüdür."
+
+#: netops/gui/topology.py:939
+#: netops/gui/topology.py:1041
+#: netops/gui/topology.py:1167
+msgid "packets/s: {n}"
+msgstr "paket/sn: {n}"
+
+#: netops/gui/topology.py:944
+#: netops/gui/topology.py:1042
+msgid "Show"
+msgstr "Göster"
+
+#: netops/gui/topology.py:949
+#: netops/gui/topology.py:1045
+msgid "Share of packets shown on the diagram (100% - all packets)"
+msgstr "Şemada gösterilen paket oranı (%100 - tümü)"
+
+#: netops/gui/what_if_dialog.py:22
+msgid "Second router / mesh point"
+msgstr "İkinci yönlendirici / mesh noktası"
+
+#: netops/gui/what_if_dialog.py:23
+msgid "Switch / wired connection"
+msgstr "Anahtar / kablolu bağlantı"
+
+#: netops/gui/what_if_dialog.py:24
+msgid "LTE modem (backup uplink)"
+msgstr "LTE modem (yedek çıkış)"
+
+#: netops/gui/what_if_dialog.py:31
+msgid "What if: add a node"
+msgstr "Ya eklersek: düğüm ekle"
+
+#: netops/gui/what_if_dialog.py:40
+msgid "What to add:"
+msgstr "Ne eklenecek:"
+
+#: netops/gui/what_if_dialog.py:44
+msgid "Name:"
+msgstr "Ad:"
+
+#: netops/gui/what_if_dialog.py:49
+msgid "Connect to:"
+msgstr "Şuna bağla:"
+
+#: netops/gui/what_if_dialog.py:56
+msgid "Link capacity:"
+msgstr "Bağlantı kapasitesi:"
+
+#: netops/gui/what_if_dialog.py:58
+msgid "Has its own internet connection (backup uplink)"
+msgstr "Kendi internet bağlantısı var (yedek çıkış)"
+
+#: netops/gui/what_if_dialog.py:67
+msgid "Uplink capacity:"
+msgstr "Çıkış kapasitesi:"

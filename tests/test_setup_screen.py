@@ -1,13 +1,14 @@
-"""Екран після завантаження: вибір мови (морф), список запланованих мов, показ пакетів."""
+"""Екран після завантаження: вибір мови (морф), список інших мов, показ пакетів."""
 import sys
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from netops.config.settings import Settings
 from netops.gui.animations import LiquidToggle
-from netops.gui.setup_screen import PLANNED_LANGUAGES, PRIMARY_LANGUAGES, SetupScreen
-from netops.i18n import current_language
+from netops.gui.setup_screen import OTHER_LANGUAGES, PRIMARY_LANGUAGES, SetupScreen
+from netops.i18n import LANGUAGES, LOCALE_DIR, current_language, set_language
 
 
 @pytest.fixture(scope="module")
@@ -38,10 +39,13 @@ def fake(monkeypatch):
     return settings
 
 
-def test_sixteen_planned_languages_without_russian():
-    codes = [code for code, _name in PLANNED_LANGUAGES]
+def test_sixteen_other_languages_without_russian():
+    codes = [code for code, _name in OTHER_LANGUAGES]
     assert len(codes) == len(set(codes)) == 16
     assert "ru" not in codes and "uk" not in codes and "en" not in codes
+    assert set(LANGUAGES) == set(codes) | {"uk", "en"}
+    for code in codes:
+        assert (LOCALE_DIR / code / "LC_MESSAGES" / "deadzone.mo").is_file(), code
 
 
 def test_language_choice_switches_interface_and_signals(qapp, fake):
@@ -55,12 +59,27 @@ def test_language_choice_switches_interface_and_signals(qapp, fake):
     assert screen._btn_continue.text() == "Продовжити"
 
 
-def test_planned_language_is_only_announced(qapp, fake):
+@pytest.mark.parametrize("code, button, direction", [
+    ("es", "Continuar", Qt.LayoutDirection.LeftToRight),
+    ("ar", "متابعة", Qt.LayoutDirection.RightToLeft),
+    ("ur", "جاری رکھیں", Qt.LayoutDirection.RightToLeft),
+])
+def test_other_language_switches_interface_and_direction(qapp, fake, code, button, direction):
     screen = SetupScreen()
-    screen._on_other_language(3)
-    assert current_language() == "uk"
-    assert PLANNED_LANGUAGES[2][1] in screen._lbl_soon.text()
-    assert screen._cmb_other.currentIndex() == 0
+    chosen = []
+    screen.language_chosen.connect(chosen.append)
+    try:
+        screen._cmb_other._on_activated(screen._cmb_other.findData(code))
+        assert chosen == [code] and current_language() == code
+        assert screen._btn_continue.text() == button
+        assert screen._morph.code() == "" and screen._cmb_other.currentData() == code
+        assert qapp.layoutDirection() == direction
+        screen._morph._choose("en")             # назад до однієї з двох основних
+        assert screen._morph.code() == "en" and screen._cmb_other.currentIndex() == 0
+        assert qapp.layoutDirection() == Qt.LayoutDirection.LeftToRight
+    finally:
+        set_language("uk")
+        qapp.setLayoutDirection(Qt.LayoutDirection.LeftToRight)
 
 
 def test_auto_is_default_and_locks_slider_then_choice_is_saved(qapp, fake):

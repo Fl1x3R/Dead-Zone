@@ -64,6 +64,8 @@ def main() -> None:
         from netops.config.settings import Settings
         from netops.i18n import set_language
         set_language(Settings.instance().get("language", "uk"))
+        from netops.gui.setup_screen import apply_layout_direction
+        apply_layout_direction()
     except Exception:
         pass
 

@@ -23,7 +23,7 @@ from netops.analysis.forecast import forecast_text, wan_forecast
 from netops.core.data_usage import format_bytes
 from netops.core.messages import render_msg
 from netops.core.models import EventType, NodeState, NodeType
-from netops.i18n import N_, _, current_language, pgettext
+from netops.i18n import N_, _, current_language, is_rtl, pgettext
 
 _EVENTS_DAYS = 30
 _HTML_EVENTS_LIMIT = 200
@@ -133,7 +133,7 @@ def export_html(path: Path, graph: NetworkGraph, db: Database, recommendations: 
     events_title = _("Events (last {n})").format(n=_HTML_EVENTS_LIMIT)
 
     doc = f"""<!doctype html>
-<html lang="{e(current_language())}"><head><meta charset="utf-8"><title>{e(title)}</title>
+<html lang="{e(current_language())}" dir="{'rtl' if is_rtl() else 'ltr'}"><head><meta charset="utf-8"><title>{e(title)}</title>
 <style>
 body {{ font-family: Segoe UI, Arial, sans-serif; margin: 24px; color: #222; background: #fff; }}
 h1 {{ color: #8A0F0F; }} h2 {{ margin-top: 28px; border-bottom: 2px solid #8A0F0F; padding-bottom: 4px; }}
@@ -298,7 +298,7 @@ def export_period_html(path: Path, report: PeriodReport) -> Path:
                          .format(ts=_ts(report.metrics_since))) + "</p>"
 
     doc = f"""<!doctype html>
-<html lang="{e(current_language())}"><head><meta charset="utf-8"><title>{e(title)}</title>
+<html lang="{e(current_language())}" dir="{'rtl' if is_rtl() else 'ltr'}"><head><meta charset="utf-8"><title>{e(title)}</title>
 <style>
 body {{ font-family: Segoe UI, Arial, sans-serif; margin: 24px; color: #222; background: #fff; }}
 h1 {{ color: #8A0F0F; }} h2 {{ margin-top: 28px; border-bottom: 2px solid #8A0F0F; padding-bottom: 4px; }}

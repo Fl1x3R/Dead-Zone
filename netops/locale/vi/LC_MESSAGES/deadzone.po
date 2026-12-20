@@ -1,0 +1,2975 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Dead Zone\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: netops/analysis/forecast.py:77
+msgid "The internet link is already filled to {pct}% at its daily peaks. Consider a faster plan or moving heavy downloads to the night."
+msgstr "Đường truyền internet đã đầy {pct}% vào giờ cao điểm hằng ngày. Hãy cân nhắc gói nhanh hơn hoặc chuyển tải nặng sang ban đêm."
+
+#: netops/analysis/forecast.py:79
+msgid "At the current growth the internet link will reach {target}% at daily peaks in about {weeks} weeks (now {pct}%, +{slope} points a week, based on {days} days)."
+msgstr "Với đà tăng hiện tại, đường truyền internet sẽ đạt {target}% vào giờ cao điểm sau khoảng {weeks} tuần (hiện {pct}%, +{slope} điểm mỗi tuần, dựa trên {days} ngày)."
+
+#: netops/analysis/recommendations.py:104
+msgid "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. A backup link or a separate router would help this segment."
+msgid_plural "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. A backup link or a separate router would help this segment."
+msgstr[0] "Điểm lỗi đơn: {name}. Nếu hỏng, {lost} nút sẽ mất kết nối với cổng mạng. Đường dự phòng hoặc router riêng sẽ giúp đoạn này."
+
+#: netops/analysis/recommendations.py:116
+msgid "There is only one route from the gateway to the internet ({hops} hops). If the provider fails, the whole network goes offline. A backup uplink (a second provider or an LTE modem with automatic failover) would remove this point of failure."
+msgstr "Chỉ có một tuyến từ cổng mạng ra internet ({hops} chặng). Nếu nhà mạng gặp sự cố, cả mạng mất kết nối. Đường dự phòng (nhà mạng thứ hai hoặc modem LTE tự chuyển đổi) sẽ loại bỏ điểm lỗi này."
+
+#: netops/analysis/recommendations.py:126
+msgid "Node {name} carries the largest share of transit traffic between network devices. It is overloaded first, so it is better to offload it."
+msgstr "Nút {name} gánh phần lớn lưu lượng trung chuyển giữa các thiết bị. Nó quá tải trước tiên, nên giảm tải cho nó."
+
+#: netops/analysis/recommendations.py:141
+msgid "With «{name}» added:"
+msgstr "Khi thêm «{name}»:"
+
+#: netops/analysis/recommendations.py:143
+#: netops/analysis/recommendations.py:169
+msgid "Internet bandwidth is unknown: set the WAN capacity in settings."
+msgstr "Chưa biết băng thông internet: hãy đặt dung lượng WAN trong cài đặt."
+
+#: netops/analysis/recommendations.py:145
+#: netops/analysis/recommendations.py:171
+msgid "Internet bandwidth: {before} → {after}."
+msgstr "Băng thông internet: {before} → {after}."
+
+#: netops/analysis/recommendations.py:147
+msgid "Routes from the gateway to the internet: {before} → {after}."
+msgstr "Số tuyến từ cổng mạng ra internet: {before} → {after}."
+
+#: netops/analysis/recommendations.py:149
+msgid "Single points of failure: {before} → {after}."
+msgstr "Điểm lỗi đơn: {before} → {after}."
+
+#: netops/analysis/recommendations.py:152
+msgid "The network keeps internet access if the main provider fails."
+msgstr "Mạng vẫn có internet khi nhà mạng chính gặp sự cố."
+
+#: netops/analysis/recommendations.py:154
+msgid "This node does not change bandwidth or redundancy: it only extends the network."
+msgstr "Nút này không thay đổi băng thông hay dự phòng: chỉ mở rộng mạng."
+
+#: netops/analysis/recommendations.py:161
+msgid "Link {src} → {dst}: capacity {before} → {after}."
+msgstr "Liên kết {src} → {dst}: dung lượng {before} → {after}."
+
+#: netops/analysis/recommendations.py:164
+msgid "Current load: {load}; utilization {util_before} → {util_after}."
+msgstr "Tải hiện tại: {load}; mức sử dụng {util_before} → {util_after}."
+
+#: netops/analysis/recommendations.py:24
+#: netops/gui/main_window.py:1256
+msgid "unknown"
+msgstr "không rõ"
+
+#: netops/analysis/recommendations.py:25
+#: netops/gui/dashboard.py:305
+#: netops/gui/what_if_dialog.py:55
+msgid "Mbps"
+msgstr "Mbps"
+
+#: netops/analysis/recommendations.py:59
+msgid "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same capacity would lower utilization to about {after}. Option: move some devices to a wired connection or another Wi-Fi band."
+msgstr "Liên kết {src} → {dst}: sử dụng {util}% trên {cap}. Thêm liên kết thứ hai cùng dung lượng sẽ giảm còn khoảng {after}. Cách khác: chuyển bớt thiết bị sang dây hoặc băng Wi-Fi khác."
+
+#: netops/analysis/recommendations.py:70
+msgid "No known path from the gateway to the internet: check the connection to the router and the provider."
+msgstr "Không thấy đường từ cổng mạng ra internet: kiểm tra kết nối tới router và nhà mạng."
+
+#: netops/analysis/recommendations.py:76
+msgid "Internet bandwidth is limited to {value} (bottleneck: {edges}). The total outgoing traffic of the network cannot exceed this value."
+msgstr "Băng thông internet bị giới hạn ở {value} (nút thắt: {edges}). Tổng lưu lượng gửi đi của mạng không thể vượt mức này."
+
+#: netops/analysis/recommendations.py:86
+msgid "A second link {src} → {dst} of the same capacity would raise internet bandwidth from {before} to {after}."
+msgstr "Liên kết {src} → {dst} thứ hai cùng dung lượng sẽ tăng băng thông internet từ {before} lên {after}."
+
+#: netops/analysis/report.py:104
+msgid "Dead Zone — network report"
+msgstr "Dead Zone — báo cáo mạng"
+
+#: netops/analysis/report.py:121
+msgid "No problems found."
+msgstr "Không phát hiện vấn đề."
+
+#: netops/analysis/report.py:131
+msgid "no"
+msgstr "không"
+
+#: netops/analysis/report.py:131
+#: netops/gui/main_window.py:1308
+msgid "yes"
+msgstr "có"
+
+#: netops/analysis/report.py:132
+msgid "Overloaded links (> {thr} %)"
+msgstr "Liên kết quá tải (> {thr} %)"
+
+#: netops/analysis/report.py:133
+msgid "Events (last {n})"
+msgstr "Sự kiện ({n} gần nhất)"
+
+#: netops/analysis/report.py:145
+msgid "Generated: {ts}"
+msgstr "Tạo lúc: {ts}"
+
+#: netops/analysis/report.py:146
+msgid "Summary"
+msgstr "Tóm tắt"
+
+#: netops/analysis/report.py:148
+msgid "Devices online"
+msgstr "Thiết bị trực tuyến"
+
+#: netops/analysis/report.py:149
+msgid "Devices offline"
+msgstr "Thiết bị ngoại tuyến"
+
+#: netops/analysis/report.py:150
+msgctxt "summary count"
+msgid "Links"
+msgstr "Liên kết"
+
+#: netops/analysis/report.py:152
+msgid "Double NAT / CGNAT on the path to the internet"
+msgstr "NAT kép / CGNAT trên đường ra internet"
+
+#: netops/analysis/report.py:154
+msgid "Recommendations"
+msgstr "Khuyến nghị"
+
+#: netops/analysis/report.py:155
+msgid "Nodes"
+msgstr "Nút"
+
+#: netops/analysis/report.py:157
+msgid "Links"
+msgstr "Liên kết"
+
+#: netops/analysis/report.py:171
+msgid "DNS 1.1.1.1"
+msgstr "DNS 1.1.1.1"
+
+#: netops/analysis/report.py:171
+#: netops/gui/dashboard.py:259
+msgid "Gateway"
+msgstr "Cổng mạng"
+
+#: netops/analysis/report.py:171
+msgid "Internet 8.8.8.8"
+msgstr "Internet 8.8.8.8"
+
+#: netops/analysis/report.py:245
+#: netops/gui/devices_tab.py:161
+msgid "{h} h {m} min"
+msgstr "{h} giờ {m} phút"
+
+#: netops/analysis/report.py:272
+msgid "Dead Zone — report for {days} days"
+msgstr "Dead Zone — báo cáo {days} ngày"
+
+#: netops/analysis/report.py:273
+msgid "Period: {start} — {end}"
+msgstr "Giai đoạn: {start} — {end}"
+
+#: netops/analysis/report.py:283
+msgid "Downloaded"
+msgstr "Đã tải xuống"
+
+#: netops/analysis/report.py:283
+msgid "Uploaded"
+msgstr "Đã tải lên"
+
+#: netops/analysis/report.py:286
+msgid "No new devices."
+msgstr "Không có thiết bị mới."
+
+#: netops/analysis/report.py:293
+msgid "Forecast of the internet link"
+msgstr "Dự báo đường truyền internet"
+
+#: netops/analysis/report.py:297
+msgid "Latency measurements are kept for 7 days: averages cover the period since {ts}."
+msgstr "Số đo độ trễ được lưu 7 ngày: trung bình tính từ {ts}."
+
+#: netops/analysis/report.py:311
+#: netops/analysis/report.py:313
+msgid "Time online"
+msgstr "Thời gian trực tuyến"
+
+#: netops/analysis/report.py:314
+#: netops/analysis/report.py:409
+msgid "Share of the period"
+msgstr "Tỷ lệ trong giai đoạn"
+
+#: netops/analysis/report.py:315
+msgid "New devices"
+msgstr "Thiết bị mới"
+
+#: netops/analysis/report.py:317
+msgid "Events"
+msgstr "Sự kiện"
+
+#: netops/analysis/report.py:318
+msgid "Count"
+msgstr "Số lượng"
+
+#: netops/analysis/report.py:319
+msgid "Latency and packet loss"
+msgstr "Độ trễ và mất gói"
+
+#: netops/analysis/report.py:321
+msgid "Average RTT, ms"
+msgstr "RTT trung bình, ms"
+
+#: netops/analysis/report.py:321
+msgid "Average loss, %"
+msgstr "Mất gói trung bình, %"
+
+#: netops/analysis/report.py:321
+#: netops/gui/topology.py:711
+msgid "Target"
+msgstr "Đích"
+
+#: netops/analysis/report.py:322
+msgid "Samples"
+msgstr "Số mẫu"
+
+#: netops/analysis/report.py:409
+msgid "Time online, h"
+msgstr "Thời gian trực tuyến, giờ"
+
+#: netops/analysis/report.py:410
+msgid "Downloaded, MB"
+msgstr "Đã tải xuống, MB"
+
+#: netops/analysis/report.py:410
+msgid "Uploaded, MB"
+msgstr "Đã tải lên, MB"
+
+#: netops/analysis/report.py:49
+msgid "IP"
+msgstr "IP"
+
+#: netops/analysis/report.py:49
+msgid "MAC"
+msgstr "MAC"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/events.py:248
+msgid "Type"
+msgstr "Loại"
+
+#: netops/analysis/report.py:49
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:694
+msgid "Vendor"
+msgstr "Hãng"
+
+#: netops/analysis/report.py:49
+msgid "id"
+msgstr "id"
+
+#: netops/analysis/report.py:50
+msgid "From"
+msgstr "Từ"
+
+#: netops/analysis/report.py:50
+msgid "Last active"
+msgstr "Hoạt động gần nhất"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:34
+#: netops/gui/topology.py:700
+msgid "Model"
+msgstr "Mẫu máy"
+
+#: netops/analysis/report.py:50
+#: netops/analysis/report.py:313
+#: netops/analysis/report.py:316
+msgid "Name"
+msgstr "Tên"
+
+#: netops/analysis/report.py:50
+#: netops/gui/devices_tab.py:35
+#: netops/gui/topology.py:691
+msgid "State"
+msgstr "Trạng thái"
+
+#: netops/analysis/report.py:51
+msgid "Capacity, Mbps"
+msgstr "Dung lượng, Mbps"
+
+#: netops/analysis/report.py:51
+msgid "Receive, bps"
+msgstr "Nhận, bps"
+
+#: netops/analysis/report.py:51
+msgid "To"
+msgstr "Đến"
+
+#: netops/analysis/report.py:51
+msgid "Transmit, bps"
+msgstr "Gửi, bps"
+
+#: netops/analysis/report.py:52
+msgid "Utilization, %"
+msgstr "Mức sử dụng, %"
+
+#: netops/analysis/report.py:52
+msgctxt "report column"
+msgid "Utilization"
+msgstr "Mức sử dụng"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:318
+#: netops/gui/events.py:248
+msgid "Level"
+msgstr "Mức"
+
+#: netops/analysis/report.py:53
+#: netops/gui/events.py:248
+msgid "Object"
+msgstr "Đối tượng"
+
+#: netops/analysis/report.py:53
+#: netops/analysis/report.py:316
+#: netops/gui/dashboard.py:143
+msgid "Time"
+msgstr "Thời gian"
+
+#: netops/analysis/report.py:54
+msgctxt "report column"
+msgid "Description"
+msgstr "Mô tả"
+
+#: netops/collectors/capture.py:141
+msgid "Packet capture active"
+msgstr "Đang bắt gói tin"
+
+#: netops/collectors/capture.py:154
+msgid "Packet capture stopped: administrator rights or Npcap without restriction are required ({error})"
+msgstr "Đã dừng bắt gói tin: cần quyền quản trị viên hoặc Npcap không giới hạn ({error})"
+
+#: netops/collectors/capture.py:43
+msgid "Packet capture unavailable: scapy is not installed (pip install scapy)"
+msgstr "Không thể bắt gói tin: chưa cài scapy (pip install scapy)"
+
+#: netops/collectors/capture.py:47
+msgid "Packet capture unavailable: Npcap is not installed (https://npcap.com)"
+msgstr "Không thể bắt gói tin: chưa cài Npcap (https://npcap.com)"
+
+#: netops/collectors/capture.py:48
+msgid "Packet capture available"
+msgstr "Có thể bắt gói tin"
+
+#: netops/collectors/dhcp_sniff.py:154
+msgid "Passive DHCP listening is active"
+msgstr "Đang nghe DHCP thụ động"
+
+#: netops/collectors/dhcp_sniff.py:161
+msgid "Passive DHCP listening stopped ({error})"
+msgstr "Đã dừng nghe DHCP thụ động ({error})"
+
+#: netops/collectors/dns_check.py:85
+msgid "The router DNS ({router}) does not answer, but {server} does in {ms} ms. Set {server} as the DNS server in the router or Windows settings."
+msgstr "DNS của router ({router}) không phản hồi, nhưng {server} phản hồi trong {ms} ms. Hãy đặt {server} làm máy chủ DNS trong router hoặc Windows."
+
+#: netops/collectors/dns_check.py:89
+msgid "The router DNS answers in {own} ms, while {server} answers in {ms} ms. Switching DNS to {server} would speed up opening websites."
+msgstr "DNS của router phản hồi trong {own} ms, còn {server} trong {ms} ms. Đổi DNS sang {server} sẽ mở web nhanh hơn."
+
+#: netops/collectors/lan_scan.py:724
+msgid "Network equipment (TTL>128)"
+msgstr "Thiết bị mạng (TTL>128)"
+
+#: netops/collectors/lan_scan.py:726
+msgid "Windows (TTL>64)"
+msgstr "Windows (TTL>64)"
+
+#: netops/collectors/lan_scan.py:727
+msgid "Linux / Android / Apple (TTL≤64)"
+msgstr "Linux / Android / Apple (TTL≤64)"
+
+#: netops/collectors/router/clients.py:132
+#: netops/collectors/router/snmp.py:93
+msgid "pysnmp is not installed"
+msgstr "chưa cài pysnmp"
+
+#: netops/collectors/router/clients.py:153
+msgid "SNMP: the router did not respond (check the community and that SNMP is enabled)"
+msgstr "SNMP: router không phản hồi (kiểm tra community và SNMP đã bật)"
+
+#: netops/collectors/router/drivers/base.py:36
+msgid "WAN traffic"
+msgstr "Lưu lượng WAN"
+
+#: netops/collectors/router/drivers/base.py:37
+msgid "clients"
+msgstr "máy khách"
+
+#: netops/collectors/router/drivers/base.py:38
+msgid "client names"
+msgstr "tên máy khách"
+
+#: netops/collectors/router/drivers/base.py:39
+msgid "ports"
+msgstr "cổng"
+
+#: netops/collectors/router/drivers/base.py:40
+msgid "client traffic"
+msgstr "lưu lượng máy khách"
+
+#: netops/collectors/router/drivers/base.py:41
+msgid "mobile signal"
+msgstr "sóng di động"
+
+#: netops/collectors/router/drivers/registry.py:114
+#: netops/gui/settings_tab.py:184
+msgid " (experimental)"
+msgstr " (thử nghiệm)"
+
+#: netops/collectors/router/drivers/registry.py:70
+msgid "works"
+msgstr "hoạt động"
+
+#: netops/collectors/router/drivers/registry.py:71
+msgid "router type not recognized"
+msgstr "không nhận ra loại router"
+
+#: netops/collectors/router/drivers/registry.py:72
+msgid "router login and password are required"
+msgstr "cần tên đăng nhập và mật khẩu router"
+
+#: netops/collectors/router/drivers/registry.py:73
+msgid "the router rejected the login or password"
+msgstr "router từ chối tên đăng nhập hoặc mật khẩu"
+
+#: netops/collectors/router/drivers/registry.py:74
+msgid "stopped after an error: {detail}"
+msgstr "dừng sau lỗi: {detail}"
+
+#: netops/collectors/router/drivers/registry.py:75
+msgid "experimental; allow experimental drivers to try it"
+msgstr "thử nghiệm; cho phép trình điều khiển thử nghiệm để dùng"
+
+#: netops/collectors/router/drivers/registry.py:79
+msgid "Without a router driver, clients come from the LAN scan, DHCP and DNS: names may be missing and ports are unknown. Enter the router login in the settings or enable SNMP on the router."
+msgstr "Không có trình điều khiển router, danh sách máy lấy từ quét LAN, DHCP và DNS: có thể thiếu tên và không biết cổng. Nhập đăng nhập router trong cài đặt hoặc bật SNMP trên router."
+
+#: netops/collectors/speedtest.py:102
+msgid "Speed test: empty response"
+msgstr "Đo tốc độ: phản hồi trống"
+
+#: netops/collectors/speedtest.py:70
+msgid "iperf3 measurement failed: {error}"
+msgstr "Đo iperf3 thất bại: {error}"
+
+#: netops/collectors/speedtest.py:95
+msgid "Speed test unavailable: {error}"
+msgstr "Không đo được tốc độ: {error}"
+
+#: netops/collectors/wifi.py:125
+msgid "Wi-Fi channel {ch} is crowded: {n} neighbouring networks overlap it. Switch the router to channel {best} ({m} networks)."
+msgstr "Kênh Wi-Fi {ch} đông đúc: {n} mạng lân cận chồng lên. Chuyển router sang kênh {best} ({m} mạng)."
+
+#: netops/collectors/wifi.py:130
+msgid "Your network is also available on 5 GHz: connect this PC to it for more speed and less interference."
+msgstr "Mạng của bạn cũng có 5 GHz: nối máy này vào đó để nhanh hơn và ít nhiễu hơn."
+
+#: netops/collectors/wifi.py:133
+msgid "The 2.4 GHz band around you is very busy ({n} networks). If the router supports it, turn on 5 GHz."
+msgstr "Băng 2,4 GHz quanh bạn rất đông ({n} mạng). Nếu router hỗ trợ, hãy bật 5 GHz."
+
+#: netops/collectors/wifi.py:138
+msgid "{n} neighbouring networks use the same {band} GHz channel {ch}. Choose another channel in the router settings."
+msgstr "{n} mạng lân cận dùng cùng kênh {ch} băng {band} GHz. Chọn kênh khác trong cài đặt router."
+
+#: netops/collectors/wifi.py:142
+msgid "Weak Wi-Fi signal on this PC ({pct}%): move closer to the router, or add a mesh point or a cable."
+msgstr "Sóng Wi-Fi trên máy này yếu ({pct}%): lại gần router, hoặc thêm điểm mesh hay dây mạng."
+
+#: netops/core/data_usage.py:105
+msgid "GB"
+msgstr "GB"
+
+#: netops/core/data_usage.py:105
+msgid "KB"
+msgstr "KB"
+
+#: netops/core/data_usage.py:105
+msgid "MB"
+msgstr "MB"
+
+#: netops/core/data_usage.py:116
+msgid "B"
+msgstr "B"
+
+#: netops/core/elevate.py:72
+msgid "Dead Zone Optimizer runs only on Windows"
+msgstr "Dead Zone Optimizer chỉ chạy trên Windows"
+
+#: netops/core/elevate.py:78
+#: netops/gui/instal.py:146
+msgid "File is corrupted: hash mismatch"
+msgstr "Tệp bị hỏng: mã băm không khớp"
+
+#: netops/core/elevate.py:83
+msgid "Administrator rights were not granted, the Optimizer was not started"
+msgstr "Chưa cấp quyền quản trị, Optimizer không được chạy"
+
+#: netops/core/elevate.py:85
+msgid "Windows could not start the file (code {code})"
+msgstr "Windows không thể chạy tệp (mã {code})"
+
+#: netops/core/labels.py:145
+msgid "Hop {n}: no response"
+msgstr "Chặng {n}: không phản hồi"
+
+#: netops/core/labels.py:22
+msgid "Link down"
+msgstr "Liên kết mất"
+
+#: netops/core/labels.py:22
+msgid "Link up"
+msgstr "Liên kết có lại"
+
+#: netops/core/labels.py:22
+msgid "Link warning"
+msgstr "Cảnh báo liên kết"
+
+#: netops/core/labels.py:23
+msgid "Link critical"
+msgstr "Liên kết nghiêm trọng"
+
+#: netops/core/labels.py:23
+msgid "Link normal"
+msgstr "Liên kết bình thường"
+
+#: netops/core/labels.py:24
+msgid "New node"
+msgstr "Nút mới"
+
+#: netops/core/labels.py:24
+msgid "Node offline"
+msgstr "Nút ngoại tuyến"
+
+#: netops/core/labels.py:24
+msgid "Node online"
+msgstr "Nút trực tuyến"
+
+#: netops/core/labels.py:25
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "Latency"
+msgstr "Độ trễ"
+
+#: netops/core/labels.py:25
+#: netops/core/notify_policy.py:44
+msgid "Packet loss"
+msgstr "Mất gói"
+
+#: netops/core/labels.py:25
+msgid "Speed test"
+msgstr "Đo tốc độ"
+
+#: netops/core/labels.py:26
+msgid "System"
+msgstr "Hệ thống"
+
+#: netops/core/labels.py:30
+msgid "PC"
+msgstr "Máy tính"
+
+#: netops/core/labels.py:30
+msgid "Phone"
+msgstr "Điện thoại"
+
+#: netops/core/labels.py:30
+msgid "Router"
+msgstr "Router"
+
+#: netops/core/labels.py:30
+msgid "Switch"
+msgstr "Switch"
+
+#: netops/core/labels.py:30
+msgid "TV"
+msgstr "TV"
+
+#: netops/core/labels.py:31
+msgid "Hop"
+msgstr "Chặng"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:55
+#: netops/core/labels.py:56
+msgid "Internet"
+msgstr "Internet"
+
+#: netops/core/labels.py:31
+msgid "IoT"
+msgstr "IoT"
+
+#: netops/core/labels.py:31
+#: netops/core/labels.py:36
+#: netops/core/labels.py:39
+msgid "Unknown"
+msgstr "Không rõ"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: netops/core/labels.py:35
+msgid "Virtual"
+msgstr "Ảo"
+
+#: netops/core/labels.py:35
+msgid "WAN"
+msgstr "WAN"
+
+#: netops/core/labels.py:35
+#: netops/gui/main_window.py:1255
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Offline"
+msgstr "Ngoại tuyến"
+
+#: netops/core/labels.py:39
+#: netops/gui/devices_tab.py:368
+msgid "Online"
+msgstr "Trực tuyến"
+
+#: netops/core/labels.py:42
+msgid "Critical"
+msgstr "Nghiêm trọng"
+
+#: netops/core/labels.py:42
+msgid "Down"
+msgstr "Ngừng"
+
+#: netops/core/labels.py:42
+#: netops/gui/dashboard.py:1910
+msgid "OK"
+msgstr "Ổn"
+
+#: netops/core/labels.py:42
+msgid "Warning"
+msgstr "Cảnh báo"
+
+#: netops/core/labels.py:48
+#: netops/core/labels.py:49
+#: netops/core/labels.py:50
+msgid "Unknown vendor"
+msgstr "Hãng không rõ"
+
+#: netops/core/labels.py:51
+#: netops/core/labels.py:52
+msgid "Private address"
+msgstr "Địa chỉ riêng"
+
+#: netops/core/labels.py:57
+#: netops/core/labels.py:58
+msgid "ISP router / CGNAT"
+msgstr "Router nhà mạng / CGNAT"
+
+#: netops/core/labels.py:59
+#: netops/core/labels.py:60
+msgid "ISP router (double NAT)"
+msgstr "Router nhà mạng (NAT kép)"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Info"
+msgstr "Thông tin"
+
+#: netops/core/labels.py:74
+msgctxt "event level"
+msgid "Warning"
+msgstr "Cảnh báo"
+
+#: netops/core/labels.py:75
+msgctxt "event level"
+msgid "Critical"
+msgstr "Nghiêm trọng"
+
+#: netops/core/messages.py:25
+msgid "Device is back online: {name}"
+msgstr "Thiết bị trực tuyến trở lại: {name}"
+
+#: netops/core/messages.py:26
+msgid "New device detected: {name} ({vendor})"
+msgstr "Phát hiện thiết bị mới: {name} ({vendor})"
+
+#: netops/core/messages.py:27
+msgid "New device detected: {name} ({vendor}) - possibly the same as {match}"
+msgstr "Phát hiện thiết bị mới: {name} ({vendor}) - có thể trùng với {match}"
+
+#: netops/core/messages.py:28
+msgid "Device not responding: {name}"
+msgstr "Thiết bị không phản hồi: {name}"
+
+#: netops/core/messages.py:29
+msgid "Measured link capacity: {mbps} Mbps"
+msgstr "Dung lượng đường truyền đo được: {mbps} Mbps"
+
+#: netops/core/messages.py:30
+msgid "Measured link capacity (iperf3): download {down} Mbps, upload {up} Mbps"
+msgstr "Dung lượng đo được (iperf3): tải xuống {down} Mbps, tải lên {up} Mbps"
+
+#: netops/core/messages.py:31
+msgid "Link {id}: load back to normal ({util}%)"
+msgstr "Liên kết {id}: tải đã bình thường ({util}%)"
+
+#: netops/core/messages.py:32
+msgid "Link {id}: utilization {util}% > {thr}%"
+msgstr "Liên kết {id}: sử dụng {util}% > {thr}%"
+
+#: netops/core/messages.py:33
+msgid "Link {id}: CRITICAL utilization {util}% > {thr}%"
+msgstr "Liên kết {id}: sử dụng NGHIÊM TRỌNG {util}% > {thr}%"
+
+#: netops/core/messages.py:34
+msgid "Link {id}: no connectivity"
+msgstr "Liên kết {id}: không có kết nối"
+
+#: netops/core/messages.py:35
+msgid "Node {name} appeared on the network"
+msgstr "Nút {name} xuất hiện trong mạng"
+
+#: netops/core/messages.py:36
+msgid "Node {name} is unreachable"
+msgstr "Không liên lạc được nút {name}"
+
+#: netops/core/messages.py:37
+msgid "Node {name}: state unknown"
+msgstr "Nút {name}: không rõ trạng thái"
+
+#: netops/core/messages.py:39
+msgid "High latency to {target}: {rtt} ms > {thr} ms"
+msgstr "Độ trễ cao tới {target}: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:40
+msgid "CRITICAL latency to {target}: {rtt} ms > {thr} ms"
+msgstr "Độ trễ NGHIÊM TRỌNG tới {target}: {rtt} ms > {thr} ms"
+
+#: netops/core/messages.py:41
+msgid "Latency to {target} back to normal ({rtt} ms)"
+msgstr "Độ trễ tới {target} đã bình thường ({rtt} ms)"
+
+#: netops/core/messages.py:42
+msgid "Packet loss to {target}: {loss}% > {thr}%"
+msgstr "Mất gói tới {target}: {loss}% > {thr}%"
+
+#: netops/core/messages.py:43
+msgid "CRITICAL packet loss to {target}: {loss}% > {thr}%"
+msgstr "Mất gói NGHIÊM TRỌNG tới {target}: {loss}% > {thr}%"
+
+#: netops/core/messages.py:44
+msgid "Packet loss to {target} back to normal ({loss}%)"
+msgstr "Mất gói tới {target} đã bình thường ({loss}%)"
+
+#: netops/core/messages.py:46
+msgid "Metered connection: the speed test is paused and the route is traced less often"
+msgstr "Kết nối tính lưu lượng: tạm dừng đo tốc độ, dò tuyến thưa hơn"
+
+#: netops/core/messages.py:47
+msgid "Unmetered connection: the speed test and route tracing are back to normal"
+msgstr "Kết nối không giới hạn: đo tốc độ và dò tuyến trở lại bình thường"
+
+#: netops/core/messages.py:48
+msgid "IPv4 is unavailable: latency and the route are measured over IPv6"
+msgstr "Không có IPv4: đo độ trễ và tuyến qua IPv6"
+
+#: netops/core/messages.py:49
+msgid "IPv4 is available again"
+msgstr "IPv4 đã có lại"
+
+#: netops/core/messages.py:50
+msgid "Mobile data this month: {used} of {limit} ({pct}%)"
+msgstr "Dữ liệu di động tháng này: {used} trên {limit} ({pct}%)"
+
+#: netops/core/messages.py:51
+msgid "Mobile data limit reached: {used} of {limit} this month"
+msgstr "Đã đạt giới hạn dữ liệu di động: {used} trên {limit} tháng này"
+
+#: netops/core/messages.py:53
+msgid "No connection to the gateway {ip}: this PC is cut off from the local network"
+msgstr "Không kết nối được cổng mạng {ip}: máy này bị tách khỏi mạng nội bộ"
+
+#: netops/core/messages.py:54
+msgid "Connection to the gateway {ip} restored"
+msgstr "Đã khôi phục kết nối tới cổng mạng {ip}"
+
+#: netops/core/messages.py:55
+msgid "No internet connection: the gateway responds, but DNS and external hosts do not"
+msgstr "Không có internet: cổng mạng phản hồi nhưng DNS và máy chủ ngoài thì không"
+
+#: netops/core/messages.py:56
+msgid "Internet connection restored"
+msgstr "Đã khôi phục internet"
+
+#: netops/core/messages.py:58
+msgid "Unusual latency to {target}: {value} ms (usually about {usual} ms at this hour)"
+msgstr "Độ trễ bất thường tới {target}: {value} ms (giờ này thường khoảng {usual} ms)"
+
+#: netops/core/messages.py:59
+msgid "Unusual packet loss to {target}: {value}% (usually about {usual}% at this hour)"
+msgstr "Mất gói bất thường tới {target}: {value}% (giờ này thường khoảng {usual}%)"
+
+#: netops/core/messages.py:60
+msgid "Unusual traffic: {value} Mbps (usually about {usual} Mbps at this hour)"
+msgstr "Lưu lượng bất thường: {value} Mbps (giờ này thường khoảng {usual} Mbps)"
+
+#: netops/core/messages.py:61
+msgid "New device detected at night: {name} ({vendor})"
+msgstr "Phát hiện thiết bị mới vào ban đêm: {name} ({vendor})"
+
+#: netops/core/messages.py:62
+msgid "New device detected at night: {name} ({vendor}) - possibly the same as {match}"
+msgstr "Phát hiện thiết bị mới vào ban đêm: {name} ({vendor}) - có thể trùng với {match}"
+
+#: netops/core/messages.py:67
+msgid "the gateway"
+msgstr "cổng mạng"
+
+#: netops/core/messages.py:68
+#: netops/core/protocol_stats.py:28
+msgid "DNS"
+msgstr "DNS"
+
+#: netops/core/messages.py:69
+msgid "the internet"
+msgstr "internet"
+
+#: netops/core/notify_policy.py:39
+msgid "New device"
+msgstr "Thiết bị mới"
+
+#: netops/core/notify_policy.py:40
+msgid "Device back online"
+msgstr "Thiết bị trực tuyến lại"
+
+#: netops/core/notify_policy.py:41
+msgid "Device lost"
+msgstr "Mất thiết bị"
+
+#: netops/core/notify_policy.py:42
+msgid "Links and failures"
+msgstr "Liên kết và sự cố"
+
+#: netops/core/notify_policy.py:43
+msgid "High latency"
+msgstr "Độ trễ cao"
+
+#: netops/core/notify_policy.py:45
+msgid "Mobile data limit"
+msgstr "Giới hạn dữ liệu di động"
+
+#: netops/core/notify_policy.py:46
+msgid "Unusual activity"
+msgstr "Hoạt động bất thường"
+
+#: netops/core/notify_policy.py:47
+msgid "Capacity measured"
+msgstr "Đã đo dung lượng"
+
+#: netops/core/notify_policy.py:48
+msgid "System messages"
+msgstr "Thông báo hệ thống"
+
+#: netops/core/protocol_stats.py:26
+msgid "HTTPS (web)"
+msgstr "HTTPS (web)"
+
+#: netops/core/protocol_stats.py:27
+msgid "QUIC (video, Google)"
+msgstr "QUIC (video, Google)"
+
+#: netops/core/protocol_stats.py:29
+msgid "HTTP"
+msgstr "HTTP"
+
+#: netops/core/protocol_stats.py:30
+msgid "Games"
+msgstr "Trò chơi"
+
+#: netops/core/protocol_stats.py:31
+msgid "Other"
+msgstr "Khác"
+
+#: netops/gui/dashboard.py:103
+msgid "Full area"
+msgstr "Toàn vùng"
+
+#: netops/gui/dashboard.py:104
+#: netops/gui/dashboard.py:1608
+msgid "Top half"
+msgstr "Nửa trên"
+
+#: netops/gui/dashboard.py:105
+#: netops/gui/dashboard.py:1609
+msgid "Bottom half"
+msgstr "Nửa dưới"
+
+#: netops/gui/dashboard.py:106
+msgid "Left half"
+msgstr "Nửa trái"
+
+#: netops/gui/dashboard.py:107
+msgid "Right half"
+msgstr "Nửa phải"
+
+#: netops/gui/dashboard.py:108
+msgid "Top-left quarter"
+msgstr "Góc phần tư trên trái"
+
+#: netops/gui/dashboard.py:109
+msgid "Top-right quarter"
+msgstr "Góc phần tư trên phải"
+
+#: netops/gui/dashboard.py:110
+msgid "Bottom-left quarter"
+msgstr "Góc phần tư dưới trái"
+
+#: netops/gui/dashboard.py:111
+msgid "Bottom-right quarter"
+msgstr "Góc phần tư dưới phải"
+
+#: netops/gui/dashboard.py:1152
+msgid "No Wi-Fi connection: the signal appears when this PC uses Wi-Fi."
+msgstr "Không có Wi-Fi: sóng hiện khi máy này dùng Wi-Fi."
+
+#: netops/gui/dashboard.py:1268
+#: netops/gui/dashboard.py:1526
+msgid "Download"
+msgstr "Tải xuống"
+
+#: netops/gui/dashboard.py:1269
+#: netops/gui/dashboard.py:1527
+msgid "Upload"
+msgstr "Tải lên"
+
+#: netops/gui/dashboard.py:1272
+#: netops/gui/dashboard.py:1530
+msgid "Packet Loss"
+msgstr "Mất gói"
+
+#: netops/gui/dashboard.py:1273
+#: netops/gui/dashboard.py:1531
+msgid "Devices"
+msgstr "Thiết bị"
+
+#: netops/gui/dashboard.py:1288
+#: netops/gui/dashboard.py:1533
+msgid "Traffic Source:"
+msgstr "Nguồn lưu lượng:"
+
+#: netops/gui/dashboard.py:1293
+#: netops/gui/dashboard.py:1550
+msgid "Local PC"
+msgstr "Máy này"
+
+#: netops/gui/dashboard.py:1294
+#: netops/gui/dashboard.py:1551
+msgid "Router WAN"
+msgstr "WAN của router"
+
+#: netops/gui/dashboard.py:1299
+#: netops/gui/dashboard.py:1300
+msgid "Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."
+msgstr "Nguồn lưu lượng\nBiểu đồ và thẻ hiển thị: card mạng của máy này hay bộ đếm WAN của router."
+
+#: netops/gui/dashboard.py:1307
+#: netops/gui/dashboard.py:1534
+msgid "Period:"
+msgstr "Khoảng:"
+
+#: netops/gui/dashboard.py:1317
+#: netops/gui/dashboard.py:1318
+msgid "Period\nTime range for the average and maximum values and the charts."
+msgstr "Khoảng thời gian\nDùng cho giá trị trung bình, lớn nhất và biểu đồ."
+
+#: netops/gui/dashboard.py:1322
+#: netops/gui/dashboard.py:1535
+msgid "Chart Windows"
+msgstr "Cửa sổ biểu đồ"
+
+#: netops/gui/dashboard.py:1325
+#: netops/gui/dashboard.py:1536
+msgid "Open or close chart windows"
+msgstr "Mở hoặc đóng cửa sổ biểu đồ"
+
+#: netops/gui/dashboard.py:1347
+#: netops/gui/dashboard.py:1537
+msgid "Layout"
+msgstr "Bố cục"
+
+#: netops/gui/dashboard.py:1350
+#: netops/gui/dashboard.py:1538
+msgid "Arrange open chart windows"
+msgstr "Sắp xếp các cửa sổ biểu đồ đang mở"
+
+#: netops/gui/dashboard.py:1363
+msgid "Download\nHow much data this PC receives right now. Below - the average and the maximum."
+msgstr "Tải xuống\nLượng dữ liệu máy này đang nhận. Bên dưới: trung bình và lớn nhất."
+
+#: netops/gui/dashboard.py:1364
+msgid "Upload\nHow much data this PC sends right now. Below - the average and the maximum."
+msgstr "Tải lên\nLượng dữ liệu máy này đang gửi. Bên dưới: trung bình và lớn nhất."
+
+#: netops/gui/dashboard.py:1365
+msgid "RTT (latency)\nTime for a packet to reach a host and come back, in milliseconds. Lower is better."
+msgstr "RTT (độ trễ)\nThời gian gói đi tới máy chủ và quay về, tính bằng mili giây. Càng thấp càng tốt."
+
+#: netops/gui/dashboard.py:1366
+msgid "Jitter\nHow much the latency varies between packets. High jitter spoils calls and games."
+msgstr "Jitter\nĐộ trễ dao động giữa các gói. Jitter cao làm hỏng cuộc gọi và trò chơi."
+
+#: netops/gui/dashboard.py:1367
+msgid "Packet loss\nShare of ping packets that got no answer. Even a few percent are noticeable."
+msgstr "Mất gói\nTỷ lệ gói ping không có phản hồi. Vài phần trăm đã nhận thấy."
+
+#: netops/gui/dashboard.py:1368
+msgid "Devices\nHow many devices of your network are online now."
+msgstr "Thiết bị\nSố thiết bị trong mạng đang trực tuyến."
+
+#: netops/gui/dashboard.py:1369
+msgid "Utilization\nHow full the link is compared with its capacity. Above 70% - warning, above 90% - critical."
+msgstr "Mức sử dụng\nĐộ đầy của liên kết so với dung lượng. Trên 70% cảnh báo, trên 90% nghiêm trọng."
+
+#: netops/gui/dashboard.py:143
+#: netops/gui/dashboard.py:316
+msgid "s"
+msgstr "giây"
+
+#: netops/gui/dashboard.py:1528
+msgid "RTT"
+msgstr "RTT"
+
+#: netops/gui/dashboard.py:1607
+msgid "Full chart workspace"
+msgstr "Toàn bộ vùng biểu đồ"
+
+#: netops/gui/dashboard.py:1706
+msgid "Choose a chart to fill the remaining area"
+msgstr "Chọn biểu đồ để lấp phần còn lại"
+
+#: netops/gui/dashboard.py:1860
+msgid "Select Time Period"
+msgstr "Chọn khoảng thời gian"
+
+#: netops/gui/dashboard.py:1896
+msgid "Start:"
+msgstr "Bắt đầu:"
+
+#: netops/gui/dashboard.py:1900
+msgid "End:"
+msgstr "Kết thúc:"
+
+#: netops/gui/dashboard.py:1911
+#: netops/gui/feedback_dialog.py:98
+#: netops/gui/recommendations.py:636
+msgid "Cancel"
+msgstr "Hủy"
+
+#: netops/gui/dashboard.py:2169
+msgid "avg {avg}"
+msgstr "TB {avg}"
+
+#: netops/gui/dashboard.py:2184
+#: netops/gui/dashboard.py:2125
+#: netops/gui/dashboard.py:2129
+msgid "avg {avg} · max {max}"
+msgstr "TB {avg} · cao nhất {max}"
+
+#: netops/gui/dashboard.py:2287
+msgid "Collecting data: traffic appears after the second reading of the router counters (about a minute)."
+msgstr "Đang thu dữ liệu: lưu lượng hiện sau lần đọc thứ hai bộ đếm router (khoảng một phút)."
+
+#: netops/gui/dashboard.py:2290
+msgid "The router does not report traffic per device. Supported: MikroTik, OpenWrt (Wi-Fi clients), Keenetic, UniFi, ASUS (firmware 388+)."
+msgstr "Router không báo lưu lượng theo thiết bị. Hỗ trợ: MikroTik, OpenWrt (máy Wi-Fi), Keenetic, UniFi, ASUS (firmware 388+)."
+
+#: netops/gui/dashboard.py:2298
+msgid "Turn on «Real packet capture» in the settings (requires Npcap): the breakdown is built from packet headers of this PC."
+msgstr "Bật «Bắt gói tin thật» trong cài đặt (cần Npcap): phân loại dựa trên tiêu đề gói của máy này."
+
+#: netops/gui/dashboard.py:2298
+msgid "Waiting for packets…"
+msgstr "Đang chờ gói tin…"
+
+#: netops/gui/dashboard.py:243
+msgid "Click to hide or show this channel"
+msgstr "Bấm để ẩn hoặc hiện kênh này"
+
+#: netops/gui/dashboard.py:303
+msgid "Gbps"
+msgstr "Gbps"
+
+#: netops/gui/dashboard.py:307
+msgid "Kbps"
+msgstr "Kbps"
+
+#: netops/gui/dashboard.py:308
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "bps"
+msgstr "bps"
+
+#: netops/gui/dashboard.py:317
+#: netops/gui/dashboard.py:757
+#: netops/gui/dashboard.py:803
+msgid "ms"
+msgstr "ms"
+
+#: netops/gui/dashboard.py:481
+#: netops/gui/dashboard.py:681
+#: netops/gui/dashboard.py:718
+msgid "Utilization"
+msgstr "Mức sử dụng"
+
+#: netops/gui/dashboard.py:568
+#: netops/gui/dashboard.py:619
+msgid "Speed"
+msgstr "Tốc độ"
+
+#: netops/gui/dashboard.py:585
+#: netops/gui/dashboard.py:609
+msgid "Download (Rx)"
+msgstr "Tải xuống (Rx)"
+
+#: netops/gui/dashboard.py:589
+#: netops/gui/dashboard.py:610
+msgid "Upload (Tx)"
+msgstr "Tải lên (Tx)"
+
+#: netops/gui/dashboard.py:63
+msgid "Real-time"
+msgstr "Thời gian thực"
+
+#: netops/gui/dashboard.py:64
+msgid "1 minute"
+msgstr "1 phút"
+
+#: netops/gui/dashboard.py:65
+msgid "15 minutes"
+msgstr "15 phút"
+
+#: netops/gui/dashboard.py:66
+msgid "1 hour"
+msgstr "1 giờ"
+
+#: netops/gui/dashboard.py:67
+msgid "1 day"
+msgstr "1 ngày"
+
+#: netops/gui/dashboard.py:68
+msgid "Custom..."
+msgstr "Tùy chọn..."
+
+#: netops/gui/dashboard.py:69
+msgid "All time"
+msgstr "Toàn bộ"
+
+#: netops/gui/dashboard.py:76
+msgid "Traffic Speed"
+msgstr "Tốc độ lưu lượng"
+
+#: netops/gui/dashboard.py:77
+msgid "Channel Utilization"
+msgstr "Mức dùng kênh"
+
+#: netops/gui/dashboard.py:78
+msgid "Latency (RTT)"
+msgstr "Độ trễ (RTT)"
+
+#: netops/gui/dashboard.py:79
+msgctxt "chart title"
+msgid "Jitter"
+msgstr "Jitter"
+
+#: netops/gui/dashboard.py:80
+msgctxt "chart title"
+msgid "Packet Loss"
+msgstr "Mất gói"
+
+#: netops/gui/dashboard.py:81
+msgid "Top devices by traffic"
+msgstr "Thiết bị dùng nhiều nhất"
+
+#: netops/gui/dashboard.py:82
+msgid "Traffic by protocol"
+msgstr "Lưu lượng theo giao thức"
+
+#: netops/gui/dashboard.py:83
+msgid "Wi-Fi signal of this PC"
+msgstr "Sóng Wi-Fi của máy này"
+
+#: netops/gui/dashboard.py:850
+#: netops/gui/dashboard.py:887
+#: netops/gui/dashboard.py:1271
+msgid "Jitter"
+msgstr "Jitter"
+
+#: netops/gui/dashboard.py:90
+msgid "Auto arrange"
+msgstr "Tự sắp xếp"
+
+#: netops/gui/dashboard.py:91
+msgid "Side by side, 2 columns"
+msgstr "Cạnh nhau, 2 cột"
+
+#: netops/gui/dashboard.py:92
+msgid "3 columns"
+msgstr "3 cột"
+
+#: netops/gui/dashboard.py:93
+msgid "2 top + 1 bottom centered"
+msgstr "2 trên + 1 dưới ở giữa"
+
+#: netops/gui/dashboard.py:936
+#: netops/gui/dashboard.py:974
+msgid "Loss"
+msgstr "Mất gói"
+
+#: netops/gui/dashboard.py:94
+msgid "2×2 — four windows"
+msgstr "2×2 — bốn cửa sổ"
+
+#: netops/gui/dashboard.py:95
+msgid "Focus + side windows"
+msgstr "Chính + cửa sổ bên"
+
+#: netops/gui/dashboard.py:96
+msgid "Cascade"
+msgstr "Xếp tầng"
+
+#: netops/gui/device_edit_dialog.py:29
+msgctxt "dialog title"
+msgid "Edit device"
+msgstr "Sửa thiết bị"
+
+#: netops/gui/device_edit_dialog.py:33
+msgid "Name (leave empty to use the detected one):"
+msgstr "Tên (để trống để dùng tên phát hiện được):"
+
+#: netops/gui/device_edit_dialog.py:39
+#: netops/gui/feedback_dialog.py:60
+msgid "Type:"
+msgstr "Loại:"
+
+#: netops/gui/device_edit_dialog.py:42
+msgid "Detected automatically ({type})"
+msgstr "Tự phát hiện ({type})"
+
+#: netops/gui/device_edit_dialog.py:51
+msgid "Notes:"
+msgstr "Ghi chú:"
+
+#: netops/gui/device_edit_dialog.py:57
+msgid "This is my own device (trusted)"
+msgstr "Đây là thiết bị của tôi (tin cậy)"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "No"
+msgstr "Không"
+
+#: netops/gui/devices_tab.py:157
+#: netops/gui/topology.py:702
+msgid "Yes"
+msgstr "Có"
+
+#: netops/gui/devices_tab.py:299
+msgid "Mark all as own\nEvery device seen now becomes yours; unknown ones will be new from now on."
+msgstr "Đánh dấu tất cả là của tôi\nMọi thiết bị đang thấy thành của bạn; thiết bị lạ từ nay được coi là mới."
+
+#: netops/gui/devices_tab.py:303
+msgid "Search\nFind devices by name, IP, MAC or vendor."
+msgstr "Tìm kiếm\nTìm thiết bị theo tên, IP, MAC hoặc hãng."
+
+#: netops/gui/devices_tab.py:304
+msgid "Type filter\nShow only devices of one kind."
+msgstr "Lọc theo loại\nChỉ hiện một loại thiết bị."
+
+#: netops/gui/devices_tab.py:305
+msgid "State filter\nShow only online or only offline devices."
+msgstr "Lọc theo trạng thái\nChỉ hiện thiết bị trực tuyến hoặc ngoại tuyến."
+
+#: netops/gui/devices_tab.py:306
+msgid "Own filter\nShow your devices or unknown ones."
+msgstr "Lọc sở hữu\nHiện thiết bị của bạn hoặc thiết bị lạ."
+
+#: netops/gui/devices_tab.py:307
+msgid "Private MAC\nShow only devices that use a random (private) MAC address."
+msgstr "MAC riêng tư\nChỉ hiện thiết bị dùng MAC ngẫu nhiên (riêng tư)."
+
+#: netops/gui/devices_tab.py:335
+msgid "Devices\nHow many devices are shown with the current filters."
+msgstr "Thiết bị\nSố thiết bị đang hiện với bộ lọc này."
+
+#: netops/gui/devices_tab.py:35
+msgid "Own"
+msgstr "Của tôi"
+
+#: netops/gui/devices_tab.py:36
+#: netops/gui/topology.py:723
+msgid "Last Active"
+msgstr "Hoạt động gần nhất"
+
+#: netops/gui/devices_tab.py:36
+msgid "Online, 7 days"
+msgstr "Trực tuyến, 7 ngày"
+
+#: netops/gui/devices_tab.py:36
+msgid "Traffic, 24 h"
+msgstr "Lưu lượng, 24 giờ"
+
+#: netops/gui/devices_tab.py:365
+msgid "Search: name, IP, MAC, vendor…"
+msgstr "Tìm: tên, IP, MAC, hãng…"
+
+#: netops/gui/devices_tab.py:366
+#: netops/gui/events.py:221
+msgid "All types"
+msgstr "Mọi loại"
+
+#: netops/gui/devices_tab.py:368
+msgid "Any state"
+msgstr "Mọi trạng thái"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own and unknown"
+msgstr "Của tôi và lạ"
+
+#: netops/gui/devices_tab.py:369
+msgid "Own only"
+msgstr "Chỉ của tôi"
+
+#: netops/gui/devices_tab.py:369
+msgid "Unknown only"
+msgstr "Chỉ thiết bị lạ"
+
+#: netops/gui/devices_tab.py:370
+msgid "Private MAC only"
+msgstr "Chỉ MAC riêng tư"
+
+#: netops/gui/devices_tab.py:371
+#: netops/gui/devices_tab.py:448
+msgid "Mark all as own"
+msgstr "Đánh dấu tất cả là của tôi"
+
+#: netops/gui/devices_tab.py:39
+msgid "Name\nName you gave the device, or the one the device reports."
+msgstr "Tên\nTên bạn đặt, hoặc tên thiết bị báo."
+
+#: netops/gui/devices_tab.py:40
+msgid "Type\nKind of device: phone, PC, TV, router and so on (can be set by hand)."
+msgstr "Loại\nKiểu thiết bị: điện thoại, máy tính, TV, router v.v. (có thể đặt tay)."
+
+#: netops/gui/devices_tab.py:409
+msgid "Devices: {n}"
+msgstr "Thiết bị: {n}"
+
+#: netops/gui/devices_tab.py:41
+msgid "Vendor\nManufacturer of the network card, found by the MAC address."
+msgstr "Hãng\nHãng sản xuất card mạng, tra theo địa chỉ MAC."
+
+#: netops/gui/devices_tab.py:42
+msgid "Model\nDevice model, if it reports one itself."
+msgstr "Mẫu máy\nMẫu thiết bị, nếu nó báo."
+
+#: netops/gui/devices_tab.py:43
+msgid "IP address\nAddress of the device in your network; the router may change it."
+msgstr "Địa chỉ IP\nĐịa chỉ thiết bị trong mạng; router có thể đổi."
+
+#: netops/gui/devices_tab.py:44
+msgid "MAC address\nHardware address of the network card; phones may use a random one."
+msgstr "Địa chỉ MAC\nĐịa chỉ phần cứng của card mạng; điện thoại có thể dùng địa chỉ ngẫu nhiên."
+
+#: netops/gui/devices_tab.py:449
+msgid "Mark {n} unknown devices as your own?"
+msgstr "Đánh dấu {n} thiết bị lạ là của bạn?"
+
+#: netops/gui/devices_tab.py:45
+msgid "State\nOnline if the device answered the last scans, otherwise offline."
+msgstr "Trạng thái\nTrực tuyến nếu thiết bị trả lời các lần quét gần đây, nếu không là ngoại tuyến."
+
+#: netops/gui/devices_tab.py:46
+msgid "Own\nWhether you marked the device as yours. Others are treated as unknown."
+msgstr "Của tôi\nBạn đã đánh dấu thiết bị là của mình chưa. Còn lại coi là lạ."
+
+#: netops/gui/devices_tab.py:461
+#: netops/gui/topology.py:633
+#: netops/gui/topology.py:646
+msgid "Edit…"
+msgstr "Sửa…"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as own"
+msgstr "Đánh dấu của tôi"
+
+#: netops/gui/devices_tab.py:463
+msgid "Mark as unknown"
+msgstr "Đánh dấu là lạ"
+
+#: netops/gui/devices_tab.py:47
+msgid "Online, 7 days\nHow long the device was in the network during the last week."
+msgstr "Trực tuyến, 7 ngày\nThời gian thiết bị có trong mạng tuần qua."
+
+#: netops/gui/devices_tab.py:48
+msgid "Traffic, 24 h\nDownloaded and uploaded for a day. Only routers with per-device counters."
+msgstr "Lưu lượng, 24 giờ\nTải xuống và tải lên trong một ngày. Chỉ router đếm theo thiết bị."
+
+#: netops/gui/devices_tab.py:49
+msgid "Last active\nWhen the device was seen for the last time."
+msgstr "Hoạt động gần nhất\nLần cuối thấy thiết bị."
+
+#: netops/gui/events.py:105
+#: netops/gui/events.py:258
+msgid "Search: device, address, text, date or time…"
+msgstr "Tìm: thiết bị, địa chỉ, nội dung, ngày hoặc giờ…"
+
+#: netops/gui/events.py:119
+#: netops/gui/events.py:255
+msgid "Reset filters"
+msgstr "Đặt lại bộ lọc"
+
+#: netops/gui/events.py:127
+#: netops/gui/events.py:256
+msgid "From:"
+msgstr "Từ:"
+
+#: netops/gui/events.py:128
+#: netops/gui/events.py:257
+msgid "To:"
+msgstr "Đến:"
+
+#: netops/gui/events.py:152
+msgid "Search\nFind events by device, address, text, date or time."
+msgstr "Tìm kiếm\nTìm sự kiện theo thiết bị, địa chỉ, nội dung, ngày giờ."
+
+#: netops/gui/events.py:153
+msgid "Level filter\nShow events of one importance level."
+msgstr "Lọc theo mức\nHiện sự kiện một mức quan trọng."
+
+#: netops/gui/events.py:154
+msgid "Type filter\nShow events of one kind."
+msgstr "Lọc theo loại\nHiện một loại sự kiện."
+
+#: netops/gui/events.py:155
+msgid "Period\nShow events for today, a week, a month or your own date range."
+msgstr "Khoảng thời gian\nHiện sự kiện hôm nay, một tuần, một tháng hoặc khoảng tự chọn."
+
+#: netops/gui/events.py:156
+msgid "Reset filters\nShow all events again; nothing is deleted."
+msgstr "Đặt lại bộ lọc\nHiện lại mọi sự kiện; không xóa gì."
+
+#: netops/gui/events.py:157
+msgid "Clear log\nDelete all events from the journal (asks for confirmation)."
+msgstr "Xóa nhật ký\nXóa mọi sự kiện (có hỏi xác nhận)."
+
+#: netops/gui/events.py:158
+msgid "From\nStart of the date and time range."
+msgstr "Từ\nĐầu khoảng ngày giờ."
+
+#: netops/gui/events.py:159
+msgid "To\nEnd of the date and time range."
+msgstr "Đến\nCuối khoảng ngày giờ."
+
+#: netops/gui/events.py:160
+msgid "Shown\nHow many events match the filters out of all loaded ones."
+msgstr "Đang hiện\nSố sự kiện đã tải khớp bộ lọc."
+
+#: netops/gui/events.py:200
+msgid "Time\nWhen the event happened."
+msgstr "Thời gian\nLúc sự kiện xảy ra."
+
+#: netops/gui/events.py:201
+msgid "Level\nHow important it is: information, warning or critical."
+msgstr "Mức\nĐộ quan trọng: thông tin, cảnh báo hoặc nghiêm trọng."
+
+#: netops/gui/events.py:202
+msgid "Type\nWhat kind of event it is: device, link, latency, loss and so on."
+msgstr "Loại\nKiểu sự kiện: thiết bị, liên kết, độ trễ, mất gói v.v."
+
+#: netops/gui/events.py:203
+msgid "Object\nDevice or link the event is about."
+msgstr "Đối tượng\nThiết bị hoặc liên kết liên quan."
+
+#: netops/gui/events.py:204
+msgid "Description\nWhat happened, with the measured values."
+msgstr "Mô tả\nĐiều đã xảy ra, kèm số đo."
+
+#: netops/gui/events.py:220
+msgid "All levels"
+msgstr "Mọi mức"
+
+#: netops/gui/events.py:248
+msgid "Description"
+msgstr "Mô tả"
+
+#: netops/gui/events.py:332
+msgid "Nothing found"
+msgstr "Không tìm thấy"
+
+#: netops/gui/events.py:333
+msgid "No events match these filters. Try a wider date range or reset the filters."
+msgstr "Không có sự kiện khớp bộ lọc. Hãy mở rộng khoảng ngày hoặc đặt lại bộ lọc."
+
+#: netops/gui/events.py:353
+msgid "Shown: {shown} of {total}"
+msgstr "Đang hiện: {shown} / {total}"
+
+#: netops/gui/events.py:39
+msgid "30 days"
+msgstr "30 ngày"
+
+#: netops/gui/events.py:39
+msgid "7 days"
+msgstr "7 ngày"
+
+#: netops/gui/events.py:39
+msgid "Today"
+msgstr "Hôm nay"
+
+#: netops/gui/events.py:40
+msgid "Date range…"
+msgstr "Khoảng ngày…"
+
+#: netops/gui/events.py:404
+msgid "Clear the journal"
+msgstr "Xóa nhật ký"
+
+#: netops/gui/events.py:405
+msgid "Delete all events from the journal? This cannot be undone."
+msgstr "Xóa mọi sự kiện khỏi nhật ký? Không thể hoàn tác."
+
+#: netops/gui/events.py:92
+#: netops/gui/events.py:252
+msgid " Event Log"
+msgstr " Nhật ký sự kiện"
+
+#: netops/gui/events.py:96
+#: netops/gui/events.py:253
+msgid " Clear Log"
+msgstr " Xóa nhật ký"
+
+#: netops/gui/events.py:97
+#: netops/gui/events.py:254
+msgid "Delete all events from the journal (asks for confirmation)"
+msgstr "Xóa mọi sự kiện khỏi nhật ký (có hỏi xác nhận)"
+
+#: netops/gui/feedback_dialog.py:119
+msgid "Technical details"
+msgstr "Chi tiết kỹ thuật"
+
+#: netops/gui/feedback_dialog.py:128
+msgid "Please describe the problem, suggestion or question first."
+msgstr "Vui lòng mô tả vấn đề, góp ý hoặc câu hỏi trước."
+
+#: netops/gui/feedback_dialog.py:139
+msgid "Could not open a mail app. Use Gmail, or copy the text and send it to {email}."
+msgstr "Không mở được ứng dụng thư. Dùng Gmail, hoặc sao chép nội dung và gửi tới {email}."
+
+#: netops/gui/feedback_dialog.py:146
+msgid "Copied: paste it into a new letter to {email}."
+msgstr "Đã sao chép: dán vào thư mới gửi {email}."
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Problem or error"
+msgstr "Vấn đề hoặc lỗi"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Question"
+msgstr "Câu hỏi"
+
+#: netops/gui/feedback_dialog.py:23
+msgid "Suggestion"
+msgstr "Góp ý"
+
+#: netops/gui/feedback_dialog.py:32
+#: netops/gui/settings_tab.py:623
+msgid "Contact the developer"
+msgstr "Liên hệ nhà phát triển"
+
+#: netops/gui/feedback_dialog.py:50
+msgid "Describe a problem, a suggestion or a question. The letter opens in your mail app or in Gmail - you will see the whole text before sending it."
+msgstr "Mô tả vấn đề, góp ý hoặc câu hỏi. Thư mở trong ứng dụng thư hoặc Gmail; bạn xem toàn bộ nội dung trước khi gửi."
+
+#: netops/gui/feedback_dialog.py:54
+msgid "Address: {email}"
+msgstr "Địa chỉ: {email}"
+
+#: netops/gui/feedback_dialog.py:69
+msgid "What happened? What did you do before it? What did you expect?"
+msgstr "Chuyện gì xảy ra? Bạn đã làm gì trước đó? Bạn mong đợi điều gì?"
+
+#: netops/gui/feedback_dialog.py:73
+msgid "Add technical details"
+msgstr "Thêm chi tiết kỹ thuật"
+
+#: netops/gui/feedback_dialog.py:77
+msgid "Versions, connection type and router driver state. No IP or MAC addresses and no device names."
+msgstr "Phiên bản, loại kết nối và trạng thái trình điều khiển router. Không có địa chỉ IP, MAC hay tên thiết bị."
+
+#: netops/gui/feedback_dialog.py:94
+msgid "Open in mail app"
+msgstr "Mở trong ứng dụng thư"
+
+#: netops/gui/feedback_dialog.py:96
+msgid "Open in Gmail"
+msgstr "Mở trong Gmail"
+
+#: netops/gui/feedback_dialog.py:97
+msgid "Copy text"
+msgstr "Sao chép nội dung"
+
+#: netops/gui/instal.py:124
+msgid "Download refused: no checksum to verify the file"
+msgstr "Từ chối tải: không có mã kiểm tra để xác minh tệp"
+
+#: netops/gui/instal.py:127
+msgid "Download refused: the address is not HTTPS"
+msgstr "Từ chối tải: địa chỉ không phải HTTPS"
+
+#: netops/gui/instal.py:139
+msgid "Cancelled"
+msgstr "Đã hủy"
+
+#: netops/gui/instal.py:269
+msgid "RETRY"
+msgstr "THỬ LẠI"
+
+#: netops/gui/instal.py:271
+#: netops/gui/instal.py:332
+msgid "CLOSE"
+msgstr "ĐÓNG"
+
+#: netops/gui/instal.py:322
+msgid "Installation complete"
+msgstr "Cài đặt hoàn tất"
+
+#: netops/gui/instal.py:327
+msgid "Dead Zone Optimizer has been started"
+msgstr "Đã chạy Dead Zone Optimizer"
+
+#: netops/gui/instal.py:444
+msgid "The Optimizer is not published yet"
+msgstr "Optimizer chưa được phát hành"
+
+#: netops/gui/instal.py:450
+msgid "Connecting to the server…"
+msgstr "Đang kết nối máy chủ…"
+
+#: netops/gui/instal.py:464
+msgid "Downloading components… {percent}% · {done:.1f} / {total:.1f} MB"
+msgstr "Đang tải thành phần… {percent}% · {done:.1f} / {total:.1f} MB"
+
+#: netops/gui/instal.py:467
+msgid "Downloading components… {done:.1f} MB"
+msgstr "Đang tải thành phần… {done:.1f} MB"
+
+#: netops/gui/instal.py:472
+msgid "Starting the Optimizer: confirm administrator rights…"
+msgstr "Đang chạy Optimizer: xác nhận quyền quản trị…"
+
+#: netops/gui/instal.py:488
+msgid "Error: {message}"
+msgstr "Lỗi: {message}"
+
+#: netops/gui/loading_screen.py:245
+msgid "WELCOME"
+msgstr "CHÀO MỪNG"
+
+#: netops/gui/loading_screen.py:251
+msgid "NETWORK MONITOR"
+msgstr "GIÁM SÁT MẠNG"
+
+#: netops/gui/loading_screen.py:36
+msgid "Preparing the network dashboard"
+msgstr "Đang chuẩn bị bảng điều khiển mạng"
+
+#: netops/gui/loading_screen.py:38
+msgid "Preparing charts and network services…"
+msgstr "Đang chuẩn bị biểu đồ và dịch vụ mạng…"
+
+#: netops/gui/main_window.py:1036
+msgid "Scanning network…"
+msgstr "Đang quét mạng…"
+
+#: netops/gui/main_window.py:1067
+#: netops/gui/main_window.py:1057
+msgid "Loading complete"
+msgstr "Tải xong"
+
+#: netops/gui/main_window.py:1090
+msgid "Gateway not found"
+msgstr "Không tìm thấy cổng mạng"
+
+#: netops/gui/main_window.py:1097
+#: netops/gui/main_window.py:1110
+msgid "Probing…"
+msgstr "Đang dò…"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (Android)"
+msgstr "Điện thoại (Android)"
+
+#: netops/gui/main_window.py:1254
+msgid "Phone (iPhone)"
+msgstr "Điện thoại (iPhone)"
+
+#: netops/gui/main_window.py:1256
+msgid "Mobile modem"
+msgstr "Modem di động"
+
+#: netops/gui/main_window.py:1262
+msgid "Connection type is being determined…"
+msgstr "Đang xác định loại kết nối…"
+
+#: netops/gui/main_window.py:1265
+msgid "metered — the speed test is paused, the route is traced less often"
+msgstr "tính lưu lượng — tạm dừng đo tốc độ, dò tuyến thưa hơn"
+
+#: netops/gui/main_window.py:1268
+msgid "Windows does not report whether it is metered"
+msgstr "Windows không cho biết có tính lưu lượng hay không"
+
+#: netops/gui/main_window.py:1270
+msgid "not metered"
+msgstr "không giới hạn"
+
+#: netops/gui/main_window.py:1272
+msgid "roaming"
+msgstr "chuyển vùng"
+
+#: netops/gui/main_window.py:1274
+msgid "IPv4 is unavailable — measured over IPv6"
+msgstr "Không có IPv4 — đo qua IPv6"
+
+#: netops/gui/main_window.py:1276
+msgid "IPv4 over IPv6 (464XLAT)"
+msgstr "IPv4 qua IPv6 (464XLAT)"
+
+#: netops/gui/main_window.py:1278
+msgid "a phone hotspot has no router interface — this is not an error"
+msgstr "điểm phát từ điện thoại không có giao diện router — đây không phải lỗi"
+
+#: netops/gui/main_window.py:1293
+msgid "excellent"
+msgstr "rất tốt"
+
+#: netops/gui/main_window.py:1293
+msgid "fair"
+msgstr "trung bình"
+
+#: netops/gui/main_window.py:1293
+msgid "good"
+msgstr "tốt"
+
+#: netops/gui/main_window.py:1293
+msgid "poor"
+msgstr "kém"
+
+#: netops/gui/main_window.py:1304
+msgid "Network"
+msgstr "Mạng"
+
+#: netops/gui/main_window.py:1304
+msgid "Operator"
+msgstr "Nhà mạng"
+
+#: netops/gui/main_window.py:1305
+msgid "Band"
+msgstr "Băng tần"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+msgid "{v} dB"
+msgstr "{v} dB"
+
+#: netops/gui/main_window.py:1306
+#: netops/gui/main_window.py:1307
+#: netops/gui/main_window.py:1287
+msgid "{v} dBm"
+msgstr "{v} dBm"
+
+#: netops/gui/main_window.py:1308
+msgid "Roaming"
+msgstr "Chuyển vùng"
+
+#: netops/gui/main_window.py:1309
+msgid "Router counter, month"
+msgstr "Bộ đếm router, tháng"
+
+#: netops/gui/main_window.py:1318
+#: netops/gui/main_window.py:1266
+msgid "metered"
+msgstr "tính lưu lượng"
+
+#: netops/gui/main_window.py:1338
+msgid "Today: {today}\nThis month: {month}"
+msgstr "Hôm nay: {today}\nTháng này: {month}"
+
+#: netops/gui/main_window.py:1374
+msgid "Phone hotspot"
+msgstr "Điểm phát điện thoại"
+
+#: netops/gui/main_window.py:1388
+msgid "Method not found"
+msgstr "Không tìm thấy phương thức"
+
+#: netops/gui/main_window.py:1424
+msgid "Router collector active"
+msgstr "Trình thu từ router đang chạy"
+
+#: netops/gui/main_window.py:1569
+msgid "Packet capture disabled"
+msgstr "Đã tắt bắt gói tin"
+
+#: netops/gui/main_window.py:1689
+msgid "Open Dead Zone"
+msgstr "Mở Dead Zone"
+
+#: netops/gui/main_window.py:1690
+msgid "Pause monitoring"
+msgstr "Tạm dừng giám sát"
+
+#: netops/gui/main_window.py:1690
+msgid "Resume monitoring"
+msgstr "Tiếp tục giám sát"
+
+#: netops/gui/main_window.py:1691
+msgid "Quit"
+msgstr "Thoát"
+
+#: netops/gui/main_window.py:1693
+msgid "monitoring paused"
+msgstr "đang tạm dừng giám sát"
+
+#: netops/gui/main_window.py:1722
+msgid "Monitoring paused"
+msgstr "Đã tạm dừng giám sát"
+
+#: netops/gui/main_window.py:186
+msgid "Collecting network traffic data…"
+msgstr "Đang thu dữ liệu lưu lượng…"
+
+#: netops/gui/main_window.py:187
+msgid "Measuring RTT, jitter and packet loss…"
+msgstr "Đang đo RTT, jitter và mất gói…"
+
+#: netops/gui/main_window.py:188
+msgid "Scanning the local network and building the topology…"
+msgstr "Đang quét mạng nội bộ và dựng sơ đồ…"
+
+#: netops/gui/main_window.py:189
+msgid "Building the route to the internet…"
+msgstr "Đang dựng tuyến ra internet…"
+
+#: netops/gui/main_window.py:190
+msgid "Probing the router…"
+msgstr "Đang dò router…"
+
+#: netops/gui/main_window.py:1900
+msgid "Found {n} devices on the LAN"
+msgstr "Tìm thấy {n} thiết bị trong LAN"
+
+#: netops/gui/main_window.py:1901
+msgid " (+{n} new)"
+msgstr " (+{n} mới)"
+
+#: netops/gui/main_window.py:1902
+msgid " ({n} offline)"
+msgstr " ({n} ngoại tuyến)"
+
+#: netops/gui/main_window.py:191
+msgid "Starting and arranging charts…"
+msgstr "Đang mở và sắp xếp biểu đồ…"
+
+#: netops/gui/main_window.py:1923
+msgid "Router ({driver}): {n} clients"
+msgstr "Router ({driver}): {n} máy khách"
+
+#: netops/gui/main_window.py:1946
+msgid "Traceroute: {paths} targets, {hops} nodes"
+msgstr "Traceroute: {paths} đích, {hops} nút"
+
+#: netops/gui/main_window.py:1988
+msgid "Collectors running"
+msgstr "Các trình thu đang chạy"
+
+#: netops/gui/main_window.py:2026
+msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
+msgstr "Dead Zone tiếp tục giám sát ở khay hệ thống. Thoát từ menu khay."
+
+#: netops/gui/main_window.py:406
+#: netops/gui/main_window.py:792
+msgid " Dashboard"
+msgstr " Tổng quan"
+
+#: netops/gui/main_window.py:407
+#: netops/gui/main_window.py:793
+msgid " Topology"
+msgstr " Sơ đồ mạng"
+
+#: netops/gui/main_window.py:408
+#: netops/gui/main_window.py:794
+msgid " Devices"
+msgstr " Thiết bị"
+
+#: netops/gui/main_window.py:409
+#: netops/gui/main_window.py:795
+msgid " Events"
+msgstr " Sự kiện"
+
+#: netops/gui/main_window.py:410
+#: netops/gui/main_window.py:796
+msgid " Recommendations"
+msgstr " Khuyến nghị"
+
+#: netops/gui/main_window.py:417
+#: netops/gui/main_window.py:797
+msgid " Settings"
+msgstr " Cài đặt"
+
+#: netops/gui/main_window.py:457
+#: netops/gui/main_window.py:801
+msgid " Probe Router"
+msgstr " Dò router"
+
+#: netops/gui/main_window.py:577
+msgid "Gateway:"
+msgstr "Cổng mạng:"
+
+#: netops/gui/main_window.py:578
+msgid "Method:"
+msgstr "Phương thức:"
+
+#: netops/gui/main_window.py:579
+msgid "Interface:"
+msgstr "Giao diện:"
+
+#: netops/gui/main_window.py:580
+msgid "Uptime:"
+msgstr "Đã chạy:"
+
+#: netops/gui/main_window.py:581
+msgid "Devices:"
+msgstr "Thiết bị:"
+
+#: netops/gui/main_window.py:583
+msgid "Connection:"
+msgstr "Kết nối:"
+
+#: netops/gui/main_window.py:584
+msgid "Signal:"
+msgstr "Sóng:"
+
+#: netops/gui/main_window.py:585
+msgid "Mobile data:"
+msgstr "Dữ liệu di động:"
+
+#: netops/gui/main_window.py:614
+#: netops/gui/main_window.py:787
+msgid "Open navigation menu"
+msgstr "Mở menu điều hướng"
+
+#: netops/gui/main_window.py:640
+#: netops/gui/main_window.py:789
+msgid "Settings"
+msgstr "Cài đặt"
+
+#: netops/gui/main_window.py:659
+msgid "Live charts: traffic, ping, signal and devices"
+msgstr "Biểu đồ trực tiếp: lưu lượng, ping, sóng và thiết bị"
+
+#: netops/gui/main_window.py:660
+msgid "Network diagram with devices and the route to the internet"
+msgstr "Sơ đồ mạng với thiết bị và tuyến ra internet"
+
+#: netops/gui/main_window.py:661
+msgid "All devices: search, filters, own names"
+msgstr "Mọi thiết bị: tìm, lọc, đặt tên riêng"
+
+#: netops/gui/main_window.py:662
+msgid "Event journal with filters and search"
+msgstr "Nhật ký sự kiện có lọc và tìm kiếm"
+
+#: netops/gui/main_window.py:663
+msgid "Analysis, what-if tests, reports and advice"
+msgstr "Phân tích, thử giả định, báo cáo và lời khuyên"
+
+#: netops/gui/recommendations.py:104
+msgid "Secure the network perimeter"
+msgstr "Bảo vệ vành đai mạng"
+
+#: netops/gui/recommendations.py:105
+msgid "Enable the SPI firewall on the router. Disable UPnP if you do not need it. Change the default administrator credentials. Update the firmware regularly. Enable Network Address Translation (NAT) and, where possible, an IDS/IPS (Intrusion Detection/Prevention System)."
+msgstr "Bật tường lửa SPI trên router. Tắt UPnP nếu không cần. Đổi tài khoản quản trị mặc định. Cập nhật firmware thường xuyên. Bật NAT và nếu được thì IDS/IPS (phát hiện và ngăn chặn xâm nhập)."
+
+#: netops/gui/recommendations.py:116
+msgid "AI recommendations"
+msgstr "Khuyến nghị AI"
+
+#: netops/gui/recommendations.py:116
+msgid "Free"
+msgstr "Miễn phí"
+
+#: netops/gui/recommendations.py:116
+msgid "QoS Wizard"
+msgstr "Trợ lý QoS"
+
+#: netops/gui/recommendations.py:116
+msgid "Traffic analysis"
+msgstr "Phân tích lưu lượng"
+
+#: netops/gui/recommendations.py:117
+msgid "Click “Analyze Network” to run an automatic topology check. The system will find single points of failure, bottlenecks and unstable nodes."
+msgstr "Bấm «Phân tích mạng» để tự động kiểm tra sơ đồ. Hệ thống tìm điểm lỗi đơn, nút thắt và nút không ổn định."
+
+#: netops/gui/recommendations.py:185
+#: netops/gui/recommendations.py:197
+msgid "Source: {source}"
+msgstr "Nguồn: {source}"
+
+#: netops/gui/recommendations.py:242
+#: netops/gui/recommendations.py:316
+msgid "Automatic network analyzer and optimizer"
+msgstr "Công cụ tự động phân tích và tối ưu mạng"
+
+#: netops/gui/recommendations.py:250
+#: netops/gui/recommendations.py:317
+msgid "Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."
+msgstr "Phân tích sâu sơ đồ mạng, phát hiện nút thắt và điểm lỗi đơn, tự thiết lập QoS và khuyến nghị riêng dựa trên dữ liệu thật của mạng bạn."
+
+#: netops/gui/recommendations.py:273
+#: netops/gui/recommendations.py:319
+msgid "Download\nOptimizer"
+msgstr "Tải\nOptimizer"
+
+#: netops/gui/recommendations.py:331
+msgid "Coming soon — Dead Zone Optimizer download"
+msgstr "Sắp ra mắt — tải Dead Zone Optimizer"
+
+#: netops/gui/recommendations.py:332
+msgid "Download and start Dead Zone Optimizer (administrator rights are required)"
+msgstr "Tải và chạy Dead Zone Optimizer (cần quyền quản trị)"
+
+#: netops/gui/recommendations.py:37
+msgid "Minimize RTT between client and server"
+msgstr "Giảm RTT giữa máy khách và máy chủ"
+
+#: netops/gui/recommendations.py:38
+msgid "Place server resources as close to users as possible. Use a CDN (Content Delivery Network) for static assets. Every 10 ms of RTT lowers TCP throughput by roughly 1–2% because of the window size limit."
+msgstr "Đặt tài nguyên máy chủ càng gần người dùng càng tốt. Dùng CDN (mạng phân phối nội dung) cho tệp tĩnh. Mỗi 10 ms RTT làm giảm thông lượng TCP khoảng 1–2% do giới hạn cửa sổ."
+
+#: netops/gui/recommendations.py:383
+#: netops/gui/recommendations.py:510
+msgid "Analyze Network"
+msgstr "Phân tích mạng"
+
+#: netops/gui/recommendations.py:410
+#: netops/gui/recommendations.py:511
+#: netops/gui/recommendations.py:558
+msgid "Test"
+msgstr "Thử"
+
+#: netops/gui/recommendations.py:424
+#: netops/gui/recommendations.py:513
+#: netops/gui/recommendations.py:630
+msgid "Export report"
+msgstr "Xuất báo cáo"
+
+#: netops/gui/recommendations.py:445
+#: netops/gui/recommendations.py:514
+msgid "Your network analysis"
+msgstr "Phân tích mạng của bạn"
+
+#: netops/gui/recommendations.py:462
+msgid "Analyze network\nCheck links, bottlenecks, Wi-Fi, DNS and the forecast and list advice."
+msgstr "Phân tích mạng\nKiểm tra liên kết, nút thắt, Wi-Fi, DNS, dự báo và liệt kê lời khuyên."
+
+#: netops/gui/recommendations.py:463
+msgid "Test\nTry an extra link or device and see how the network would change."
+msgstr "Thử\nThử thêm liên kết hoặc thiết bị và xem mạng thay đổi thế nào."
+
+#: netops/gui/recommendations.py:464
+msgid "Export report\nSave a report as HTML, PDF or CSV, also for a week or a month."
+msgstr "Xuất báo cáo\nLưu báo cáo HTML, PDF hoặc CSV, cả theo tuần hay tháng."
+
+#: netops/gui/recommendations.py:465
+msgid "Your network analysis\nAdvice based on what Dead Zone sees in your network."
+msgstr "Phân tích mạng của bạn\nLời khuyên dựa trên những gì Dead Zone thấy trong mạng."
+
+#: netops/gui/recommendations.py:468
+#: netops/gui/recommendations.py:522
+msgid "DEAD ZONE TOOLS"
+msgstr "CÔNG CỤ DEAD ZONE"
+
+#: netops/gui/recommendations.py:477
+msgid "Dead Zone Optimizer\nA separate program with extra tools, downloaded only when you ask."
+msgstr "Dead Zone Optimizer\nChương trình riêng có thêm công cụ, chỉ tải khi bạn yêu cầu."
+
+#: netops/gui/recommendations.py:48
+msgid "Enable QoS / Traffic Shaping"
+msgstr "Bật QoS / định hình lưu lượng"
+
+#: netops/gui/recommendations.py:481
+#: netops/gui/recommendations.py:521
+msgid "GENERAL RECOMMENDATIONS (BEST PRACTICES)"
+msgstr "KHUYẾN NGHỊ CHUNG (THỰC HÀNH TỐT)"
+
+#: netops/gui/recommendations.py:49
+msgid "Prioritize critical traffic (VoIP, video calls) over bulk downloads. Use DSCP marking and WMM on Wi-Fi access points. Cisco recommends 5 queues: EF (voice), AF41 (video), AF21 (business data), BE (best effort), CS1 (background)."
+msgstr "Ưu tiên lưu lượng quan trọng (VoIP, gọi video) hơn tải lớn. Dùng đánh dấu DSCP và WMM trên điểm truy cập Wi-Fi. Cisco khuyên 5 hàng đợi: EF (thoại), AF41 (video), AF21 (dữ liệu công việc), BE (nỗ lực tối đa), CS1 (nền)."
+
+#: netops/gui/recommendations.py:500
+msgid "Best practice\nGeneral advice from industry guidance; it does not depend on your network."
+msgstr "Thực hành tốt\nLời khuyên chung từ hướng dẫn ngành; không phụ thuộc mạng của bạn."
+
+#: netops/gui/recommendations.py:542
+#: netops/gui/recommendations.py:518
+msgid "No problems found. The network is operating normally."
+msgstr "Không phát hiện vấn đề. Mạng hoạt động bình thường."
+
+#: netops/gui/recommendations.py:553
+msgid "No links with known capacity."
+msgstr "Không có liên kết biết dung lượng."
+
+#: netops/gui/recommendations.py:559
+msgid "Capacity of the additional link {src} → {dst}, Mbps:"
+msgstr "Dung lượng liên kết bổ sung {src} → {dst}, Mbps:"
+
+#: netops/gui/recommendations.py:575
+msgid "Additional link at the bottleneck…"
+msgstr "Thêm liên kết ở nút thắt…"
+
+#: netops/gui/recommendations.py:576
+msgid "Add a node (router, mesh, LTE modem)…"
+msgstr "Thêm nút (router, mesh, modem LTE)…"
+
+#: netops/gui/recommendations.py:577
+msgid "Remove what-if nodes"
+msgstr "Bỏ các nút giả định"
+
+#: netops/gui/recommendations.py:59
+msgid "Optimize Wi-Fi settings"
+msgstr "Tối ưu cài đặt Wi-Fi"
+
+#: netops/gui/recommendations.py:60
+msgid "Switch to the 5 GHz or 6 GHz band (Wi-Fi 6E) for less channel congestion. Set the channel width to 80 MHz (or 160 MHz for Wi-Fi 6). Enable MU-MIMO and BSS Coloring. Place the access point in the middle of the room at a height of 2–3 m without obstacles."
+msgstr "Chuyển sang băng 5 GHz hoặc 6 GHz (Wi-Fi 6E) để bớt nghẽn kênh. Đặt độ rộng kênh 80 MHz (hoặc 160 MHz với Wi-Fi 6). Bật MU-MIMO và BSS Coloring. Đặt điểm truy cập giữa phòng, cao 2–3 m, không vật cản."
+
+#: netops/gui/recommendations.py:600
+msgid "The network has not been discovered yet."
+msgstr "Chưa dò được mạng."
+
+#: netops/gui/recommendations.py:631
+msgid "Choose the report format."
+msgstr "Chọn định dạng báo cáo."
+
+#: netops/gui/recommendations.py:632
+msgid "HTML report"
+msgstr "Báo cáo HTML"
+
+#: netops/gui/recommendations.py:633
+msgid "CSV files"
+msgstr "Tệp CSV"
+
+#: netops/gui/recommendations.py:634
+msgid "Week report"
+msgstr "Báo cáo tuần"
+
+#: netops/gui/recommendations.py:635
+msgid "Month report"
+msgstr "Báo cáo tháng"
+
+#: netops/gui/recommendations.py:650
+msgid "Database is unavailable."
+msgstr "Không dùng được cơ sở dữ liệu."
+
+#: netops/gui/recommendations.py:650
+#: netops/gui/recommendations.py:685
+#: netops/gui/recommendations.py:663
+msgid "Export"
+msgstr "Xuất"
+
+#: netops/gui/recommendations.py:656
+#: netops/gui/recommendations.py:673
+msgid "Save report"
+msgstr "Lưu báo cáo"
+
+#: netops/gui/recommendations.py:663
+#: netops/gui/recommendations.py:683
+msgid "Report saved:\n{path}"
+msgstr "Đã lưu báo cáo:\n{path}"
+
+#: netops/gui/recommendations.py:665
+msgid "CSV folder"
+msgstr "Thư mục CSV"
+
+#: netops/gui/recommendations.py:669
+msgid "Saved:\n{files}"
+msgstr "Đã lưu:\n{files}"
+
+#: netops/gui/recommendations.py:685
+msgid "Could not write the file: {exc}"
+msgstr "Không ghi được tệp: {exc}"
+
+#: netops/gui/recommendations.py:71
+msgid "Use modern transport protocols"
+msgstr "Dùng giao thức truyền tải hiện đại"
+
+#: netops/gui/recommendations.py:72
+msgid "Enable HTTP/3 (QUIC) on servers — it tolerates packet loss better than TCP. Use BBR (Bottleneck Bandwidth and RTT) as the congestion control algorithm instead of CUBIC to raise throughput on long or lossy links."
+msgstr "Bật HTTP/3 (QUIC) trên máy chủ — chịu mất gói tốt hơn TCP. Dùng BBR (Bottleneck Bandwidth and RTT) thay CUBIC để kiểm soát tắc nghẽn, tăng thông lượng trên đường dài hoặc hay mất gói."
+
+#: netops/gui/recommendations.py:82
+msgid "Consider SD-WAN or a VPN with split tunneling"
+msgstr "Cân nhắc SD-WAN hoặc VPN chia đường hầm"
+
+#: netops/gui/recommendations.py:83
+msgid "SD-WAN routes traffic dynamically over the best link. Split tunneling in a VPN reduces latency for local traffic. For home networks: set up DNS-over-HTTPS (DoH) or DNS-over-TLS (DoT) instead of plain DNS for privacy and protection against spoofing."
+msgstr "SD-WAN định tuyến động qua đường tốt nhất. Chia đường hầm trong VPN giảm độ trễ lưu lượng nội bộ. Với mạng gia đình: dùng DNS-over-HTTPS (DoH) hoặc DNS-over-TLS (DoT) thay DNS thường để bảo vệ riêng tư và chống giả mạo."
+
+#: netops/gui/recommendations.py:93
+msgid "Monitor and analyze metrics regularly"
+msgstr "Theo dõi và phân tích số liệu thường xuyên"
+
+#: netops/gui/recommendations.py:94
+msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
+msgstr "Theo dõi: RTT < 50 ms (nội địa), < 150 ms (quốc tế), jitter < 10 ms (VoIP), mất gói < 0,1% (nghiêm trọng). Dùng SNMP v3 hoặc gNMI để thu số liệu. Đặt cảnh báo theo ngưỡng: phản ứng sớm giảm thời gian gián đoạn."
+
+#: netops/gui/settings_tab.py:141
+msgid "Router login:"
+msgstr "Đăng nhập router:"
+
+#: netops/gui/settings_tab.py:142
+msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
+msgstr "Chỉ dùng để đọc danh sách máy từ router. Lưu trong Windows Credential Manager."
+
+#: netops/gui/settings_tab.py:147
+msgid "Password:"
+msgstr "Mật khẩu:"
+
+#: netops/gui/settings_tab.py:151
+msgid "Router driver:"
+msgstr "Trình điều khiển router:"
+
+#: netops/gui/settings_tab.py:159
+msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+msgstr "Cho phép trình điều khiển thử nghiệm (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
+
+#: netops/gui/settings_tab.py:160
+msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
+msgstr "Các trình điều khiển này dùng giao diện web không chính thức. Chúng chỉ đọc dữ liệu và tự tắt sau lỗi đầu tiên."
+
+#: netops/gui/settings_tab.py:164
+msgid "Learn device names from DHCP requests (requires Npcap)"
+msgstr "Học tên thiết bị từ yêu cầu DHCP (cần Npcap)"
+
+#: netops/gui/settings_tab.py:165
+msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
+msgstr "Thiết bị thông báo tên khi vào mạng. Dead Zone chỉ lắng nghe; dùng được với mọi router."
+
+#: netops/gui/settings_tab.py:182
+#: netops/gui/settings_tab.py:597
+msgid "Automatic"
+msgstr "Tự động"
+
+#: netops/gui/settings_tab.py:199
+msgid "⟳ Looking for a router driver…"
+msgstr "⟳ Đang tìm trình điều khiển router…"
+
+#: netops/gui/settings_tab.py:203
+msgid "Router driver is off."
+msgstr "Đã tắt trình điều khiển router."
+
+#: netops/gui/settings_tab.py:211
+msgid "No router driver works."
+msgstr "Không trình điều khiển router nào hoạt động."
+
+#: netops/gui/settings_tab.py:221
+msgid "⟳ Probing…"
+msgstr "⟳ Đang dò…"
+
+#: netops/gui/settings_tab.py:223
+msgid "not detected"
+msgstr "chưa phát hiện"
+
+#: netops/gui/settings_tab.py:224
+msgid "Method: {method}"
+msgstr "Phương thức: {method}"
+
+#: netops/gui/settings_tab.py:258
+msgid "SYSTEM SETTINGS"
+msgstr "CÀI ĐẶT HỆ THỐNG"
+
+#: netops/gui/settings_tab.py:264
+msgid "Interface language"
+msgstr "Ngôn ngữ giao diện"
+
+#: netops/gui/settings_tab.py:277
+msgid "Gateway / Router"
+msgstr "Cổng mạng / Router"
+
+#: netops/gui/settings_tab.py:283
+msgid "Router IP:"
+msgstr "IP router:"
+
+#: netops/gui/settings_tab.py:302
+msgid "Probe now"
+msgstr "Dò ngay"
+
+#: netops/gui/settings_tab.py:315
+msgid "Polling intervals (seconds)"
+msgstr "Chu kỳ thăm dò (giây)"
+
+#: netops/gui/settings_tab.py:319
+msgid "Traffic:"
+msgstr "Lưu lượng:"
+
+#: netops/gui/settings_tab.py:324
+msgid "Ping:"
+msgstr "Ping:"
+
+#: netops/gui/settings_tab.py:330
+msgid "LAN scan:"
+msgstr "Quét LAN:"
+
+#: netops/gui/settings_tab.py:336
+msgid "Route:"
+msgstr "Tuyến:"
+
+#: netops/gui/settings_tab.py:337
+msgid "Route tracing to the internet. On a metered connection it runs less often."
+msgstr "Dò tuyến ra internet. Trên kết nối tính lưu lượng chạy thưa hơn."
+
+#: netops/gui/settings_tab.py:348
+msgid "Alerts and links"
+msgstr "Cảnh báo và liên kết"
+
+#: netops/gui/settings_tab.py:354
+msgid "Warning, %:"
+msgstr "Cảnh báo, %:"
+
+#: netops/gui/settings_tab.py:358
+msgid "Critical, %:"
+msgstr "Nghiêm trọng, %:"
+
+#: netops/gui/settings_tab.py:362
+msgid "After N samples:"
+msgstr "Sau N mẫu:"
+
+#: netops/gui/settings_tab.py:370
+msgid "WAN capacity, Mbps (0 = measure):"
+msgstr "Dung lượng WAN, Mbps (0 = đo):"
+
+#: netops/gui/settings_tab.py:377
+msgid "Measure link capacity (test download once an hour)"
+msgstr "Đo dung lượng đường truyền (tải thử mỗi giờ)"
+
+#: netops/gui/settings_tab.py:38
+msgid "New device:"
+msgstr "Thiết bị mới:"
+
+#: netops/gui/settings_tab.py:381
+msgid "Warn about unusual latency, loss and traffic for this hour"
+msgstr "Cảnh báo độ trễ, mất gói, lưu lượng bất thường cho giờ này"
+
+#: netops/gui/settings_tab.py:382
+msgid "Compared with the same hours of the last four weeks; needs a few days of history."
+msgstr "So với cùng giờ trong bốn tuần qua; cần vài ngày lịch sử."
+
+#: netops/gui/settings_tab.py:385
+msgid "Check Wi-Fi channels around and the signal of this PC"
+msgstr "Kiểm tra kênh Wi-Fi xung quanh và sóng của máy này"
+
+#: netops/gui/settings_tab.py:386
+msgid "Uses netsh. Windows 11 may require location access for the scan."
+msgstr "Dùng netsh. Windows 11 có thể đòi quyền vị trí để quét."
+
+#: netops/gui/settings_tab.py:389
+msgid "Compare the router DNS with public DNS servers"
+msgstr "So sánh DNS router với DNS công cộng"
+
+#: netops/gui/settings_tab.py:39
+msgid "Device back online:"
+msgstr "Thiết bị trực tuyến lại:"
+
+#: netops/gui/settings_tab.py:390
+msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
+msgstr "Mỗi giờ một lần, vài yêu cầu DNS tới router, 1.1.1.1 và 8.8.8.8."
+
+#: netops/gui/settings_tab.py:395
+msgid "iperf3 server (optional):"
+msgstr "Máy chủ iperf3 (tùy chọn):"
+
+#: netops/gui/settings_tab.py:396
+msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
+msgstr "Nếu đã cài iperf3.exe (trong PATH) và đặt máy chủ, dung lượng được đo bằng iperf3: tải xuống và tải lên. Dạng: host hoặc host:cổng."
+
+#: netops/gui/settings_tab.py:40
+msgid "Device lost:"
+msgstr "Mất thiết bị:"
+
+#: netops/gui/settings_tab.py:405
+msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
+msgstr "Bắt gói tin thật trên máy này cho hoạt ảnh và phân loại giao thức (cần Npcap)"
+
+#: netops/gui/settings_tab.py:406
+msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
+msgstr "Chỉ đọc tiêu đề gói của máy này (địa chỉ, giao thức, kích thước); không bao giờ đọc nội dung.\nCần scapy và trình điều khiển Npcap; có thể phải chạy bằng quyền quản trị."
+
+#: netops/gui/settings_tab.py:41
+msgid "Link load:"
+msgstr "Tải liên kết:"
+
+#: netops/gui/settings_tab.py:412
+msgid "Packets shown on the topology:"
+msgstr "Gói tin hiện trên sơ đồ:"
+
+#: netops/gui/settings_tab.py:413
+msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
+msgstr "Tỷ lệ gói hiện trong hoạt ảnh. Giảm khi mạng bận và sơ đồ bị giật."
+
+#: netops/gui/settings_tab.py:42
+msgid "High latency:"
+msgstr "Độ trễ cao:"
+
+#: netops/gui/settings_tab.py:424
+#: netops/gui/topology.py:955
+#: netops/gui/topology.py:1043
+msgid "Auto"
+msgstr "Tự động"
+
+#: netops/gui/settings_tab.py:425
+#: netops/gui/topology.py:959
+#: netops/gui/topology.py:1044
+msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
+msgstr "Tự chọn tỷ lệ gói để sơ đồ chạy 45 fps"
+
+#: netops/gui/settings_tab.py:43
+msgid "Packet loss:"
+msgstr "Mất gói:"
+
+#: netops/gui/settings_tab.py:434
+msgid "Router SNMP community:"
+msgstr "SNMP community của router:"
+
+#: netops/gui/settings_tab.py:44
+msgid "Mobile data limit:"
+msgstr "Giới hạn dữ liệu di động:"
+
+#: netops/gui/settings_tab.py:45
+msgid "Unusual activity:"
+msgstr "Hoạt động bất thường:"
+
+#: netops/gui/settings_tab.py:46
+msgid "Capacity measured:"
+msgstr "Đo dung lượng:"
+
+#: netops/gui/settings_tab.py:461
+msgid "×  Reset settings"
+msgstr "×  Đặt lại cài đặt"
+
+#: netops/gui/settings_tab.py:462
+msgid "Restore the default settings. The language menu appears again at the next start."
+msgstr "Khôi phục mặc định. Menu ngôn ngữ hiện lại ở lần mở sau."
+
+#: netops/gui/settings_tab.py:469
+msgid "Save"
+msgstr "Lưu"
+
+#: netops/gui/settings_tab.py:47
+msgid "System messages:"
+msgstr "Thông báo hệ thống:"
+
+#: netops/gui/settings_tab.py:479
+msgid "Notifications"
+msgstr "Thông báo"
+
+#: netops/gui/settings_tab.py:484
+msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
+msgstr "Thông báo: nhật ký và thông báo hệ thống; Chỉ nhật ký: không thông báo; Tắt: bỏ qua sự kiện."
+
+#: netops/gui/settings_tab.py:50
+msgid "Notification"
+msgstr "Thông báo"
+
+#: netops/gui/settings_tab.py:503
+msgid "Notify only about unknown (untrusted) devices"
+msgstr "Chỉ thông báo về thiết bị lạ (không tin cậy)"
+
+#: netops/gui/settings_tab.py:504
+msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
+msgstr "Thông báo thiết bị mới hoặc quay lại chỉ hiện cho thiết bị chưa đánh dấu là của bạn ở trang Thiết bị. Mọi thiết bị vẫn được ghi."
+
+#: netops/gui/settings_tab.py:51
+msgid "Journal only"
+msgstr "Chỉ nhật ký"
+
+#: netops/gui/settings_tab.py:510
+msgid "Latency, ms - warning:"
+msgstr "Độ trễ, ms - cảnh báo:"
+
+#: netops/gui/settings_tab.py:514
+#: netops/gui/settings_tab.py:526
+msgid "critical:"
+msgstr "nghiêm trọng:"
+
+#: netops/gui/settings_tab.py:52
+#: netops/gui/settings_tab.py:185
+msgid "Off"
+msgstr "Tắt"
+
+#: netops/gui/settings_tab.py:522
+msgid "Packet loss, % - warning:"
+msgstr "Mất gói, % - cảnh báo:"
+
+#: netops/gui/settings_tab.py:534
+msgid "Quiet hours from"
+msgstr "Giờ yên lặng từ"
+
+#: netops/gui/settings_tab.py:535
+msgid "No system notifications during these hours; events are still logged."
+msgstr "Không có thông báo hệ thống trong giờ này; sự kiện vẫn được ghi."
+
+#: netops/gui/settings_tab.py:540
+msgid "to"
+msgstr "đến"
+
+#: netops/gui/settings_tab.py:552
+msgid "Mobile and metered connection"
+msgstr "Kết nối di động và tính lưu lượng"
+
+#: netops/gui/settings_tab.py:564
+msgid "Metered connection:"
+msgstr "Kết nối tính lưu lượng:"
+
+#: netops/gui/settings_tab.py:565
+msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
+msgstr "Tự động: theo Windows; điểm phát điện thoại hoặc modem di động được coi là tính lưu lượng khi Windows không biết."
+
+#: netops/gui/settings_tab.py:575
+msgid "On a metered connection, pause the speed test and trace the route less often"
+msgstr "Khi tính lưu lượng, tạm dừng đo tốc độ và dò tuyến thưa hơn"
+
+#: netops/gui/settings_tab.py:579
+msgid "Monthly mobile data limit, MB (0 = none):"
+msgstr "Giới hạn dữ liệu di động tháng, MB (0 = không):"
+
+#: netops/gui/settings_tab.py:580
+msgid "Traffic of this PC is counted only while the connection is metered."
+msgstr "Chỉ tính lưu lượng máy này khi kết nối tính lưu lượng."
+
+#: netops/gui/settings_tab.py:585
+msgid "warn at, %:"
+msgstr "cảnh báo ở, %:"
+
+#: netops/gui/settings_tab.py:597
+msgid "Always metered"
+msgstr "Luôn tính lưu lượng"
+
+#: netops/gui/settings_tab.py:597
+msgid "Never metered"
+msgstr "Không bao giờ tính"
+
+#: netops/gui/settings_tab.py:608
+msgid "Background work"
+msgstr "Chạy nền"
+
+#: netops/gui/settings_tab.py:613
+msgid "Closing the window keeps Dead Zone running in the tray"
+msgstr "Đóng cửa sổ, Dead Zone vẫn chạy ở khay"
+
+#: netops/gui/settings_tab.py:614
+msgid "Monitoring and notifications continue. Quit from the tray icon menu."
+msgstr "Giám sát và thông báo tiếp tục. Thoát từ menu biểu tượng khay."
+
+#: netops/gui/settings_tab.py:627
+msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
+msgstr "Gặp vấn đề hoặc có ý tưởng? Viết cho nhà phát triển: thư mở trong ứng dụng thư và bạn xem toàn bộ trước khi gửi."
+
+#: netops/gui/settings_tab.py:633
+msgid "Report a problem or idea…"
+msgstr "Báo vấn đề hoặc ý tưởng…"
+
+#: netops/gui/settings_tab.py:660
+msgid "Start with Windows (minimized to the tray)"
+msgstr "Khởi động cùng Windows (thu nhỏ ở khay)"
+
+#: netops/gui/settings_tab.py:663
+msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
+msgstr "Thêm Dead Zone vào ứng dụng khởi động của Windows. Không cần quyền quản trị."
+
+#: netops/gui/settings_tab.py:667
+msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
+msgstr "Chỉ có ở bản cài (Dead Zone.exe), không có khi chạy từ mã nguồn."
+
+#: netops/gui/settings_tab.py:684
+msgid "The SNMP community and router password are stored in Windows Credential Manager."
+msgstr "SNMP community và mật khẩu router lưu trong Windows Credential Manager."
+
+#: netops/gui/settings_tab.py:687
+msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
+msgstr "Không dùng được Windows Credential Manager: bí mật lưu trong config/secrets.json."
+
+#: netops/gui/settings_tab.py:832
+msgid "Thresholds"
+msgstr "Ngưỡng"
+
+#: netops/gui/settings_tab.py:833
+msgid "The critical threshold must be higher than the warning one."
+msgstr "Ngưỡng nghiêm trọng phải cao hơn ngưỡng cảnh báo."
+
+#: netops/gui/settings_tab.py:853
+msgid "Reset settings"
+msgstr "Đặt lại cài đặt"
+
+#: netops/gui/settings_tab.py:854
+msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
+msgstr "Khôi phục mọi cài đặt về mặc định? Menu ngôn ngữ sẽ hiện lại ở lần mở sau."
+
+#: netops/gui/settings_tab.py:856
+msgid "Reset"
+msgstr "Đặt lại"
+
+#: netops/gui/settings_tab.py:871
+#: netops/gui/settings_tab.py:130
+msgid "Settings were reset. The language menu will appear at the next start."
+msgstr "Đã đặt lại cài đặt. Menu ngôn ngữ sẽ hiện ở lần mở sau."
+
+#: netops/gui/settings_tab.py:877
+#: netops/gui/settings_tab.py:131
+msgid "Settings saved"
+msgstr "Đã lưu cài đặt"
+
+#: netops/gui/setup_screen.py:170
+#: netops/gui/setup_screen.py:222
+msgid "Choose the interface language"
+msgstr "Chọn ngôn ngữ giao diện"
+
+#: netops/gui/setup_screen.py:173
+#: netops/gui/setup_screen.py:223
+msgid "You can change it later in the settings"
+msgstr "Bạn có thể đổi sau trong cài đặt"
+
+#: netops/gui/setup_screen.py:225
+msgid "Packet traffic on the topology"
+msgstr "Lưu lượng gói trên sơ đồ"
+
+#: netops/gui/setup_screen.py:226
+msgid "Auto (recommended)"
+msgstr "Tự động (khuyên dùng)"
+
+#: netops/gui/setup_screen.py:227
+msgid "Auto chooses the share of packets itself so the diagram stays smooth. Turn it off to set the share by hand."
+msgstr "Tự động chọn tỷ lệ gói để sơ đồ mượt. Tắt để tự đặt."
+
+#: netops/gui/setup_screen.py:229
+msgid "Continue"
+msgstr "Tiếp tục"
+
+#: netops/gui/setup_screen.py:277
+msgid "Welcome"
+msgstr "Chào mừng"
+
+#: netops/gui/setup_screen.py:76
+#: netops/gui/setup_screen.py:85
+msgid "Other languages…"
+msgstr "Ngôn ngữ khác…"
+
+#: netops/gui/topology.py:1086
+msgid "Scanning topology…"
+msgstr "Đang quét sơ đồ…"
+
+#: netops/gui/topology.py:1092
+msgid "Updating topology…"
+msgstr "Đang cập nhật sơ đồ…"
+
+#: netops/gui/topology.py:1200
+#: netops/gui/topology.py:1052
+msgid "Saved: {name}"
+msgstr "Đã lưu: {name}"
+
+#: netops/gui/topology.py:1291
+msgid "Layout name:"
+msgstr "Tên bố cục:"
+
+#: netops/gui/topology.py:1291
+msgctxt "dialog title"
+msgid "Save layout"
+msgstr "Lưu bố cục"
+
+#: netops/gui/topology.py:1453
+msgid "This is a what-if node: it exists only for the analysis and disappears when you remove the what-if nodes."
+msgstr "Đây là nút giả định: chỉ để phân tích và biến mất khi bỏ các nút giả định."
+
+#: netops/gui/topology.py:1456
+msgid "This is the Internet, not a device of your network."
+msgstr "Đây là Internet, không phải thiết bị trong mạng bạn."
+
+#: netops/gui/topology.py:1458
+msgid "This is a transit router on the way to the internet. It belongs to your provider, so it cannot be changed."
+msgstr "Đây là router trung chuyển trên đường ra internet. Nó thuộc nhà mạng nên không thể thay đổi."
+
+#: netops/gui/topology.py:1461
+msgid "The MAC address of this device is unknown (it is outside your local network segment), and device settings are stored by MAC address."
+msgstr "Không rõ MAC của thiết bị này (ngoài đoạn mạng nội bộ), mà cài đặt thiết bị lưu theo MAC."
+
+#: netops/gui/topology.py:1464
+msgid "This node is not a device of your local network."
+msgstr "Nút này không phải thiết bị trong mạng nội bộ."
+
+#: netops/gui/topology.py:1469
+msgid "This node cannot be edited"
+msgstr "Không thể sửa nút này"
+
+#: netops/gui/topology.py:1488
+msgid "Tiered"
+msgstr "Phân tầng"
+
+#: netops/gui/topology.py:1489
+msgid "Force-directed (Kamada-Kawai)"
+msgstr "Theo lực (Kamada-Kawai)"
+
+#: netops/gui/topology.py:1490
+msgid "Circular"
+msgstr "Vòng tròn"
+
+#: netops/gui/topology.py:1491
+msgid "Concentric (shells)"
+msgstr "Đồng tâm (lớp)"
+
+#: netops/gui/topology.py:1492
+msgid "Spring"
+msgstr "Lò xo"
+
+#: netops/gui/topology.py:1547
+msgctxt "short unit"
+msgid "Gbit"
+msgstr "Gbit"
+
+#: netops/gui/topology.py:1549
+msgctxt "short unit"
+msgid "Mbit"
+msgstr "Mbit"
+
+#: netops/gui/topology.py:1551
+msgctxt "short unit"
+msgid "Kbit"
+msgstr "Kbit"
+
+#: netops/gui/topology.py:1552
+msgctxt "short unit"
+msgid "b"
+msgstr "b"
+
+#: netops/gui/topology.py:169
+msgid "The device uses a random MAC address, so its vendor cannot be determined"
+msgstr "Thiết bị dùng MAC ngẫu nhiên nên không xác định được hãng"
+
+#: netops/gui/topology.py:281
+msgid "failure"
+msgstr "sự cố"
+
+#: netops/gui/topology.py:289
+msgid "inferred"
+msgstr "suy đoán"
+
+#: netops/gui/topology.py:292
+msgid "router"
+msgstr "router"
+
+#: netops/gui/topology.py:292
+msgid "router: {port}"
+msgstr "router: {port}"
+
+#: netops/gui/topology.py:613
+#: netops/gui/topology.py:645
+msgid "Node Details"
+msgstr "Chi tiết nút"
+
+#: netops/gui/topology.py:661
+msgid "not found yet"
+msgstr "chưa tìm thấy"
+
+#: netops/gui/topology.py:662
+#: netops/gui/topology.py:661
+msgid "Routes to the internet"
+msgstr "Tuyến ra internet"
+
+#: netops/gui/topology.py:664
+msgid "no backup"
+msgstr "không dự phòng"
+
+#: netops/gui/topology.py:670
+msgid "Click on any node\nto view details."
+msgstr "Bấm vào một nút\nđể xem chi tiết."
+
+#: netops/gui/topology.py:695
+msgid "Hostname"
+msgstr "Tên máy"
+
+#: netops/gui/topology.py:702
+msgid "Own device"
+msgstr "Thiết bị của tôi"
+
+#: netops/gui/topology.py:704
+msgid "Notes"
+msgstr "Ghi chú"
+
+#: netops/gui/topology.py:711
+msgid "Hop #"
+msgstr "Chặng số"
+
+#: netops/gui/topology.py:711
+msgid "OS (guess)"
+msgstr "HĐH (đoán)"
+
+#: netops/gui/topology.py:824
+#: netops/gui/topology.py:1418
+msgid "Devices: {dev}  |  Hops: {hops}  |  Total: {total}"
+msgstr "Thiết bị: {dev}  |  Chặng: {hops}  |  Tổng: {total}"
+
+#: netops/gui/topology.py:860
+#: netops/gui/topology.py:1032
+msgid "Network Topology"
+msgstr "Sơ đồ mạng"
+
+#: netops/gui/topology.py:865
+#: netops/gui/topology.py:1033
+msgid "Fit View"
+msgstr "Vừa khung"
+
+#: netops/gui/topology.py:875
+#: netops/gui/topology.py:1034
+msgctxt "button"
+msgid "Layout"
+msgstr "Bố cục"
+
+#: netops/gui/topology.py:881
+#: netops/gui/topology.py:1035
+msgid "Refresh"
+msgstr "Làm mới"
+
+#: netops/gui/topology.py:892
+#: netops/gui/topology.py:1046
+msgid "Node layout"
+msgstr "Bố cục nút"
+
+#: netops/gui/topology.py:896
+#: netops/gui/topology.py:1036
+msgid "Save layout"
+msgstr "Lưu bố cục"
+
+#: netops/gui/topology.py:900
+msgid "Fit view (F)\nScale the diagram so that all devices are visible."
+msgstr "Vừa khung (F)\nThu phóng để thấy mọi thiết bị."
+
+#: netops/gui/topology.py:901
+msgid "Layout\nArrange the nodes again using the layout chosen in the list."
+msgstr "Bố cục\nXếp lại nút theo kiểu chọn trong danh sách."
+
+#: netops/gui/topology.py:902
+msgid "Refresh\nScan the network and trace the route again right now."
+msgstr "Làm mới\nQuét mạng và dò tuyến ngay."
+
+#: netops/gui/topology.py:903
+msgid "Save layout\nRemember the node positions under a name, so you can return to them."
+msgstr "Lưu bố cục\nGhi nhớ vị trí nút theo tên để quay lại."
+
+#: netops/gui/topology.py:908
+#: netops/gui/topology.py:1037
+msgid "Packets"
+msgstr "Gói tin"
+
+#: netops/gui/topology.py:910
+#: netops/gui/topology.py:1038
+msgid "Packet animation over the diagram.\nA filled dot is a real packet, an empty circle is a flow estimate from counters.\nColors: ARP yellow, ICMP blue, DNS purple, TCP/HTTPS green, UDP orange."
+msgstr "Hoạt ảnh gói tin trên sơ đồ.\nChấm đặc là gói thật, vòng rỗng là ước tính luồng từ bộ đếm.\nMàu: ARP vàng, ICMP xanh dương, DNS tím, TCP/HTTPS xanh lá, UDP cam."
+
+#: netops/gui/topology.py:914
+#: netops/gui/topology.py:1039
+msgid "Background dots"
+msgstr "Chấm nền"
+
+#: netops/gui/topology.py:915
+#: netops/gui/topology.py:1040
+msgid "Dots flowing along links from source to target (amCharts style).\nThey do not show real packets: this is decoration of the flow."
+msgstr "Chấm chạy dọc liên kết từ nguồn tới đích (kiểu amCharts).\nKhông phải gói thật: chỉ trang trí."
+
+#: netops/gui/topology.py:939
+#: netops/gui/topology.py:1041
+#: netops/gui/topology.py:1167
+msgid "packets/s: {n}"
+msgstr "gói/giây: {n}"
+
+#: netops/gui/topology.py:944
+#: netops/gui/topology.py:1042
+msgid "Show"
+msgstr "Hiện"
+
+#: netops/gui/topology.py:949
+#: netops/gui/topology.py:1045
+msgid "Share of packets shown on the diagram (100% - all packets)"
+msgstr "Tỷ lệ gói hiện trên sơ đồ (100% - tất cả)"
+
+#: netops/gui/what_if_dialog.py:22
+msgid "Second router / mesh point"
+msgstr "Router thứ hai / điểm mesh"
+
+#: netops/gui/what_if_dialog.py:23
+msgid "Switch / wired connection"
+msgstr "Switch / kết nối dây"
+
+#: netops/gui/what_if_dialog.py:24
+msgid "LTE modem (backup uplink)"
+msgstr "Modem LTE (đường dự phòng)"
+
+#: netops/gui/what_if_dialog.py:31
+msgid "What if: add a node"
+msgstr "Giả sử: thêm nút"
+
+#: netops/gui/what_if_dialog.py:40
+msgid "What to add:"
+msgstr "Thêm gì:"
+
+#: netops/gui/what_if_dialog.py:44
+msgid "Name:"
+msgstr "Tên:"
+
+#: netops/gui/what_if_dialog.py:49
+msgid "Connect to:"
+msgstr "Nối tới:"
+
+#: netops/gui/what_if_dialog.py:56
+msgid "Link capacity:"
+msgstr "Dung lượng liên kết:"
+
+#: netops/gui/what_if_dialog.py:58
+msgid "Has its own internet connection (backup uplink)"
+msgstr "Có internet riêng (đường dự phòng)"
+
+#: netops/gui/what_if_dialog.py:67
+msgid "Uplink capacity:"
+msgstr "Dung lượng đường ra:"

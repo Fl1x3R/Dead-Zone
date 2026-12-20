@@ -194,7 +194,8 @@ class MenuItem(QPushButton):
         s = 1 + self.HOVER_SCALE * t
         p.translate(18, h / 2)       # збільшуємо від лівого краю тексту
         p.scale(s, s)
-        p.drawText(QRectF(0, -h / 2, w, h), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self._text)
+        p.drawText(QRectF(0, -h / 2, w, h), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
+                   | Qt.AlignmentFlag.AlignAbsolute, self._text)   # AlignAbsolute: у RTL не дзеркалиться
 
 
 class SideMenu(QWidget):

@@ -27,7 +27,7 @@ from netops.config.settings import Settings
 from netops.core import autostart
 from netops.core.notify_policy import CATEGORIES, MODE_LOG, MODE_OFF, MODE_POPUP, merged_config
 from netops.gui.animations import LiquidToggle
-from netops.gui.setup_screen import PRIMARY_LANGUAGES
+from netops.gui.setup_screen import PRIMARY_LANGUAGES, OtherLanguagesCombo
 from netops.gui.theme import ICONS_DIR, Fonts
 from netops.i18n import N_, _, current_language, set_language
 
@@ -267,7 +267,10 @@ class SettingsTab(QWidget):
 
         self._lang_toggle = LiquidToggle(PRIMARY_LANGUAGES, current_language())
         self._lang_toggle.selected.connect(self._select_lang)
-        lyt_lang.addWidget(self._lang_toggle)
+        lyt_lang.addWidget(self._lang_toggle, stretch=3)
+        self._cmb_lang = OtherLanguagesCombo()
+        self._cmb_lang.language_chosen.connect(self._select_lang)
+        lyt_lang.addWidget(self._cmb_lang, stretch=1)
         layout.addWidget(grp_lang)
 
         # ── Розділ: Зондування роутера ────────────────────────────────────
@@ -894,12 +897,15 @@ class SettingsTab(QWidget):
         set_language(lang)   # спершу активна мова, потім переклад віджетів
         self._settings.set("language", lang)
         self._settings.save()
+        self._lang_toggle.select(lang)
+        self._cmb_lang.sync()
         self.retranslate_ui()
         self.language_changed.emit(lang)
 
     def _update_lang_buttons(self) -> None:
         """Перемикач показує активну мову без анімації; морф при відкритті сторінки - у showEvent."""
         self._lang_toggle.select(current_language(), animate=False)
+        self._cmb_lang.sync()
 
     def _on_probe_click(self) -> None:
         ip = self._txt_gw.text().strip()

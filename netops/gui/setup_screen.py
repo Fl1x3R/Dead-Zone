@@ -2,7 +2,7 @@
 gui/setup_screen.py
 ===================
 Екран після завантаження: вибір мови з «рідинним» морф-переходом між двома мовами, список інших мов
-(поки заглушки) і налаштування показу пакетів на топології (слайдер і «Авто»).
+і налаштування показу пакетів на топології (слайдер і «Авто»).
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
-    QComboBox, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QSlider, QSizePolicy,
+    QApplication, QComboBox, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QSlider, QSizePolicy,
     QVBoxLayout, QWidget,
 )
 
@@ -22,7 +22,7 @@ from netops.config.settings import Settings
 from netops.gui.animations import MORPH_MS, LiquidToggle, MorphText, fade_out
 from netops.gui.theme import Colors, Fonts
 from netops.gui.topology import MAX_PERCENT, MIN_PERCENT, initial_percent
-from netops.i18n import _, current_language, set_language
+from netops.i18n import _, current_language, is_rtl, set_language
 
 _ACCENT_FILL = "#8A0F0F"
 
@@ -33,8 +33,8 @@ PRIMARY_LANGUAGES = (("uk", "Українська (UK)"), ("en", "English (GB)")
 _GREET_HOLD_MS = 900
 _FADE_MS = 450
 
-# Інші популярні мови - поки заглушки (перекладів ще немає). Назви - рідними мовами.
-PLANNED_LANGUAGES = (
+# Інші популярні мови (випадний список). Назви - рідними мовами.
+OTHER_LANGUAGES = (
     ("zh", "中文"), ("hi", "हिन्दी"), ("es", "Español"), ("ar", "العربية"), ("fr", "Français"), ("bn", "বাংলা"),
     ("pt", "Português"), ("ur", "اردو"), ("id", "Bahasa Indonesia"), ("de", "Deutsch"), ("ja", "日本語"),
     ("tr", "Türkçe"), ("ko", "한국어"), ("vi", "Tiếng Việt"), ("it", "Italiano"), ("pl", "Polski"),
@@ -54,6 +54,43 @@ class _ArrowCombo(QComboBox):
         painter.setPen(pen)
         x, y = self.width() - 18.0, self.height() / 2
         painter.drawPolyline([QPointF(x - 5, y - 2.5), QPointF(x, y + 2.5), QPointF(x + 5, y - 2.5)])
+
+
+def apply_layout_direction() -> None:
+    """Дзеркалити інтерфейс для мов, що пишуться справа наліво (арабська, урду), і повертати назад."""
+    app = QApplication.instance()
+    if app is None:
+        return
+    direction = Qt.LayoutDirection.RightToLeft if is_rtl() else Qt.LayoutDirection.LeftToRight
+    if app.layoutDirection() != direction:
+        app.setLayoutDirection(direction)
+
+
+class OtherLanguagesCombo(_ArrowCombo):
+    """Випадний список решти мов; перший пункт - заголовок, коли активна українська чи англійська."""
+
+    language_chosen = Signal(str)
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.addItem(_("Other languages…"), "")
+        for code, name in OTHER_LANGUAGES:
+            self.addItem(name, code)
+        self.setMaxVisibleItems(len(OTHER_LANGUAGES) + 1)
+        self.activated.connect(self._on_activated)
+        self.sync()
+
+    def sync(self) -> None:
+        """Показати активну мову (або заголовок) і перекласти заголовок."""
+        self.setItemText(0, _("Other languages…"))
+        self.setCurrentIndex(max(0, self.findData(current_language())))
+
+    def _on_activated(self, index: int) -> None:
+        code = self.itemData(index)
+        if code and code != current_language():
+            self.language_chosen.emit(code)
+        else:
+            self.sync()
 
 
 class SetupScreen(QWidget):
@@ -141,19 +178,10 @@ class SetupScreen(QWidget):
         self._morph.selected.connect(self._on_language_selected)
         lyt.addWidget(self._morph)
 
-        self._cmb_other = _ArrowCombo()
-        self._cmb_other.addItem(_("Other languages…"), "")
-        for code, name in PLANNED_LANGUAGES:
-            self._cmb_other.addItem(name, code)
-        self._cmb_other.setMaxVisibleItems(len(PLANNED_LANGUAGES) + 1)
-        self._cmb_other.activated.connect(self._on_other_language)
+        self._cmb_other = OtherLanguagesCombo()
+        self._cmb_other.language_chosen.connect(self._on_language_selected)
         lyt.addWidget(self._cmb_other)
-        self._lbl_soon = QLabel("")
-        self._lbl_soon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._lbl_soon.setStyleSheet(f"color: {Colors.WARNING}; font-size: 11px;")
-        self._lbl_soon.setMinimumHeight(18)
-        lyt.addWidget(self._lbl_soon)
-        self._soon_name = ""
+        lyt.addSpacing(6)
 
         line = QFrame()
         line.setFrameShape(QFrame.Shape.HLine)
@@ -193,10 +221,7 @@ class SetupScreen(QWidget):
     def retranslate_ui(self) -> None:
         self._title.setText(_("Choose the interface language"))
         self._subtitle.setText(_("You can change it later in the settings"))
-        self._cmb_other.setItemText(0, _("Other languages…"))
-        self._lbl_soon.setText(
-            _("{language} will be added in a future version").format(language=self._soon_name)
-            if self._soon_name else "")
+        self._cmb_other.sync()
         self._lbl_traffic.setText(_("Packet traffic on the topology"))
         self._btn_auto.setText(_("Auto (recommended)"))
         self._lbl_hint.setText(_("Auto chooses the share of packets itself so the diagram stays smooth. "
@@ -216,15 +241,9 @@ class SetupScreen(QWidget):
 
     def _on_language_selected(self, code: str) -> None:
         set_language(code)
-        self._soon_name = ""
+        apply_layout_direction()
+        self._morph.select(code)
         self.language_chosen.emit(code)
-        self.retranslate_ui()
-
-    def _on_other_language(self, index: int) -> None:
-        if index <= 0:
-            return
-        self._soon_name = self._cmb_other.itemText(index)   # перекладу ще немає: мова не змінюється
-        self._cmb_other.setCurrentIndex(0)
         self.retranslate_ui()
 
     def _on_slider(self, _value: int) -> None:
