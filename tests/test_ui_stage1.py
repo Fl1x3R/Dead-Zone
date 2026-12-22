@@ -142,3 +142,10 @@ def test_side_menu_line_visible_when_open(win, qapp):
     img = menu.parentWidget().grab().toImage()
     assert any(img.pixelColor(x, 200).name() == "#969696" for x in range(menu.PANEL_W - 4, menu.PANEL_W + 1))
     menu.close_menu()
+
+
+def test_sidebar_logo_uses_sharp_icon_size():
+    """QPixmap бере з .ico перший розмір (16x16): логотип не повинен бути розтягнутим."""
+    from netops.gui.main_window import MainWindow
+
+    assert MainWindow._get_logo_pixmap(76).width() == 76

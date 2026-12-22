@@ -1,6 +1,28 @@
 # -*- mode: python ; coding: utf-8 -*-
+import re
 from pathlib import Path
 from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.win32.versioninfo import (
+    FixedFileInfo, StringFileInfo, StringStruct, StringTable, VarFileInfo, VarStruct, VSVersionInfo,
+)
+
+# Версія у властивостях exe: єдине джерело - netops/__init__.py
+version = re.search(r'__version__ = "([^"]+)"', Path('netops/__init__.py').read_text(encoding='utf-8')).group(1)
+numbers = tuple(int(n) for n in re.match(r'(\d+)\.(\d+)\.(\d+)', version).groups()) + (0,)
+version_info = VSVersionInfo(
+    ffi=FixedFileInfo(filevers=numbers, prodvers=numbers),
+    kids=[
+        StringFileInfo([StringTable('040904B0', [
+            StringStruct('FileDescription', 'Dead Zone'),
+            StringStruct('FileVersion', version),
+            StringStruct('InternalName', 'Dead Zone'),
+            StringStruct('OriginalFilename', 'Dead Zone.exe'),
+            StringStruct('ProductName', 'Dead Zone'),
+            StringStruct('ProductVersion', version),
+        ])]),
+        VarFileInfo([VarStruct('Translation', [0x0409, 1200])]),
+    ],
+)
 
 datas = []
 binaries = []
@@ -44,19 +66,17 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 
+# Збірка текою (onedir): запускається швидше за один файл, бо не розпаковується щоразу в %TEMP%
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name='Dead Zone',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
-    upx_exclude=[],
-    runtime_tmpdir=None,
+    upx=False,
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
@@ -64,4 +84,13 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon='netops/assets/ico/icon.ico',
+    version=version_info,
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    name='Dead Zone',
 )

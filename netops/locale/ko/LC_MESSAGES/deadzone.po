@@ -67,7 +67,7 @@ msgid "Current load: {load}; utilization {util_before} → {util_after}."
 msgstr "현재 부하: {load}; 사용률 {util_before} → {util_after}."
 
 #: netops/analysis/recommendations.py:24
-#: netops/gui/main_window.py:1256
+#: netops/gui/main_window.py:1262
 msgid "unknown"
 msgstr "알 수 없음"
 
@@ -106,7 +106,7 @@ msgid "no"
 msgstr "아니요"
 
 #: netops/analysis/report.py:131
-#: netops/gui/main_window.py:1308
+#: netops/gui/main_window.py:1314
 msgid "yes"
 msgstr "예"
 
@@ -389,15 +389,15 @@ msgstr "공유기 DNS({router})가 응답하지 않지만 {server}는 {ms} ms에
 msgid "The router DNS answers in {own} ms, while {server} answers in {ms} ms. Switching DNS to {server} would speed up opening websites."
 msgstr "공유기 DNS는 {own} ms, {server}는 {ms} ms에 응답합니다. DNS를 {server}(으)로 바꾸면 웹사이트가 더 빨리 열립니다."
 
-#: netops/collectors/lan_scan.py:724
+#: netops/collectors/lan_scan.py:714
 msgid "Network equipment (TTL>128)"
 msgstr "네트워크 장비 (TTL>128)"
 
-#: netops/collectors/lan_scan.py:726
+#: netops/collectors/lan_scan.py:716
 msgid "Windows (TTL>64)"
 msgstr "Windows (TTL>64)"
 
-#: netops/collectors/lan_scan.py:727
+#: netops/collectors/lan_scan.py:717
 msgid "Linux / Android / Apple (TTL≤64)"
 msgstr "Linux / Android / Apple (TTL≤64)"
 
@@ -435,7 +435,7 @@ msgid "mobile signal"
 msgstr "모바일 신호"
 
 #: netops/collectors/router/drivers/registry.py:114
-#: netops/gui/settings_tab.py:184
+#: netops/gui/settings_tab.py:186
 msgid " (experimental)"
 msgstr " (실험적)"
 
@@ -520,7 +520,8 @@ msgid "Dead Zone Optimizer runs only on Windows"
 msgstr "Dead Zone Optimizer는 Windows에서만 실행됩니다"
 
 #: netops/core/elevate.py:78
-#: netops/gui/instal.py:146
+#: netops/core/updates.py:158
+#: netops/core/updates.py:174
 msgid "File is corrupted: hash mismatch"
 msgstr "파일 손상: 해시가 일치하지 않습니다"
 
@@ -628,7 +629,7 @@ msgid "Unknown"
 msgstr "알 수 없음"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1255
+#: netops/gui/main_window.py:1261
 msgid "Ethernet"
 msgstr "이더넷"
 
@@ -641,7 +642,7 @@ msgid "WAN"
 msgstr "WAN"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1255
+#: netops/gui/main_window.py:1261
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -1605,7 +1606,7 @@ msgid "Suggestion"
 msgstr "제안"
 
 #: netops/gui/feedback_dialog.py:32
-#: netops/gui/settings_tab.py:623
+#: netops/gui/settings_tab.py:652
 msgid "Contact the developer"
 msgstr "개발자에게 연락"
 
@@ -1691,6 +1692,7 @@ msgid "Starting the Optimizer: confirm administrator rights…"
 msgstr "Optimizer 시작 중: 관리자 권한을 확인하세요…"
 
 #: netops/gui/instal.py:488
+#: netops/gui/update_dialog.py:208
 msgid "Error: {message}"
 msgstr "오류: {message}"
 
@@ -1710,310 +1712,326 @@ msgstr "네트워크 화면 준비 중"
 msgid "Preparing charts and network services…"
 msgstr "차트와 네트워크 서비스 준비 중…"
 
-#: netops/gui/main_window.py:1036
+#: netops/gui/main_window.py:1042
 msgid "Scanning network…"
 msgstr "네트워크 검색 중…"
 
-#: netops/gui/main_window.py:1067
-#: netops/gui/main_window.py:1057
+#: netops/gui/main_window.py:1073
+#: netops/gui/main_window.py:1063
 msgid "Loading complete"
 msgstr "불러오기 완료"
 
-#: netops/gui/main_window.py:1090
+#: netops/gui/main_window.py:1096
 msgid "Gateway not found"
 msgstr "게이트웨이를 찾을 수 없음"
 
-#: netops/gui/main_window.py:1097
-#: netops/gui/main_window.py:1110
+#: netops/gui/main_window.py:1103
+#: netops/gui/main_window.py:1116
 msgid "Probing…"
 msgstr "확인 중…"
 
-#: netops/gui/main_window.py:1254
+#: netops/gui/main_window.py:1260
 msgid "Phone (Android)"
 msgstr "휴대전화 (Android)"
 
-#: netops/gui/main_window.py:1254
+#: netops/gui/main_window.py:1260
 msgid "Phone (iPhone)"
 msgstr "휴대전화 (iPhone)"
 
-#: netops/gui/main_window.py:1256
+#: netops/gui/main_window.py:1262
 msgid "Mobile modem"
 msgstr "모바일 모뎀"
 
-#: netops/gui/main_window.py:1262
+#: netops/gui/main_window.py:1268
 msgid "Connection type is being determined…"
 msgstr "연결 유형 확인 중…"
 
-#: netops/gui/main_window.py:1265
+#: netops/gui/main_window.py:1271
 msgid "metered — the speed test is paused, the route is traced less often"
 msgstr "종량제 — 속도 테스트 중지, 경로 추적 감소"
 
-#: netops/gui/main_window.py:1268
+#: netops/gui/main_window.py:1274
 msgid "Windows does not report whether it is metered"
 msgstr "Windows가 종량제 여부를 알려 주지 않음"
 
-#: netops/gui/main_window.py:1270
+#: netops/gui/main_window.py:1276
 msgid "not metered"
 msgstr "무제한"
 
-#: netops/gui/main_window.py:1272
+#: netops/gui/main_window.py:1278
 msgid "roaming"
 msgstr "로밍"
 
-#: netops/gui/main_window.py:1274
+#: netops/gui/main_window.py:1280
 msgid "IPv4 is unavailable — measured over IPv6"
 msgstr "IPv4 사용 불가 — IPv6로 측정"
 
-#: netops/gui/main_window.py:1276
+#: netops/gui/main_window.py:1282
 msgid "IPv4 over IPv6 (464XLAT)"
 msgstr "IPv6 위의 IPv4 (464XLAT)"
 
-#: netops/gui/main_window.py:1278
+#: netops/gui/main_window.py:1284
 msgid "a phone hotspot has no router interface — this is not an error"
 msgstr "휴대전화 핫스팟에는 공유기 화면이 없습니다 — 오류가 아닙니다"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "excellent"
 msgstr "매우 좋음"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "fair"
 msgstr "보통"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "good"
 msgstr "좋음"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "poor"
 msgstr "나쁨"
 
-#: netops/gui/main_window.py:1304
+#: netops/gui/main_window.py:1310
 msgid "Network"
 msgstr "네트워크"
 
-#: netops/gui/main_window.py:1304
+#: netops/gui/main_window.py:1310
 msgid "Operator"
 msgstr "통신사"
 
-#: netops/gui/main_window.py:1305
+#: netops/gui/main_window.py:1311
 msgid "Band"
 msgstr "대역"
 
-#: netops/gui/main_window.py:1306
-#: netops/gui/main_window.py:1307
+#: netops/gui/main_window.py:1312
+#: netops/gui/main_window.py:1313
 msgid "{v} dB"
 msgstr "{v} dB"
 
-#: netops/gui/main_window.py:1306
-#: netops/gui/main_window.py:1307
-#: netops/gui/main_window.py:1287
+#: netops/gui/main_window.py:1312
+#: netops/gui/main_window.py:1313
+#: netops/gui/main_window.py:1293
 msgid "{v} dBm"
 msgstr "{v} dBm"
 
-#: netops/gui/main_window.py:1308
+#: netops/gui/main_window.py:1314
 msgid "Roaming"
 msgstr "로밍"
 
-#: netops/gui/main_window.py:1309
+#: netops/gui/main_window.py:1315
 msgid "Router counter, month"
 msgstr "공유기 카운터, 이번 달"
 
-#: netops/gui/main_window.py:1318
-#: netops/gui/main_window.py:1266
+#: netops/gui/main_window.py:1324
+#: netops/gui/main_window.py:1272
 msgid "metered"
 msgstr "종량제"
 
-#: netops/gui/main_window.py:1338
+#: netops/gui/main_window.py:1344
 msgid "Today: {today}\nThis month: {month}"
 msgstr "오늘: {today}\n이번 달: {month}"
 
-#: netops/gui/main_window.py:1374
+#: netops/gui/main_window.py:1380
 msgid "Phone hotspot"
 msgstr "휴대전화 핫스팟"
 
-#: netops/gui/main_window.py:1388
+#: netops/gui/main_window.py:1394
 msgid "Method not found"
 msgstr "방법을 찾지 못함"
 
-#: netops/gui/main_window.py:1424
+#: netops/gui/main_window.py:1430
 msgid "Router collector active"
 msgstr "공유기 수집 작동 중"
 
-#: netops/gui/main_window.py:1569
+#: netops/gui/main_window.py:1575
 msgid "Packet capture disabled"
 msgstr "패킷 캡처 꺼짐"
 
-#: netops/gui/main_window.py:1689
+#: netops/gui/main_window.py:1700
 msgid "Open Dead Zone"
 msgstr "Dead Zone 열기"
 
-#: netops/gui/main_window.py:1690
+#: netops/gui/main_window.py:1701
 msgid "Pause monitoring"
 msgstr "모니터링 일시 중지"
 
-#: netops/gui/main_window.py:1690
+#: netops/gui/main_window.py:1701
 msgid "Resume monitoring"
 msgstr "모니터링 다시 시작"
 
-#: netops/gui/main_window.py:1691
+#: netops/gui/main_window.py:1702
 msgid "Quit"
 msgstr "종료"
 
-#: netops/gui/main_window.py:1693
+#: netops/gui/main_window.py:1704
 msgid "monitoring paused"
 msgstr "모니터링 일시 중지됨"
 
-#: netops/gui/main_window.py:1722
+#: netops/gui/main_window.py:1737
+msgid "Checking for updates…"
+msgstr "업데이트 확인 중…"
+
+#: netops/gui/main_window.py:1759
+msgid "Could not check for updates. Try again later."
+msgstr "업데이트를 확인하지 못했습니다. 나중에 다시 시도하세요."
+
+#: netops/gui/main_window.py:1765
+msgid "You have the latest version ({version})."
+msgstr "최신 버전을 사용 중입니다({version})."
+
+#: netops/gui/main_window.py:1767
+msgid "Version {version} is available."
+msgstr "버전 {version}을(를) 사용할 수 있습니다."
+
+#: netops/gui/main_window.py:1819
 msgid "Monitoring paused"
 msgstr "모니터링 일시 중지됨"
 
-#: netops/gui/main_window.py:186
+#: netops/gui/main_window.py:189
 msgid "Collecting network traffic data…"
 msgstr "트래픽 데이터 수집 중…"
 
-#: netops/gui/main_window.py:187
+#: netops/gui/main_window.py:190
 msgid "Measuring RTT, jitter and packet loss…"
 msgstr "RTT, 지터, 패킷 손실 측정 중…"
 
-#: netops/gui/main_window.py:188
+#: netops/gui/main_window.py:191
 msgid "Scanning the local network and building the topology…"
 msgstr "로컬 네트워크를 검색하고 구성도를 만드는 중…"
 
-#: netops/gui/main_window.py:189
+#: netops/gui/main_window.py:192
 msgid "Building the route to the internet…"
 msgstr "인터넷 경로를 만드는 중…"
 
-#: netops/gui/main_window.py:190
+#: netops/gui/main_window.py:193
 msgid "Probing the router…"
 msgstr "공유기 확인 중…"
 
-#: netops/gui/main_window.py:1900
-msgid "Found {n} devices on the LAN"
-msgstr "LAN에서 장치 {n}개 발견"
-
-#: netops/gui/main_window.py:1901
-msgid " (+{n} new)"
-msgstr " (+새 장치 {n}개)"
-
-#: netops/gui/main_window.py:1902
-msgid " ({n} offline)"
-msgstr " (오프라인 {n}개)"
-
-#: netops/gui/main_window.py:191
+#: netops/gui/main_window.py:194
 msgid "Starting and arranging charts…"
 msgstr "차트 시작 및 정렬 중…"
 
-#: netops/gui/main_window.py:1923
+#: netops/gui/main_window.py:1997
+msgid "Found {n} devices on the LAN"
+msgstr "LAN에서 장치 {n}개 발견"
+
+#: netops/gui/main_window.py:1998
+msgid " (+{n} new)"
+msgstr " (+새 장치 {n}개)"
+
+#: netops/gui/main_window.py:1999
+msgid " ({n} offline)"
+msgstr " (오프라인 {n}개)"
+
+#: netops/gui/main_window.py:2020
 msgid "Router ({driver}): {n} clients"
 msgstr "공유기 ({driver}): 클라이언트 {n}개"
 
-#: netops/gui/main_window.py:1946
+#: netops/gui/main_window.py:2043
 msgid "Traceroute: {paths} targets, {hops} nodes"
 msgstr "경로 추적: 대상 {paths}개, 노드 {hops}개"
 
-#: netops/gui/main_window.py:1988
+#: netops/gui/main_window.py:2085
 msgid "Collectors running"
 msgstr "수집 작동 중"
 
-#: netops/gui/main_window.py:2026
+#: netops/gui/main_window.py:2123
 msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
 msgstr "Dead Zone은 트레이에서 계속 모니터링합니다. 트레이 메뉴에서 종료하세요."
 
-#: netops/gui/main_window.py:406
-#: netops/gui/main_window.py:792
+#: netops/gui/main_window.py:411
+#: netops/gui/main_window.py:798
 msgid " Dashboard"
 msgstr " 대시보드"
 
-#: netops/gui/main_window.py:407
-#: netops/gui/main_window.py:793
+#: netops/gui/main_window.py:412
+#: netops/gui/main_window.py:799
 msgid " Topology"
 msgstr " 구성도"
 
-#: netops/gui/main_window.py:408
-#: netops/gui/main_window.py:794
+#: netops/gui/main_window.py:413
+#: netops/gui/main_window.py:800
 msgid " Devices"
 msgstr " 장치"
 
-#: netops/gui/main_window.py:409
-#: netops/gui/main_window.py:795
+#: netops/gui/main_window.py:414
+#: netops/gui/main_window.py:801
 msgid " Events"
 msgstr " 이벤트"
 
-#: netops/gui/main_window.py:410
-#: netops/gui/main_window.py:796
+#: netops/gui/main_window.py:415
+#: netops/gui/main_window.py:802
 msgid " Recommendations"
 msgstr " 권장 사항"
 
-#: netops/gui/main_window.py:417
-#: netops/gui/main_window.py:797
+#: netops/gui/main_window.py:423
+#: netops/gui/main_window.py:803
 msgid " Settings"
 msgstr " 설정"
 
-#: netops/gui/main_window.py:457
-#: netops/gui/main_window.py:801
+#: netops/gui/main_window.py:463
+#: netops/gui/main_window.py:807
 msgid " Probe Router"
 msgstr " 공유기 확인"
 
-#: netops/gui/main_window.py:577
+#: netops/gui/main_window.py:583
 msgid "Gateway:"
 msgstr "게이트웨이:"
 
-#: netops/gui/main_window.py:578
+#: netops/gui/main_window.py:584
 msgid "Method:"
 msgstr "방법:"
 
-#: netops/gui/main_window.py:579
+#: netops/gui/main_window.py:585
 msgid "Interface:"
 msgstr "인터페이스:"
 
-#: netops/gui/main_window.py:580
+#: netops/gui/main_window.py:586
 msgid "Uptime:"
 msgstr "가동 시간:"
 
-#: netops/gui/main_window.py:581
+#: netops/gui/main_window.py:587
 msgid "Devices:"
 msgstr "장치:"
 
-#: netops/gui/main_window.py:583
+#: netops/gui/main_window.py:589
 msgid "Connection:"
 msgstr "연결:"
 
-#: netops/gui/main_window.py:584
+#: netops/gui/main_window.py:590
 msgid "Signal:"
 msgstr "신호:"
 
-#: netops/gui/main_window.py:585
+#: netops/gui/main_window.py:591
 msgid "Mobile data:"
 msgstr "모바일 데이터:"
 
-#: netops/gui/main_window.py:614
-#: netops/gui/main_window.py:787
+#: netops/gui/main_window.py:620
+#: netops/gui/main_window.py:793
 msgid "Open navigation menu"
 msgstr "탐색 메뉴 열기"
 
-#: netops/gui/main_window.py:640
-#: netops/gui/main_window.py:789
+#: netops/gui/main_window.py:646
+#: netops/gui/main_window.py:795
 msgid "Settings"
 msgstr "설정"
 
-#: netops/gui/main_window.py:659
+#: netops/gui/main_window.py:665
 msgid "Live charts: traffic, ping, signal and devices"
 msgstr "실시간 차트: 트래픽, ping, 신호, 장치"
 
-#: netops/gui/main_window.py:660
+#: netops/gui/main_window.py:666
 msgid "Network diagram with devices and the route to the internet"
 msgstr "장치와 인터넷 경로가 있는 네트워크 도표"
 
-#: netops/gui/main_window.py:661
+#: netops/gui/main_window.py:667
 msgid "All devices: search, filters, own names"
 msgstr "모든 장치: 검색, 필터, 사용자 이름"
 
-#: netops/gui/main_window.py:662
+#: netops/gui/main_window.py:668
 msgid "Event journal with filters and search"
 msgstr "필터와 검색이 있는 이벤트 기록"
 
-#: netops/gui/main_window.py:663
+#: netops/gui/main_window.py:669
 msgid "Analysis, what-if tests, reports and advice"
 msgstr "분석, 가정 테스트, 보고서, 조언"
 
@@ -2258,132 +2276,132 @@ msgstr "지표를 정기적으로 감시하고 분석하세요"
 msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
 msgstr "확인: RTT < 50 ms(국내), < 150 ms(국제), 지터 < 10 ms(VoIP), 패킷 손실 < 0.1%(심각). 장비 지표는 SNMP v3나 gNMI로 수집하세요. 임계값 알림을 설정하면 빠른 대응으로 중단 시간이 줄어듭니다."
 
-#: netops/gui/settings_tab.py:141
+#: netops/gui/settings_tab.py:143
 msgid "Router login:"
 msgstr "공유기 로그인:"
 
-#: netops/gui/settings_tab.py:142
+#: netops/gui/settings_tab.py:144
 msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
 msgstr "공유기에서 클라이언트 목록을 읽는 데만 씁니다. Windows 자격 증명 관리자에 저장합니다."
 
-#: netops/gui/settings_tab.py:147
+#: netops/gui/settings_tab.py:149
 msgid "Password:"
 msgstr "비밀번호:"
 
-#: netops/gui/settings_tab.py:151
+#: netops/gui/settings_tab.py:153
 msgid "Router driver:"
 msgstr "공유기 드라이버:"
 
-#: netops/gui/settings_tab.py:159
+#: netops/gui/settings_tab.py:161
 msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 msgstr "실험적 드라이버 허용 (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 
-#: netops/gui/settings_tab.py:160
+#: netops/gui/settings_tab.py:162
 msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
 msgstr "비공식 웹 화면을 사용하는 드라이버입니다. 읽기만 하며 첫 오류 후 스스로 꺼집니다."
 
-#: netops/gui/settings_tab.py:164
+#: netops/gui/settings_tab.py:166
 msgid "Learn device names from DHCP requests (requires Npcap)"
 msgstr "DHCP 요청에서 장치 이름 알아내기 (Npcap 필요)"
 
-#: netops/gui/settings_tab.py:165
+#: netops/gui/settings_tab.py:167
 msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
 msgstr "장치는 접속할 때 이름을 알립니다. Dead Zone은 듣기만 하며 모든 공유기에서 작동합니다."
 
-#: netops/gui/settings_tab.py:182
-#: netops/gui/settings_tab.py:597
+#: netops/gui/settings_tab.py:184
+#: netops/gui/settings_tab.py:600
 msgid "Automatic"
 msgstr "자동"
 
-#: netops/gui/settings_tab.py:199
+#: netops/gui/settings_tab.py:201
 msgid "⟳ Looking for a router driver…"
 msgstr "⟳ 공유기 드라이버 찾는 중…"
 
-#: netops/gui/settings_tab.py:203
+#: netops/gui/settings_tab.py:205
 msgid "Router driver is off."
 msgstr "공유기 드라이버가 꺼져 있습니다."
 
-#: netops/gui/settings_tab.py:211
+#: netops/gui/settings_tab.py:213
 msgid "No router driver works."
 msgstr "작동하는 공유기 드라이버가 없습니다."
 
-#: netops/gui/settings_tab.py:221
+#: netops/gui/settings_tab.py:223
 msgid "⟳ Probing…"
 msgstr "⟳ 확인 중…"
 
-#: netops/gui/settings_tab.py:223
+#: netops/gui/settings_tab.py:225
 msgid "not detected"
 msgstr "감지 안 됨"
 
-#: netops/gui/settings_tab.py:224
+#: netops/gui/settings_tab.py:226
 msgid "Method: {method}"
 msgstr "방법: {method}"
 
-#: netops/gui/settings_tab.py:258
+#: netops/gui/settings_tab.py:260
 msgid "SYSTEM SETTINGS"
 msgstr "시스템 설정"
 
-#: netops/gui/settings_tab.py:264
+#: netops/gui/settings_tab.py:266
 msgid "Interface language"
 msgstr "화면 언어"
 
-#: netops/gui/settings_tab.py:277
+#: netops/gui/settings_tab.py:279
 msgid "Gateway / Router"
 msgstr "게이트웨이 / 공유기"
 
-#: netops/gui/settings_tab.py:283
+#: netops/gui/settings_tab.py:285
 msgid "Router IP:"
 msgstr "공유기 IP:"
 
-#: netops/gui/settings_tab.py:302
+#: netops/gui/settings_tab.py:304
 msgid "Probe now"
 msgstr "지금 확인"
 
-#: netops/gui/settings_tab.py:315
+#: netops/gui/settings_tab.py:317
 msgid "Polling intervals (seconds)"
 msgstr "조회 간격 (초)"
 
-#: netops/gui/settings_tab.py:319
+#: netops/gui/settings_tab.py:321
 msgid "Traffic:"
 msgstr "트래픽:"
 
-#: netops/gui/settings_tab.py:324
+#: netops/gui/settings_tab.py:326
 msgid "Ping:"
 msgstr "Ping:"
 
-#: netops/gui/settings_tab.py:330
+#: netops/gui/settings_tab.py:332
 msgid "LAN scan:"
 msgstr "LAN 검색:"
 
-#: netops/gui/settings_tab.py:336
+#: netops/gui/settings_tab.py:338
 msgid "Route:"
 msgstr "경로:"
 
-#: netops/gui/settings_tab.py:337
+#: netops/gui/settings_tab.py:339
 msgid "Route tracing to the internet. On a metered connection it runs less often."
 msgstr "인터넷 경로 추적. 종량제 연결에서는 덜 실행합니다."
 
-#: netops/gui/settings_tab.py:348
+#: netops/gui/settings_tab.py:350
 msgid "Alerts and links"
 msgstr "알림과 링크"
 
-#: netops/gui/settings_tab.py:354
+#: netops/gui/settings_tab.py:356
 msgid "Warning, %:"
 msgstr "경고, %:"
 
-#: netops/gui/settings_tab.py:358
+#: netops/gui/settings_tab.py:360
 msgid "Critical, %:"
 msgstr "심각, %:"
 
-#: netops/gui/settings_tab.py:362
+#: netops/gui/settings_tab.py:364
 msgid "After N samples:"
 msgstr "연속 샘플 수:"
 
-#: netops/gui/settings_tab.py:370
+#: netops/gui/settings_tab.py:372
 msgid "WAN capacity, Mbps (0 = measure):"
 msgstr "WAN 용량, Mbps (0 = 측정):"
 
-#: netops/gui/settings_tab.py:377
+#: netops/gui/settings_tab.py:379
 msgid "Measure link capacity (test download once an hour)"
 msgstr "회선 용량 측정 (1시간마다 시험 다운로드)"
 
@@ -2391,39 +2409,39 @@ msgstr "회선 용량 측정 (1시간마다 시험 다운로드)"
 msgid "New device:"
 msgstr "새 장치:"
 
-#: netops/gui/settings_tab.py:381
+#: netops/gui/settings_tab.py:383
 msgid "Warn about unusual latency, loss and traffic for this hour"
 msgstr "이 시간대에 이상한 지연, 손실, 트래픽 알림"
 
-#: netops/gui/settings_tab.py:382
+#: netops/gui/settings_tab.py:384
 msgid "Compared with the same hours of the last four weeks; needs a few days of history."
 msgstr "최근 4주 같은 시간과 비교합니다. 며칠의 기록이 필요합니다."
 
-#: netops/gui/settings_tab.py:385
+#: netops/gui/settings_tab.py:387
 msgid "Check Wi-Fi channels around and the signal of this PC"
 msgstr "주변 Wi-Fi 채널과 이 PC의 신호 확인"
 
-#: netops/gui/settings_tab.py:386
+#: netops/gui/settings_tab.py:388
 msgid "Uses netsh. Windows 11 may require location access for the scan."
 msgstr "netsh를 사용합니다. Windows 11은 검색에 위치 권한을 요구할 수 있습니다."
-
-#: netops/gui/settings_tab.py:389
-msgid "Compare the router DNS with public DNS servers"
-msgstr "공유기 DNS를 공개 DNS 서버와 비교"
 
 #: netops/gui/settings_tab.py:39
 msgid "Device back online:"
 msgstr "장치 다시 온라인:"
 
-#: netops/gui/settings_tab.py:390
+#: netops/gui/settings_tab.py:391
+msgid "Compare the router DNS with public DNS servers"
+msgstr "공유기 DNS를 공개 DNS 서버와 비교"
+
+#: netops/gui/settings_tab.py:392
 msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
 msgstr "1시간마다 공유기, 1.1.1.1, 8.8.8.8에 DNS 요청 몇 개."
 
-#: netops/gui/settings_tab.py:395
+#: netops/gui/settings_tab.py:397
 msgid "iperf3 server (optional):"
 msgstr "iperf3 서버 (선택):"
 
-#: netops/gui/settings_tab.py:396
+#: netops/gui/settings_tab.py:398
 msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
 msgstr "iperf3.exe가 설치되어 있고(PATH) 서버를 지정하면 iperf3로 다운로드·업로드 용량을 측정합니다. 형식: 호스트 또는 호스트:포트."
 
@@ -2431,11 +2449,11 @@ msgstr "iperf3.exe가 설치되어 있고(PATH) 서버를 지정하면 iperf3로
 msgid "Device lost:"
 msgstr "장치 사라짐:"
 
-#: netops/gui/settings_tab.py:405
+#: netops/gui/settings_tab.py:407
 msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
 msgstr "애니메이션과 프로토콜 분류를 위해 이 PC에서 실제 패킷 캡처 (Npcap 필요)"
 
-#: netops/gui/settings_tab.py:406
+#: netops/gui/settings_tab.py:408
 msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
 msgstr "이 PC의 패킷 헤더(주소, 프로토콜, 크기)만 읽고 내용은 절대 읽지 않습니다.\nscapy와 Npcap 드라이버가 필요하며 관리자 실행이 필요할 수 있습니다."
 
@@ -2443,11 +2461,11 @@ msgstr "이 PC의 패킷 헤더(주소, 프로토콜, 크기)만 읽고 내용�
 msgid "Link load:"
 msgstr "링크 부하:"
 
-#: netops/gui/settings_tab.py:412
+#: netops/gui/settings_tab.py:414
 msgid "Packets shown on the topology:"
 msgstr "구성도에 표시할 패킷:"
 
-#: netops/gui/settings_tab.py:413
+#: netops/gui/settings_tab.py:415
 msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
 msgstr "구성도 애니메이션에 표시하는 비율. 네트워크가 바빠 화면이 느리면 낮추세요."
 
@@ -2455,13 +2473,13 @@ msgstr "구성도 애니메이션에 표시하는 비율. 네트워크가 바빠
 msgid "High latency:"
 msgstr "높은 지연:"
 
-#: netops/gui/settings_tab.py:424
+#: netops/gui/settings_tab.py:426
 #: netops/gui/topology.py:955
 #: netops/gui/topology.py:1043
 msgid "Auto"
 msgstr "자동"
 
-#: netops/gui/settings_tab.py:425
+#: netops/gui/settings_tab.py:427
 #: netops/gui/topology.py:959
 #: netops/gui/topology.py:1044
 msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
@@ -2471,7 +2489,7 @@ msgstr "도표가 45 fps로 움직이도록 패킷 비율 자동 선택"
 msgid "Packet loss:"
 msgstr "패킷 손실:"
 
-#: netops/gui/settings_tab.py:434
+#: netops/gui/settings_tab.py:436
 msgid "Router SNMP community:"
 msgstr "공유기 SNMP 커뮤니티:"
 
@@ -2487,27 +2505,27 @@ msgstr "이상 활동:"
 msgid "Capacity measured:"
 msgstr "용량 측정:"
 
-#: netops/gui/settings_tab.py:461
+#: netops/gui/settings_tab.py:464
 msgid "×  Reset settings"
 msgstr "×  설정 초기화"
 
-#: netops/gui/settings_tab.py:462
+#: netops/gui/settings_tab.py:465
 msgid "Restore the default settings. The language menu appears again at the next start."
 msgstr "기본 설정으로 되돌립니다. 다음 실행 때 언어 메뉴가 다시 나옵니다."
-
-#: netops/gui/settings_tab.py:469
-msgid "Save"
-msgstr "저장"
 
 #: netops/gui/settings_tab.py:47
 msgid "System messages:"
 msgstr "시스템 메시지:"
 
-#: netops/gui/settings_tab.py:479
+#: netops/gui/settings_tab.py:472
+msgid "Save"
+msgstr "저장"
+
+#: netops/gui/settings_tab.py:482
 msgid "Notifications"
 msgstr "알림"
 
-#: netops/gui/settings_tab.py:484
+#: netops/gui/settings_tab.py:487
 msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
 msgstr "알림: 기록과 시스템 알림; 기록만: 알림 없음; 끄기: 이벤트 무시."
 
@@ -2515,11 +2533,11 @@ msgstr "알림: 기록과 시스템 알림; 기록만: 알림 없음; 끄기: �
 msgid "Notification"
 msgstr "알림"
 
-#: netops/gui/settings_tab.py:503
+#: netops/gui/settings_tab.py:506
 msgid "Notify only about unknown (untrusted) devices"
 msgstr "모르는(신뢰하지 않는) 장치만 알림"
 
-#: netops/gui/settings_tab.py:504
+#: netops/gui/settings_tab.py:507
 msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
 msgstr "새 장치·복귀 알림은 장치 페이지에서 내 장치로 표시하지 않은 장치에만 나옵니다. 기록은 모두 남습니다."
 
@@ -2527,139 +2545,155 @@ msgstr "새 장치·복귀 알림은 장치 페이지에서 내 장치로 표시
 msgid "Journal only"
 msgstr "기록만"
 
-#: netops/gui/settings_tab.py:510
+#: netops/gui/settings_tab.py:513
 msgid "Latency, ms - warning:"
 msgstr "지연, ms - 경고:"
 
-#: netops/gui/settings_tab.py:514
-#: netops/gui/settings_tab.py:526
+#: netops/gui/settings_tab.py:517
+#: netops/gui/settings_tab.py:529
 msgid "critical:"
 msgstr "심각:"
 
 #: netops/gui/settings_tab.py:52
-#: netops/gui/settings_tab.py:185
+#: netops/gui/settings_tab.py:187
 msgid "Off"
 msgstr "끄기"
 
-#: netops/gui/settings_tab.py:522
+#: netops/gui/settings_tab.py:525
 msgid "Packet loss, % - warning:"
 msgstr "패킷 손실, % - 경고:"
 
-#: netops/gui/settings_tab.py:534
+#: netops/gui/settings_tab.py:537
 msgid "Quiet hours from"
 msgstr "방해 금지 시작"
 
-#: netops/gui/settings_tab.py:535
+#: netops/gui/settings_tab.py:538
 msgid "No system notifications during these hours; events are still logged."
 msgstr "이 시간에는 시스템 알림이 없으며 이벤트는 계속 기록됩니다."
 
-#: netops/gui/settings_tab.py:540
+#: netops/gui/settings_tab.py:543
 msgid "to"
 msgstr "종료"
 
-#: netops/gui/settings_tab.py:552
+#: netops/gui/settings_tab.py:555
 msgid "Mobile and metered connection"
 msgstr "모바일 및 종량제 연결"
 
-#: netops/gui/settings_tab.py:564
+#: netops/gui/settings_tab.py:567
 msgid "Metered connection:"
 msgstr "종량제 연결:"
 
-#: netops/gui/settings_tab.py:565
+#: netops/gui/settings_tab.py:568
 msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
 msgstr "자동: Windows가 알리는 대로. 모르면 핫스팟과 모바일 모뎀은 종량제로 봅니다."
 
-#: netops/gui/settings_tab.py:575
+#: netops/gui/settings_tab.py:578
 msgid "On a metered connection, pause the speed test and trace the route less often"
 msgstr "종량제에서는 속도 테스트를 멈추고 경로 추적 줄이기"
 
-#: netops/gui/settings_tab.py:579
+#: netops/gui/settings_tab.py:582
 msgid "Monthly mobile data limit, MB (0 = none):"
 msgstr "월 모바일 데이터 한도, MB (0 = 없음):"
 
-#: netops/gui/settings_tab.py:580
+#: netops/gui/settings_tab.py:583
 msgid "Traffic of this PC is counted only while the connection is metered."
 msgstr "이 PC의 트래픽은 종량제 연결 동안만 셉니다."
 
-#: netops/gui/settings_tab.py:585
+#: netops/gui/settings_tab.py:588
 msgid "warn at, %:"
 msgstr "알림 기준, %:"
 
-#: netops/gui/settings_tab.py:597
+#: netops/gui/settings_tab.py:600
 msgid "Always metered"
 msgstr "항상 종량제"
 
-#: netops/gui/settings_tab.py:597
+#: netops/gui/settings_tab.py:600
 msgid "Never metered"
 msgstr "종량제 아님"
 
-#: netops/gui/settings_tab.py:608
+#: netops/gui/settings_tab.py:611
 msgid "Background work"
 msgstr "백그라운드 작동"
 
-#: netops/gui/settings_tab.py:613
+#: netops/gui/settings_tab.py:616
 msgid "Closing the window keeps Dead Zone running in the tray"
 msgstr "창을 닫아도 Dead Zone은 트레이에서 계속 실행"
 
-#: netops/gui/settings_tab.py:614
+#: netops/gui/settings_tab.py:617
 msgid "Monitoring and notifications continue. Quit from the tray icon menu."
 msgstr "모니터링과 알림이 계속됩니다. 트레이 아이콘 메뉴에서 종료하세요."
 
-#: netops/gui/settings_tab.py:627
+#: netops/gui/settings_tab.py:626
+msgid "Updates"
+msgstr "업데이트"
+
+#: netops/gui/settings_tab.py:631
+msgid "Check for updates once a day"
+msgstr "하루에 한 번 업데이트 확인"
+
+#: netops/gui/settings_tab.py:632
+msgid "Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."
+msgstr "Dead Zone은 GitHub에 최신 버전을 문의합니다. 동의 없이는 아무것도 다운로드하지 않습니다."
+
+#: netops/gui/settings_tab.py:635
+msgid "Check now"
+msgstr "지금 확인"
+
+#: netops/gui/settings_tab.py:656
 msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
 msgstr "문제를 찾았거나 아이디어가 있나요? 개발자에게 보내세요. 메일 앱에서 열리며 보내기 전에 전체 내용을 볼 수 있습니다."
 
-#: netops/gui/settings_tab.py:633
+#: netops/gui/settings_tab.py:662
 msgid "Report a problem or idea…"
 msgstr "문제 또는 아이디어 알리기…"
 
-#: netops/gui/settings_tab.py:660
+#: netops/gui/settings_tab.py:689
 msgid "Start with Windows (minimized to the tray)"
 msgstr "Windows 시작 시 실행 (트레이로 최소화)"
 
-#: netops/gui/settings_tab.py:663
+#: netops/gui/settings_tab.py:692
 msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
 msgstr "Dead Zone을 Windows 시작 앱에 추가합니다. 관리자 권한이 필요 없습니다."
 
-#: netops/gui/settings_tab.py:667
+#: netops/gui/settings_tab.py:696
 msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
 msgstr "설치된 프로그램(Dead Zone.exe)에서만 가능하며 소스 코드 실행 시에는 안 됩니다."
 
-#: netops/gui/settings_tab.py:684
+#: netops/gui/settings_tab.py:713
 msgid "The SNMP community and router password are stored in Windows Credential Manager."
 msgstr "SNMP 커뮤니티와 공유기 비밀번호는 Windows 자격 증명 관리자에 저장합니다."
 
-#: netops/gui/settings_tab.py:687
+#: netops/gui/settings_tab.py:716
 msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
 msgstr "Windows 자격 증명 관리자를 쓸 수 없어 비밀 정보를 config/secrets.json에 저장합니다."
 
-#: netops/gui/settings_tab.py:832
+#: netops/gui/settings_tab.py:863
 msgid "Thresholds"
 msgstr "임계값"
 
-#: netops/gui/settings_tab.py:833
+#: netops/gui/settings_tab.py:864
 msgid "The critical threshold must be higher than the warning one."
 msgstr "심각 임계값은 경고 임계값보다 높아야 합니다."
 
-#: netops/gui/settings_tab.py:853
+#: netops/gui/settings_tab.py:884
 msgid "Reset settings"
 msgstr "설정 초기화"
 
-#: netops/gui/settings_tab.py:854
+#: netops/gui/settings_tab.py:885
 msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
 msgstr "모든 설정을 기본값으로 되돌릴까요? 다음 실행 때 언어 메뉴가 다시 나옵니다."
 
-#: netops/gui/settings_tab.py:856
+#: netops/gui/settings_tab.py:887
 msgid "Reset"
 msgstr "초기화"
 
-#: netops/gui/settings_tab.py:871
-#: netops/gui/settings_tab.py:130
+#: netops/gui/settings_tab.py:902
+#: netops/gui/settings_tab.py:132
 msgid "Settings were reset. The language menu will appear at the next start."
 msgstr "설정을 초기화했습니다. 다음 실행 때 언어 메뉴가 나옵니다."
 
-#: netops/gui/settings_tab.py:877
-#: netops/gui/settings_tab.py:131
+#: netops/gui/settings_tab.py:908
+#: netops/gui/settings_tab.py:133
 msgid "Settings saved"
 msgstr "설정을 저장했습니다"
 
@@ -2933,6 +2967,46 @@ msgstr "표시"
 #: netops/gui/topology.py:1045
 msgid "Share of packets shown on the diagram (100% - all packets)"
 msgstr "도표에 표시하는 패킷 비율 (100% - 전체)"
+
+#: netops/gui/update_dialog.py:119
+msgid "A new version of Dead Zone is available"
+msgstr "Dead Zone의 새 버전이 있습니다"
+
+#: netops/gui/update_dialog.py:123
+msgid "Your version: {current} · New version: {new}"
+msgstr "현재 버전: {current} · 새 버전: {new}"
+
+#: netops/gui/update_dialog.py:126
+msgid "What's new:"
+msgstr "새로운 기능:"
+
+#: netops/gui/update_dialog.py:136
+msgid "Dead Zone will close, update and start again. Your settings and history are kept."
+msgstr "Dead Zone이 종료되고 업데이트된 후 다시 시작됩니다. 설정과 기록은 유지됩니다."
+
+#: netops/gui/update_dialog.py:138
+msgid "This copy was not installed by the installer, so it cannot update itself. Download the new version from its page."
+msgstr "이 사본은 설치 프로그램으로 설치되지 않아 스스로 업데이트할 수 없습니다. 해당 페이지에서 새 버전을 다운로드하세요."
+
+#: netops/gui/update_dialog.py:149
+msgid "Open the download page"
+msgstr "다운로드 페이지 열기"
+
+#: netops/gui/update_dialog.py:149
+msgid "Update"
+msgstr "업데이트"
+
+#: netops/gui/update_dialog.py:151
+msgid "Later"
+msgstr "나중에"
+
+#: netops/gui/update_dialog.py:152
+msgid "Skip this version"
+msgstr "이 버전 건너뛰기"
+
+#: netops/gui/update_dialog.py:193
+msgid "Downloading the update… {percent}%"
+msgstr "업데이트 다운로드 중… {percent}%"
 
 #: netops/gui/what_if_dialog.py:22
 msgid "Second router / mesh point"

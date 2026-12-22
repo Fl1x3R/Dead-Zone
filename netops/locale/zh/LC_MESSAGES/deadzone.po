@@ -67,7 +67,7 @@ msgid "Current load: {load}; utilization {util_before} → {util_after}."
 msgstr "当前负载：{load}；利用率 {util_before} → {util_after}。"
 
 #: netops/analysis/recommendations.py:24
-#: netops/gui/main_window.py:1256
+#: netops/gui/main_window.py:1262
 msgid "unknown"
 msgstr "未知"
 
@@ -106,7 +106,7 @@ msgid "no"
 msgstr "否"
 
 #: netops/analysis/report.py:131
-#: netops/gui/main_window.py:1308
+#: netops/gui/main_window.py:1314
 msgid "yes"
 msgstr "是"
 
@@ -389,15 +389,15 @@ msgstr "路由器 DNS（{router}）无响应，而 {server} 在 {ms} 毫秒内�
 msgid "The router DNS answers in {own} ms, while {server} answers in {ms} ms. Switching DNS to {server} would speed up opening websites."
 msgstr "路由器 DNS 响应需 {own} 毫秒，{server} 仅需 {ms} 毫秒。改用 {server} 可加快网页打开速度。"
 
-#: netops/collectors/lan_scan.py:724
+#: netops/collectors/lan_scan.py:714
 msgid "Network equipment (TTL>128)"
 msgstr "网络设备（TTL>128）"
 
-#: netops/collectors/lan_scan.py:726
+#: netops/collectors/lan_scan.py:716
 msgid "Windows (TTL>64)"
 msgstr "Windows（TTL>64）"
 
-#: netops/collectors/lan_scan.py:727
+#: netops/collectors/lan_scan.py:717
 msgid "Linux / Android / Apple (TTL≤64)"
 msgstr "Linux / Android / Apple（TTL≤64）"
 
@@ -435,7 +435,7 @@ msgid "mobile signal"
 msgstr "移动信号"
 
 #: netops/collectors/router/drivers/registry.py:114
-#: netops/gui/settings_tab.py:184
+#: netops/gui/settings_tab.py:186
 msgid " (experimental)"
 msgstr "（实验性）"
 
@@ -520,7 +520,8 @@ msgid "Dead Zone Optimizer runs only on Windows"
 msgstr "Dead Zone Optimizer 仅支持 Windows"
 
 #: netops/core/elevate.py:78
-#: netops/gui/instal.py:146
+#: netops/core/updates.py:158
+#: netops/core/updates.py:174
 msgid "File is corrupted: hash mismatch"
 msgstr "文件已损坏：哈希值不匹配"
 
@@ -628,7 +629,7 @@ msgid "Unknown"
 msgstr "未知"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1255
+#: netops/gui/main_window.py:1261
 msgid "Ethernet"
 msgstr "以太网"
 
@@ -641,7 +642,7 @@ msgid "WAN"
 msgstr "WAN"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1255
+#: netops/gui/main_window.py:1261
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -1605,7 +1606,7 @@ msgid "Suggestion"
 msgstr "建议"
 
 #: netops/gui/feedback_dialog.py:32
-#: netops/gui/settings_tab.py:623
+#: netops/gui/settings_tab.py:652
 msgid "Contact the developer"
 msgstr "联系开发者"
 
@@ -1691,6 +1692,7 @@ msgid "Starting the Optimizer: confirm administrator rights…"
 msgstr "正在启动 Optimizer：请确认管理员权限…"
 
 #: netops/gui/instal.py:488
+#: netops/gui/update_dialog.py:208
 msgid "Error: {message}"
 msgstr "错误：{message}"
 
@@ -1710,310 +1712,326 @@ msgstr "正在准备网络面板"
 msgid "Preparing charts and network services…"
 msgstr "正在准备图表和网络服务…"
 
-#: netops/gui/main_window.py:1036
+#: netops/gui/main_window.py:1042
 msgid "Scanning network…"
 msgstr "正在扫描网络…"
 
-#: netops/gui/main_window.py:1067
-#: netops/gui/main_window.py:1057
+#: netops/gui/main_window.py:1073
+#: netops/gui/main_window.py:1063
 msgid "Loading complete"
 msgstr "加载完成"
 
-#: netops/gui/main_window.py:1090
+#: netops/gui/main_window.py:1096
 msgid "Gateway not found"
 msgstr "未找到网关"
 
-#: netops/gui/main_window.py:1097
-#: netops/gui/main_window.py:1110
+#: netops/gui/main_window.py:1103
+#: netops/gui/main_window.py:1116
 msgid "Probing…"
 msgstr "正在探测…"
 
-#: netops/gui/main_window.py:1254
+#: netops/gui/main_window.py:1260
 msgid "Phone (Android)"
 msgstr "手机（Android）"
 
-#: netops/gui/main_window.py:1254
+#: netops/gui/main_window.py:1260
 msgid "Phone (iPhone)"
 msgstr "手机（iPhone）"
 
-#: netops/gui/main_window.py:1256
+#: netops/gui/main_window.py:1262
 msgid "Mobile modem"
 msgstr "移动调制解调器"
 
-#: netops/gui/main_window.py:1262
+#: netops/gui/main_window.py:1268
 msgid "Connection type is being determined…"
 msgstr "正在判断连接类型…"
 
-#: netops/gui/main_window.py:1265
+#: netops/gui/main_window.py:1271
 msgid "metered — the speed test is paused, the route is traced less often"
 msgstr "按流量计费 — 测速已暂停，路由追踪频率降低"
 
-#: netops/gui/main_window.py:1268
+#: netops/gui/main_window.py:1274
 msgid "Windows does not report whether it is metered"
 msgstr "Windows 未报告是否按流量计费"
 
-#: netops/gui/main_window.py:1270
+#: netops/gui/main_window.py:1276
 msgid "not metered"
 msgstr "不计费"
 
-#: netops/gui/main_window.py:1272
+#: netops/gui/main_window.py:1278
 msgid "roaming"
 msgstr "漫游"
 
-#: netops/gui/main_window.py:1274
+#: netops/gui/main_window.py:1280
 msgid "IPv4 is unavailable — measured over IPv6"
 msgstr "IPv4 不可用 — 通过 IPv6 测量"
 
-#: netops/gui/main_window.py:1276
+#: netops/gui/main_window.py:1282
 msgid "IPv4 over IPv6 (464XLAT)"
 msgstr "IPv4 over IPv6（464XLAT）"
 
-#: netops/gui/main_window.py:1278
+#: netops/gui/main_window.py:1284
 msgid "a phone hotspot has no router interface — this is not an error"
 msgstr "手机热点没有路由器管理界面 — 这不是错误"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "excellent"
 msgstr "极好"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "fair"
 msgstr "一般"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "good"
 msgstr "良好"
 
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1299
 msgid "poor"
 msgstr "较差"
 
-#: netops/gui/main_window.py:1304
+#: netops/gui/main_window.py:1310
 msgid "Network"
 msgstr "网络"
 
-#: netops/gui/main_window.py:1304
+#: netops/gui/main_window.py:1310
 msgid "Operator"
 msgstr "运营商"
 
-#: netops/gui/main_window.py:1305
+#: netops/gui/main_window.py:1311
 msgid "Band"
 msgstr "频段"
 
-#: netops/gui/main_window.py:1306
-#: netops/gui/main_window.py:1307
+#: netops/gui/main_window.py:1312
+#: netops/gui/main_window.py:1313
 msgid "{v} dB"
 msgstr "{v} dB"
 
-#: netops/gui/main_window.py:1306
-#: netops/gui/main_window.py:1307
-#: netops/gui/main_window.py:1287
+#: netops/gui/main_window.py:1312
+#: netops/gui/main_window.py:1313
+#: netops/gui/main_window.py:1293
 msgid "{v} dBm"
 msgstr "{v} dBm"
 
-#: netops/gui/main_window.py:1308
+#: netops/gui/main_window.py:1314
 msgid "Roaming"
 msgstr "漫游"
 
-#: netops/gui/main_window.py:1309
+#: netops/gui/main_window.py:1315
 msgid "Router counter, month"
 msgstr "路由器计数（本月）"
 
-#: netops/gui/main_window.py:1318
-#: netops/gui/main_window.py:1266
+#: netops/gui/main_window.py:1324
+#: netops/gui/main_window.py:1272
 msgid "metered"
 msgstr "按流量计费"
 
-#: netops/gui/main_window.py:1338
+#: netops/gui/main_window.py:1344
 msgid "Today: {today}\nThis month: {month}"
 msgstr "今天：{today}\n本月：{month}"
 
-#: netops/gui/main_window.py:1374
+#: netops/gui/main_window.py:1380
 msgid "Phone hotspot"
 msgstr "手机热点"
 
-#: netops/gui/main_window.py:1388
+#: netops/gui/main_window.py:1394
 msgid "Method not found"
 msgstr "未找到方法"
 
-#: netops/gui/main_window.py:1424
+#: netops/gui/main_window.py:1430
 msgid "Router collector active"
 msgstr "路由器采集器运行中"
 
-#: netops/gui/main_window.py:1569
+#: netops/gui/main_window.py:1575
 msgid "Packet capture disabled"
 msgstr "数据包捕获已关闭"
 
-#: netops/gui/main_window.py:1689
+#: netops/gui/main_window.py:1700
 msgid "Open Dead Zone"
 msgstr "打开 Dead Zone"
 
-#: netops/gui/main_window.py:1690
+#: netops/gui/main_window.py:1701
 msgid "Pause monitoring"
 msgstr "暂停监控"
 
-#: netops/gui/main_window.py:1690
+#: netops/gui/main_window.py:1701
 msgid "Resume monitoring"
 msgstr "恢复监控"
 
-#: netops/gui/main_window.py:1691
+#: netops/gui/main_window.py:1702
 msgid "Quit"
 msgstr "退出"
 
-#: netops/gui/main_window.py:1693
+#: netops/gui/main_window.py:1704
 msgid "monitoring paused"
 msgstr "监控已暂停"
 
-#: netops/gui/main_window.py:1722
+#: netops/gui/main_window.py:1737
+msgid "Checking for updates…"
+msgstr "正在检查更新…"
+
+#: netops/gui/main_window.py:1759
+msgid "Could not check for updates. Try again later."
+msgstr "无法检查更新。请稍后再试。"
+
+#: netops/gui/main_window.py:1765
+msgid "You have the latest version ({version})."
+msgstr "您使用的是最新版本（{version}）。"
+
+#: netops/gui/main_window.py:1767
+msgid "Version {version} is available."
+msgstr "版本 {version} 已可用。"
+
+#: netops/gui/main_window.py:1819
 msgid "Monitoring paused"
 msgstr "监控已暂停"
 
-#: netops/gui/main_window.py:186
+#: netops/gui/main_window.py:189
 msgid "Collecting network traffic data…"
 msgstr "正在收集流量数据…"
 
-#: netops/gui/main_window.py:187
+#: netops/gui/main_window.py:190
 msgid "Measuring RTT, jitter and packet loss…"
 msgstr "正在测量 RTT、抖动和丢包…"
 
-#: netops/gui/main_window.py:188
+#: netops/gui/main_window.py:191
 msgid "Scanning the local network and building the topology…"
 msgstr "正在扫描局域网并构建拓扑…"
 
-#: netops/gui/main_window.py:189
+#: netops/gui/main_window.py:192
 msgid "Building the route to the internet…"
 msgstr "正在生成到互联网的路由…"
 
-#: netops/gui/main_window.py:190
+#: netops/gui/main_window.py:193
 msgid "Probing the router…"
 msgstr "正在探测路由器…"
 
-#: netops/gui/main_window.py:1900
-msgid "Found {n} devices on the LAN"
-msgstr "局域网中发现 {n} 台设备"
-
-#: netops/gui/main_window.py:1901
-msgid " (+{n} new)"
-msgstr "（新增 {n} 台）"
-
-#: netops/gui/main_window.py:1902
-msgid " ({n} offline)"
-msgstr "（{n} 台离线）"
-
-#: netops/gui/main_window.py:191
+#: netops/gui/main_window.py:194
 msgid "Starting and arranging charts…"
 msgstr "正在启动并排列图表…"
 
-#: netops/gui/main_window.py:1923
+#: netops/gui/main_window.py:1997
+msgid "Found {n} devices on the LAN"
+msgstr "局域网中发现 {n} 台设备"
+
+#: netops/gui/main_window.py:1998
+msgid " (+{n} new)"
+msgstr "（新增 {n} 台）"
+
+#: netops/gui/main_window.py:1999
+msgid " ({n} offline)"
+msgstr "（{n} 台离线）"
+
+#: netops/gui/main_window.py:2020
 msgid "Router ({driver}): {n} clients"
 msgstr "路由器（{driver}）：{n} 个客户端"
 
-#: netops/gui/main_window.py:1946
+#: netops/gui/main_window.py:2043
 msgid "Traceroute: {paths} targets, {hops} nodes"
 msgstr "路由追踪：{paths} 个目标，{hops} 个节点"
 
-#: netops/gui/main_window.py:1988
+#: netops/gui/main_window.py:2085
 msgid "Collectors running"
 msgstr "采集器运行中"
 
-#: netops/gui/main_window.py:2026
+#: netops/gui/main_window.py:2123
 msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
 msgstr "Dead Zone 在托盘中继续监控。请通过托盘菜单退出。"
 
-#: netops/gui/main_window.py:406
-#: netops/gui/main_window.py:792
+#: netops/gui/main_window.py:411
+#: netops/gui/main_window.py:798
 msgid " Dashboard"
 msgstr " 仪表板"
 
-#: netops/gui/main_window.py:407
-#: netops/gui/main_window.py:793
+#: netops/gui/main_window.py:412
+#: netops/gui/main_window.py:799
 msgid " Topology"
 msgstr " 拓扑"
 
-#: netops/gui/main_window.py:408
-#: netops/gui/main_window.py:794
+#: netops/gui/main_window.py:413
+#: netops/gui/main_window.py:800
 msgid " Devices"
 msgstr " 设备"
 
-#: netops/gui/main_window.py:409
-#: netops/gui/main_window.py:795
+#: netops/gui/main_window.py:414
+#: netops/gui/main_window.py:801
 msgid " Events"
 msgstr " 事件"
 
-#: netops/gui/main_window.py:410
-#: netops/gui/main_window.py:796
+#: netops/gui/main_window.py:415
+#: netops/gui/main_window.py:802
 msgid " Recommendations"
 msgstr " 建议"
 
-#: netops/gui/main_window.py:417
-#: netops/gui/main_window.py:797
+#: netops/gui/main_window.py:423
+#: netops/gui/main_window.py:803
 msgid " Settings"
 msgstr " 设置"
 
-#: netops/gui/main_window.py:457
-#: netops/gui/main_window.py:801
+#: netops/gui/main_window.py:463
+#: netops/gui/main_window.py:807
 msgid " Probe Router"
 msgstr " 探测路由器"
 
-#: netops/gui/main_window.py:577
+#: netops/gui/main_window.py:583
 msgid "Gateway:"
 msgstr "网关："
 
-#: netops/gui/main_window.py:578
+#: netops/gui/main_window.py:584
 msgid "Method:"
 msgstr "方法："
 
-#: netops/gui/main_window.py:579
+#: netops/gui/main_window.py:585
 msgid "Interface:"
 msgstr "接口："
 
-#: netops/gui/main_window.py:580
+#: netops/gui/main_window.py:586
 msgid "Uptime:"
 msgstr "运行时间："
 
-#: netops/gui/main_window.py:581
+#: netops/gui/main_window.py:587
 msgid "Devices:"
 msgstr "设备："
 
-#: netops/gui/main_window.py:583
+#: netops/gui/main_window.py:589
 msgid "Connection:"
 msgstr "连接："
 
-#: netops/gui/main_window.py:584
+#: netops/gui/main_window.py:590
 msgid "Signal:"
 msgstr "信号："
 
-#: netops/gui/main_window.py:585
+#: netops/gui/main_window.py:591
 msgid "Mobile data:"
 msgstr "移动数据："
 
-#: netops/gui/main_window.py:614
-#: netops/gui/main_window.py:787
+#: netops/gui/main_window.py:620
+#: netops/gui/main_window.py:793
 msgid "Open navigation menu"
 msgstr "打开导航菜单"
 
-#: netops/gui/main_window.py:640
-#: netops/gui/main_window.py:789
+#: netops/gui/main_window.py:646
+#: netops/gui/main_window.py:795
 msgid "Settings"
 msgstr "设置"
 
-#: netops/gui/main_window.py:659
+#: netops/gui/main_window.py:665
 msgid "Live charts: traffic, ping, signal and devices"
 msgstr "实时图表：流量、ping、信号和设备"
 
-#: netops/gui/main_window.py:660
+#: netops/gui/main_window.py:666
 msgid "Network diagram with devices and the route to the internet"
 msgstr "包含设备和上网路由的网络图"
 
-#: netops/gui/main_window.py:661
+#: netops/gui/main_window.py:667
 msgid "All devices: search, filters, own names"
 msgstr "全部设备：搜索、筛选、自定义名称"
 
-#: netops/gui/main_window.py:662
+#: netops/gui/main_window.py:668
 msgid "Event journal with filters and search"
 msgstr "带筛选和搜索的事件日志"
 
-#: netops/gui/main_window.py:663
+#: netops/gui/main_window.py:669
 msgid "Analysis, what-if tests, reports and advice"
 msgstr "分析、假设测试、报告和建议"
 
@@ -2258,132 +2276,132 @@ msgstr "定期监控和分析指标"
 msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
 msgstr "关注：RTT < 50 毫秒（本地）、< 150 毫秒（国际），抖动 < 10 毫秒（VoIP），丢包 < 0.1%（严重）。用 SNMP v3 或 gNMI 采集设备指标。设置阈值告警，及早处理可减少中断。"
 
-#: netops/gui/settings_tab.py:141
+#: netops/gui/settings_tab.py:143
 msgid "Router login:"
 msgstr "路由器登录名："
 
-#: netops/gui/settings_tab.py:142
+#: netops/gui/settings_tab.py:144
 msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
 msgstr "仅用于从路由器读取客户端列表。保存在 Windows 凭据管理器中。"
 
-#: netops/gui/settings_tab.py:147
+#: netops/gui/settings_tab.py:149
 msgid "Password:"
 msgstr "密码："
 
-#: netops/gui/settings_tab.py:151
+#: netops/gui/settings_tab.py:153
 msgid "Router driver:"
 msgstr "路由器驱动："
 
-#: netops/gui/settings_tab.py:159
+#: netops/gui/settings_tab.py:161
 msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 msgstr "允许实验性驱动（TP-Link、Mercusys、Xiaomi、D-Link、Cudy、Huawei、ZTE、ASUS、NETGEAR、Tenda）"
 
-#: netops/gui/settings_tab.py:160
+#: netops/gui/settings_tab.py:162
 msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
 msgstr "这些驱动使用非官方网页界面。只读取数据，首次出错后自动停用。"
 
-#: netops/gui/settings_tab.py:164
+#: netops/gui/settings_tab.py:166
 msgid "Learn device names from DHCP requests (requires Npcap)"
 msgstr "从 DHCP 请求中获取设备名称（需要 Npcap）"
 
-#: netops/gui/settings_tab.py:165
+#: netops/gui/settings_tab.py:167
 msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
 msgstr "设备入网时会广播名称。Dead Zone 只监听；适用于任何路由器。"
 
-#: netops/gui/settings_tab.py:182
-#: netops/gui/settings_tab.py:597
+#: netops/gui/settings_tab.py:184
+#: netops/gui/settings_tab.py:600
 msgid "Automatic"
 msgstr "自动"
 
-#: netops/gui/settings_tab.py:199
+#: netops/gui/settings_tab.py:201
 msgid "⟳ Looking for a router driver…"
 msgstr "⟳ 正在查找路由器驱动…"
 
-#: netops/gui/settings_tab.py:203
+#: netops/gui/settings_tab.py:205
 msgid "Router driver is off."
 msgstr "路由器驱动已关闭。"
 
-#: netops/gui/settings_tab.py:211
+#: netops/gui/settings_tab.py:213
 msgid "No router driver works."
 msgstr "没有可用的路由器驱动。"
 
-#: netops/gui/settings_tab.py:221
+#: netops/gui/settings_tab.py:223
 msgid "⟳ Probing…"
 msgstr "⟳ 正在探测…"
 
-#: netops/gui/settings_tab.py:223
+#: netops/gui/settings_tab.py:225
 msgid "not detected"
 msgstr "未检测到"
 
-#: netops/gui/settings_tab.py:224
+#: netops/gui/settings_tab.py:226
 msgid "Method: {method}"
 msgstr "方法：{method}"
 
-#: netops/gui/settings_tab.py:258
+#: netops/gui/settings_tab.py:260
 msgid "SYSTEM SETTINGS"
 msgstr "系统设置"
 
-#: netops/gui/settings_tab.py:264
+#: netops/gui/settings_tab.py:266
 msgid "Interface language"
 msgstr "界面语言"
 
-#: netops/gui/settings_tab.py:277
+#: netops/gui/settings_tab.py:279
 msgid "Gateway / Router"
 msgstr "网关 / 路由器"
 
-#: netops/gui/settings_tab.py:283
+#: netops/gui/settings_tab.py:285
 msgid "Router IP:"
 msgstr "路由器 IP："
 
-#: netops/gui/settings_tab.py:302
+#: netops/gui/settings_tab.py:304
 msgid "Probe now"
 msgstr "立即探测"
 
-#: netops/gui/settings_tab.py:315
+#: netops/gui/settings_tab.py:317
 msgid "Polling intervals (seconds)"
 msgstr "轮询间隔（秒）"
 
-#: netops/gui/settings_tab.py:319
+#: netops/gui/settings_tab.py:321
 msgid "Traffic:"
 msgstr "流量："
 
-#: netops/gui/settings_tab.py:324
+#: netops/gui/settings_tab.py:326
 msgid "Ping:"
 msgstr "Ping："
 
-#: netops/gui/settings_tab.py:330
+#: netops/gui/settings_tab.py:332
 msgid "LAN scan:"
 msgstr "局域网扫描："
 
-#: netops/gui/settings_tab.py:336
+#: netops/gui/settings_tab.py:338
 msgid "Route:"
 msgstr "路由："
 
-#: netops/gui/settings_tab.py:337
+#: netops/gui/settings_tab.py:339
 msgid "Route tracing to the internet. On a metered connection it runs less often."
 msgstr "到互联网的路由追踪。按流量计费时频率降低。"
 
-#: netops/gui/settings_tab.py:348
+#: netops/gui/settings_tab.py:350
 msgid "Alerts and links"
 msgstr "告警与链路"
 
-#: netops/gui/settings_tab.py:354
+#: netops/gui/settings_tab.py:356
 msgid "Warning, %:"
 msgstr "警告（%）："
 
-#: netops/gui/settings_tab.py:358
+#: netops/gui/settings_tab.py:360
 msgid "Critical, %:"
 msgstr "严重（%）："
 
-#: netops/gui/settings_tab.py:362
+#: netops/gui/settings_tab.py:364
 msgid "After N samples:"
 msgstr "连续样本数："
 
-#: netops/gui/settings_tab.py:370
+#: netops/gui/settings_tab.py:372
 msgid "WAN capacity, Mbps (0 = measure):"
 msgstr "WAN 容量 Mbps（0 = 测量）："
 
-#: netops/gui/settings_tab.py:377
+#: netops/gui/settings_tab.py:379
 msgid "Measure link capacity (test download once an hour)"
 msgstr "测量链路容量（每小时测试下载一次）"
 
@@ -2391,39 +2409,39 @@ msgstr "测量链路容量（每小时测试下载一次）"
 msgid "New device:"
 msgstr "新设备："
 
-#: netops/gui/settings_tab.py:381
+#: netops/gui/settings_tab.py:383
 msgid "Warn about unusual latency, loss and traffic for this hour"
 msgstr "当此时段的延迟、丢包和流量异常时告警"
 
-#: netops/gui/settings_tab.py:382
+#: netops/gui/settings_tab.py:384
 msgid "Compared with the same hours of the last four weeks; needs a few days of history."
 msgstr "与过去四周相同时段比较；需要几天历史数据。"
 
-#: netops/gui/settings_tab.py:385
+#: netops/gui/settings_tab.py:387
 msgid "Check Wi-Fi channels around and the signal of this PC"
 msgstr "检查周围 Wi-Fi 信道和本机信号"
 
-#: netops/gui/settings_tab.py:386
+#: netops/gui/settings_tab.py:388
 msgid "Uses netsh. Windows 11 may require location access for the scan."
 msgstr "使用 netsh。Windows 11 扫描时可能需要位置权限。"
-
-#: netops/gui/settings_tab.py:389
-msgid "Compare the router DNS with public DNS servers"
-msgstr "比较路由器 DNS 与公共 DNS 服务器"
 
 #: netops/gui/settings_tab.py:39
 msgid "Device back online:"
 msgstr "设备重新上线："
 
-#: netops/gui/settings_tab.py:390
+#: netops/gui/settings_tab.py:391
+msgid "Compare the router DNS with public DNS servers"
+msgstr "比较路由器 DNS 与公共 DNS 服务器"
+
+#: netops/gui/settings_tab.py:392
 msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
 msgstr "每小时向路由器、1.1.1.1 和 8.8.8.8 发送几个 DNS 请求。"
 
-#: netops/gui/settings_tab.py:395
+#: netops/gui/settings_tab.py:397
 msgid "iperf3 server (optional):"
 msgstr "iperf3 服务器（可选）："
 
-#: netops/gui/settings_tab.py:396
+#: netops/gui/settings_tab.py:398
 msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
 msgstr "如果已安装 iperf3.exe（在 PATH 中）并设置了服务器，则用 iperf3 测量下载和上传容量。格式：主机或主机:端口。"
 
@@ -2431,11 +2449,11 @@ msgstr "如果已安装 iperf3.exe（在 PATH 中）并设置了服务器，则�
 msgid "Device lost:"
 msgstr "设备丢失："
 
-#: netops/gui/settings_tab.py:405
+#: netops/gui/settings_tab.py:407
 msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
 msgstr "在本机真实捕获数据包，用于动画和协议分类（需要 Npcap）"
 
-#: netops/gui/settings_tab.py:406
+#: netops/gui/settings_tab.py:408
 msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
 msgstr "只读取本机数据包头（地址、协议、大小），绝不读取内容。\n需要 scapy 和 Npcap 驱动；可能需要以管理员身份运行。"
 
@@ -2443,11 +2461,11 @@ msgstr "只读取本机数据包头（地址、协议、大小），绝不读取
 msgid "Link load:"
 msgstr "链路负载："
 
-#: netops/gui/settings_tab.py:412
+#: netops/gui/settings_tab.py:414
 msgid "Packets shown on the topology:"
 msgstr "拓扑图上显示的数据包："
 
-#: netops/gui/settings_tab.py:413
+#: netops/gui/settings_tab.py:415
 msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
 msgstr "拓扑动画中显示的数据包比例。网络繁忙、图形卡顿时请调低。"
 
@@ -2455,13 +2473,13 @@ msgstr "拓扑动画中显示的数据包比例。网络繁忙、图形卡顿时
 msgid "High latency:"
 msgstr "高延迟："
 
-#: netops/gui/settings_tab.py:424
+#: netops/gui/settings_tab.py:426
 #: netops/gui/topology.py:955
 #: netops/gui/topology.py:1043
 msgid "Auto"
 msgstr "自动"
 
-#: netops/gui/settings_tab.py:425
+#: netops/gui/settings_tab.py:427
 #: netops/gui/topology.py:959
 #: netops/gui/topology.py:1044
 msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
@@ -2471,7 +2489,7 @@ msgstr "自动选择数据包比例，使图形保持 45 fps"
 msgid "Packet loss:"
 msgstr "丢包："
 
-#: netops/gui/settings_tab.py:434
+#: netops/gui/settings_tab.py:436
 msgid "Router SNMP community:"
 msgstr "路由器 SNMP 团体名："
 
@@ -2487,27 +2505,27 @@ msgstr "异常活动："
 msgid "Capacity measured:"
 msgstr "已测容量："
 
-#: netops/gui/settings_tab.py:461
+#: netops/gui/settings_tab.py:464
 msgid "×  Reset settings"
 msgstr "×  重置设置"
 
-#: netops/gui/settings_tab.py:462
+#: netops/gui/settings_tab.py:465
 msgid "Restore the default settings. The language menu appears again at the next start."
 msgstr "恢复默认设置。下次启动时会再次显示语言菜单。"
-
-#: netops/gui/settings_tab.py:469
-msgid "Save"
-msgstr "保存"
 
 #: netops/gui/settings_tab.py:47
 msgid "System messages:"
 msgstr "系统消息："
 
-#: netops/gui/settings_tab.py:479
+#: netops/gui/settings_tab.py:472
+msgid "Save"
+msgstr "保存"
+
+#: netops/gui/settings_tab.py:482
 msgid "Notifications"
 msgstr "通知"
 
-#: netops/gui/settings_tab.py:484
+#: netops/gui/settings_tab.py:487
 msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
 msgstr "通知：记录日志并弹出系统通知；仅日志：不通知；关闭：忽略事件。"
 
@@ -2515,11 +2533,11 @@ msgstr "通知：记录日志并弹出系统通知；仅日志：不通知；关
 msgid "Notification"
 msgstr "通知"
 
-#: netops/gui/settings_tab.py:503
+#: netops/gui/settings_tab.py:506
 msgid "Notify only about unknown (untrusted) devices"
 msgstr "仅对未知（不受信任）设备发送通知"
 
-#: netops/gui/settings_tab.py:504
+#: netops/gui/settings_tab.py:507
 msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
 msgstr "新设备或回归设备的通知只针对“设备”页中未标记为你的设备。所有设备仍会记录。"
 
@@ -2527,139 +2545,155 @@ msgstr "新设备或回归设备的通知只针对“设备”页中未标记为
 msgid "Journal only"
 msgstr "仅日志"
 
-#: netops/gui/settings_tab.py:510
+#: netops/gui/settings_tab.py:513
 msgid "Latency, ms - warning:"
 msgstr "延迟（毫秒）- 警告："
 
-#: netops/gui/settings_tab.py:514
-#: netops/gui/settings_tab.py:526
+#: netops/gui/settings_tab.py:517
+#: netops/gui/settings_tab.py:529
 msgid "critical:"
 msgstr "严重："
 
 #: netops/gui/settings_tab.py:52
-#: netops/gui/settings_tab.py:185
+#: netops/gui/settings_tab.py:187
 msgid "Off"
 msgstr "关闭"
 
-#: netops/gui/settings_tab.py:522
+#: netops/gui/settings_tab.py:525
 msgid "Packet loss, % - warning:"
 msgstr "丢包（%）- 警告："
 
-#: netops/gui/settings_tab.py:534
+#: netops/gui/settings_tab.py:537
 msgid "Quiet hours from"
 msgstr "免打扰时段从"
 
-#: netops/gui/settings_tab.py:535
+#: netops/gui/settings_tab.py:538
 msgid "No system notifications during these hours; events are still logged."
 msgstr "此时段不弹系统通知；事件仍会记录。"
 
-#: netops/gui/settings_tab.py:540
+#: netops/gui/settings_tab.py:543
 msgid "to"
 msgstr "到"
 
-#: netops/gui/settings_tab.py:552
+#: netops/gui/settings_tab.py:555
 msgid "Mobile and metered connection"
 msgstr "移动与计费连接"
 
-#: netops/gui/settings_tab.py:564
+#: netops/gui/settings_tab.py:567
 msgid "Metered connection:"
 msgstr "按流量计费连接："
 
-#: netops/gui/settings_tab.py:565
+#: netops/gui/settings_tab.py:568
 msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
 msgstr "自动：以 Windows 报告为准；Windows 不确定时，手机热点和移动调制解调器视为计费。"
 
-#: netops/gui/settings_tab.py:575
+#: netops/gui/settings_tab.py:578
 msgid "On a metered connection, pause the speed test and trace the route less often"
 msgstr "计费连接时暂停测速并降低路由追踪频率"
 
-#: netops/gui/settings_tab.py:579
+#: netops/gui/settings_tab.py:582
 msgid "Monthly mobile data limit, MB (0 = none):"
 msgstr "每月移动数据上限 MB（0 = 无）："
 
-#: netops/gui/settings_tab.py:580
+#: netops/gui/settings_tab.py:583
 msgid "Traffic of this PC is counted only while the connection is metered."
 msgstr "仅在连接按流量计费时统计本机流量。"
 
-#: netops/gui/settings_tab.py:585
+#: netops/gui/settings_tab.py:588
 msgid "warn at, %:"
 msgstr "提醒阈值（%）："
 
-#: netops/gui/settings_tab.py:597
+#: netops/gui/settings_tab.py:600
 msgid "Always metered"
 msgstr "始终按流量计费"
 
-#: netops/gui/settings_tab.py:597
+#: netops/gui/settings_tab.py:600
 msgid "Never metered"
 msgstr "永不按流量计费"
 
-#: netops/gui/settings_tab.py:608
+#: netops/gui/settings_tab.py:611
 msgid "Background work"
 msgstr "后台运行"
 
-#: netops/gui/settings_tab.py:613
+#: netops/gui/settings_tab.py:616
 msgid "Closing the window keeps Dead Zone running in the tray"
 msgstr "关闭窗口后 Dead Zone 在托盘中继续运行"
 
-#: netops/gui/settings_tab.py:614
+#: netops/gui/settings_tab.py:617
 msgid "Monitoring and notifications continue. Quit from the tray icon menu."
 msgstr "监控和通知继续进行。从托盘图标菜单退出。"
 
-#: netops/gui/settings_tab.py:627
+#: netops/gui/settings_tab.py:626
+msgid "Updates"
+msgstr "更新"
+
+#: netops/gui/settings_tab.py:631
+msgid "Check for updates once a day"
+msgstr "每天检查一次更新"
+
+#: netops/gui/settings_tab.py:632
+msgid "Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."
+msgstr "Dead Zone 会向 GitHub 查询最新版本。未经您同意，不会下载任何内容。"
+
+#: netops/gui/settings_tab.py:635
+msgid "Check now"
+msgstr "立即检查"
+
+#: netops/gui/settings_tab.py:656
 msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
 msgstr "发现问题或有想法？写给开发者：邮件会在你的邮件应用中打开，发送前可看到全部内容。"
 
-#: netops/gui/settings_tab.py:633
+#: netops/gui/settings_tab.py:662
 msgid "Report a problem or idea…"
 msgstr "反馈问题或想法…"
 
-#: netops/gui/settings_tab.py:660
+#: netops/gui/settings_tab.py:689
 msgid "Start with Windows (minimized to the tray)"
 msgstr "随 Windows 启动（最小化到托盘）"
 
-#: netops/gui/settings_tab.py:663
+#: netops/gui/settings_tab.py:692
 msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
 msgstr "将 Dead Zone 添加到 Windows 启动应用。无需管理员权限。"
 
-#: netops/gui/settings_tab.py:667
+#: netops/gui/settings_tab.py:696
 msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
 msgstr "仅安装版程序（Dead Zone.exe）可用，从源代码运行时不可用。"
 
-#: netops/gui/settings_tab.py:684
+#: netops/gui/settings_tab.py:713
 msgid "The SNMP community and router password are stored in Windows Credential Manager."
 msgstr "SNMP 团体名和路由器密码保存在 Windows 凭据管理器中。"
 
-#: netops/gui/settings_tab.py:687
+#: netops/gui/settings_tab.py:716
 msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
 msgstr "Windows 凭据管理器不可用：密钥保存在 config/secrets.json 中。"
 
-#: netops/gui/settings_tab.py:832
+#: netops/gui/settings_tab.py:863
 msgid "Thresholds"
 msgstr "阈值"
 
-#: netops/gui/settings_tab.py:833
+#: netops/gui/settings_tab.py:864
 msgid "The critical threshold must be higher than the warning one."
 msgstr "严重阈值必须高于警告阈值。"
 
-#: netops/gui/settings_tab.py:853
+#: netops/gui/settings_tab.py:884
 msgid "Reset settings"
 msgstr "重置设置"
 
-#: netops/gui/settings_tab.py:854
+#: netops/gui/settings_tab.py:885
 msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
 msgstr "将所有设置恢复默认？下次启动时会再次显示语言菜单。"
 
-#: netops/gui/settings_tab.py:856
+#: netops/gui/settings_tab.py:887
 msgid "Reset"
 msgstr "重置"
 
-#: netops/gui/settings_tab.py:871
-#: netops/gui/settings_tab.py:130
+#: netops/gui/settings_tab.py:902
+#: netops/gui/settings_tab.py:132
 msgid "Settings were reset. The language menu will appear at the next start."
 msgstr "设置已重置。下次启动时显示语言菜单。"
 
-#: netops/gui/settings_tab.py:877
-#: netops/gui/settings_tab.py:131
+#: netops/gui/settings_tab.py:908
+#: netops/gui/settings_tab.py:133
 msgid "Settings saved"
 msgstr "设置已保存"
 
@@ -2933,6 +2967,46 @@ msgstr "显示"
 #: netops/gui/topology.py:1045
 msgid "Share of packets shown on the diagram (100% - all packets)"
 msgstr "图上显示的数据包比例（100% 为全部）"
+
+#: netops/gui/update_dialog.py:119
+msgid "A new version of Dead Zone is available"
+msgstr "Dead Zone 有新版本可用"
+
+#: netops/gui/update_dialog.py:123
+msgid "Your version: {current} · New version: {new}"
+msgstr "您的版本：{current} · 新版本：{new}"
+
+#: netops/gui/update_dialog.py:126
+msgid "What's new:"
+msgstr "新增内容："
+
+#: netops/gui/update_dialog.py:136
+msgid "Dead Zone will close, update and start again. Your settings and history are kept."
+msgstr "Dead Zone 将关闭、更新并重新启动。您的设置和历史记录会保留。"
+
+#: netops/gui/update_dialog.py:138
+msgid "This copy was not installed by the installer, so it cannot update itself. Download the new version from its page."
+msgstr "此副本不是通过安装程序安装的，因此无法自行更新。请从其页面下载新版本。"
+
+#: netops/gui/update_dialog.py:149
+msgid "Open the download page"
+msgstr "打开下载页面"
+
+#: netops/gui/update_dialog.py:149
+msgid "Update"
+msgstr "更新"
+
+#: netops/gui/update_dialog.py:151
+msgid "Later"
+msgstr "稍后"
+
+#: netops/gui/update_dialog.py:152
+msgid "Skip this version"
+msgstr "跳过此版本"
+
+#: netops/gui/update_dialog.py:193
+msgid "Downloading the update… {percent}%"
+msgstr "正在下载更新… {percent}%"
 
 #: netops/gui/what_if_dialog.py:22
 msgid "Second router / mesh point"

@@ -33,6 +33,7 @@ data/*.db-shm
 data/*.db-wal
 # Збережені розміщення топології: містять MAC-адреси пристроїв домашньої мережі
 data/layouts.json
+data/backup_*/
 
 # Налаштування користувача: програма створює їх сама зі значень за замовчуванням (netops/config/settings.py)
 config/settings.json

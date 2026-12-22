@@ -18,7 +18,6 @@ import re
 import sqlite3
 import time
 from contextlib import contextmanager
-import sys
 from pathlib import Path
 from typing import Dict, Generator, Iterable, List, Optional
 
@@ -29,24 +28,13 @@ from netops.core.models import (
     Metric,
     Node, NodeState, NodeType,
 )
+from netops.core.paths import user_root
 
 _MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$")
 
-if getattr(sys, "frozen", False):
-    exe_dir = Path(sys.executable).parent
-    # Спершу батьківська папка: exe збирається в <проєкт>\dist, а config лежить у проєкті
-    if (exe_dir.parent / "config" / "settings.json").exists():
-        _PROJECT_ROOT = exe_dir.parent
-    elif (exe_dir / "config" / "settings.json").exists():
-        _PROJECT_ROOT = exe_dir
-    elif (Path.cwd() / "config" / "settings.json").exists():
-        _PROJECT_ROOT = Path.cwd()
-    else:
-        _PROJECT_ROOT = exe_dir
-else:
-    _PROJECT_ROOT = Path(__file__).parent.parent.parent
+_PROJECT_ROOT = user_root()
 
-# Каталог даних відносно кореня проєкту
+# Каталог даних відносно теки користувача (core/paths.py)
 _DEFAULT_DB_PATH = _PROJECT_ROOT / "data" / "netops.db"
 
 

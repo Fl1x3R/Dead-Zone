@@ -38,6 +38,8 @@ from PySide6.QtWidgets import (
     QFrame,
 )
 
+from netops import __version__
+from netops.core import updates
 from netops.core.database import Database
 from netops.core.netutil import detect_physical_gateway
 from netops.core.event_engine import EventEngine
@@ -72,6 +74,7 @@ from netops.gui.events import EventsTab
 from netops.gui.recommendations import RecommendationsTab
 from netops.gui.settings_tab import SettingsTab
 from netops.gui.setup_screen import SetupScreen, apply_layout_direction
+from netops.gui.update_dialog import UpdateChecker, UpdateDialog
 from netops.core.messages import encode_msg, render_msg
 from netops.i18n import N_, _, current_language, set_language
 from netops.gui.theme import Fonts, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
@@ -347,6 +350,8 @@ class MainWindow(QMainWindow):
         self._status_timer.timeout.connect(self._update_status)
         self._status_timer.start(1000)
 
+        self._setup_updates()
+
         # Автоматичне зондування роутера при старті
         if self._gateway_ip:
             self._auto_probe_router()
@@ -414,6 +419,7 @@ class MainWindow(QMainWindow):
         self._tab_settings.language_changed.connect(self.set_language)
         self._tab_settings.probe_requested.connect(self._on_probe_router)
         self._tab_settings.saved.connect(self._apply_runtime_settings)
+        self._tab_settings.update_check_requested.connect(self.check_updates_now)
         self._tabs.addTab(self._tab_settings, _(" Settings"))
         self._settings_return_index = 0   # вкладка, на яку повертає повторне натискання ⚙
         self._tabs.currentChanged.connect(self._on_tab_changed)
@@ -465,13 +471,10 @@ class MainWindow(QMainWindow):
         """Отримати масштабований QPixmap логотипу."""
         p = LOGO_PATH
         if p.exists():
-            pix = QPixmap(str(p))
+            # QIcon бере з .ico відповідний розмір, а QPixmap - перший (16x16), який розмивається
+            pix = QIcon(str(p)).pixmap(size, size)
             if not pix.isNull():
-                return pix.scaled(
-                    size, size,
-                    Qt.AspectRatioMode.KeepAspectRatio,
-                    Qt.TransformationMode.SmoothTransformation,
-                )
+                return pix
         return None
 
     def _build_sidebar(self) -> QFrame:
@@ -1682,6 +1685,11 @@ class MainWindow(QMainWindow):
         self._retranslate_tray()
         tray.show()
         self._tray = tray
+        # Вихід з Windows або оновлення інсталятором (Restart Manager): «закривати в трей» не має цьому заважати
+        QApplication.instance().commitDataRequest.connect(self._on_session_end)
+
+    def _on_session_end(self, _manager=None) -> None:
+        self._quitting = True
 
     def _retranslate_tray(self) -> None:
         if not hasattr(self, "_act_tray_open"):
@@ -1696,6 +1704,90 @@ class MainWindow(QMainWindow):
         if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
             self.show_from_tray()
 
+    # ------------------------------------------------------------------
+    # Оновлення (core/updates.py): після запуску й далі раз на годину дивимось, чи минула доба
+    # ------------------------------------------------------------------
+
+    def _setup_updates(self) -> None:
+        self._update_checker: Optional[UpdateChecker] = None
+        self._update_manual = False                 # перевірку запустив користувач з налаштувань
+        self._pending_update = None                 # знайдено, поки вікно було сховане в трей
+        self._update_dialog_open = False
+        self._update_timer = QTimer(self)
+        self._update_timer.timeout.connect(self._check_updates_if_due)
+        self._update_timer.start(3_600_000)
+        self._first_update_check = QTimer(self)     # не заважаємо екрану завантаження й привітанню
+        self._first_update_check.setSingleShot(True)
+        self._first_update_check.setInterval(5000)
+        self._first_update_check.timeout.connect(self._check_updates_if_due)
+        self.startup_ready.connect(self._first_update_check.start)
+
+    def _check_updates_if_due(self) -> None:
+        s = self._settings
+        if (s.get("update_check_enabled", True) and s.get("setup_completed", False)
+                and updates.is_due(s.get("update_last_check", 0.0))):
+            self._start_update_check()
+
+    def check_updates_now(self) -> None:
+        """Кнопка «Перевірити зараз»: показує й пропущену версію."""
+        self._update_manual = True
+        self._tab_settings.set_update_status(_("Checking for updates…"), busy=True)
+        self._start_update_check()
+
+    def _start_update_check(self) -> None:
+        if self._update_checker is not None or self._update_dialog_open:
+            if self._update_checker is None:        # вікно оновлення вже на екрані
+                self._finish_update_check("")
+            return
+        self._update_checker = UpdateChecker()
+        self._update_checker.finished.connect(self._on_update_checked)
+        self._update_checker.failed.connect(self._on_update_check_failed)
+        self._update_checker.start()
+
+    def _finish_update_check(self, status: str) -> bool:
+        """Завершити перевірку; True - її запускав користувач."""
+        manual, self._update_manual = self._update_manual, False
+        self._update_checker = None
+        if manual:
+            self._tab_settings.set_update_status(status)
+        return manual
+
+    def _on_update_check_failed(self) -> None:
+        self._finish_update_check(_("Could not check for updates. Try again later."))
+
+    def _on_update_checked(self, release) -> None:
+        self._settings.set("update_last_check", time.time())
+        self._settings.save()
+        if release is None:
+            self._finish_update_check(_("You have the latest version ({version}).").format(version=__version__))
+            return
+        status = _("Version {version} is available.").format(version=release.version)
+        manual = self._finish_update_check(status)
+        if not manual and release.version == self._settings.get("update_skipped_version", ""):
+            return
+        if self.isVisible():
+            self._show_update_dialog(release)
+            return
+        self._pending_update = release              # вікно в треї: сповіщення, а вибір - коли його відкриють
+        if self._tray is not None:
+            self._tray.showMessage("Dead Zone", status, QSystemTrayIcon.MessageIcon.Information, 8000)
+
+    def _show_update_dialog(self, release) -> None:
+        self._pending_update = None
+        self._update_dialog_open = True
+        dialog = UpdateDialog(release, self)
+        dialog.skipped.connect(self._on_update_skipped)
+        dialog.installer_started.connect(self.quit_app)
+        dialog.finished.connect(self._on_update_dialog_closed)
+        dialog.open()
+
+    def _on_update_dialog_closed(self, _result: int) -> None:
+        self._update_dialog_open = False
+
+    def _on_update_skipped(self, version: str) -> None:
+        self._settings.set("update_skipped_version", version)
+        self._settings.save()
+
     def show_from_tray(self) -> None:
         """Показати вікно (з трея або після запуску з --minimized)."""
         if self.isMinimized():
@@ -1704,6 +1796,8 @@ class MainWindow(QMainWindow):
             self.show()
         self.raise_()
         self.activateWindow()
+        if self._pending_update is not None:
+            self._show_update_dialog(self._pending_update)
 
     def toggle_pause(self) -> None:
         """Пауза моніторингу: колектори зупиняються, інтервали історії доступності закриваються."""
@@ -2028,6 +2122,8 @@ class MainWindow(QMainWindow):
                                  QSystemTrayIcon.MessageIcon.Information, 4000)
             return
         self._status_timer.stop()
+        self._update_timer.stop()
+        self._first_update_check.stop()
         self._tab_dashboard.close_chart_windows()
         self._stop_collectors()
         if self._probe_thread is not None and self._probe_thread.isRunning():

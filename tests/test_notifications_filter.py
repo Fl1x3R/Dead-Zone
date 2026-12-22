@@ -109,29 +109,37 @@ def test_high_latency_raises_event_after_debounce(win):
 
 def test_close_to_tray_hides_instead_of_quitting(win, monkeypatch):
     stopped = []
-    monkeypatch.setattr(win, "_stop_collectors", lambda: stopped.append(True))
+    with monkeypatch.context() as m:     # не monkeypatch.undo(): воно зняло б і ізоляцію з conftest.py
+        m.setattr(win, "_stop_collectors", lambda: stopped.append(True))
+        win._settings.set("close_to_tray", True)
+        win.show()
+        win.close()
+        assert not win.isVisible() and stopped == []       # колектори не зупинено - моніторинг триває
+        assert len(win._tray.calls) == 1                   # одноразова підказка про трей
+        win.show()
+        win.close()
+        assert len(win._tray.calls) == 1 and stopped == []
+
+
+def test_session_end_really_quits_despite_close_to_tray(win):
+    """Вихід з Windows або оновлення інсталятором: вікно закривається, а не ховається в трей."""
     win._settings.set("close_to_tray", True)
+    win._on_session_end()
     win.show()
-    win.close()
-    assert not win.isVisible() and stopped == []       # колектори не зупинено - моніторинг триває
-    assert len(win._tray.calls) == 1                   # одноразова підказка про трей
-    win.show()
-    win.close()
-    assert len(win._tray.calls) == 1 and stopped == []
-    monkeypatch.undo()
+    assert win.close() and win._tray.calls == []
 
 
 def test_pause_stops_collectors_and_closes_presence(win, monkeypatch):
     calls = []
-    monkeypatch.setattr(win, "_stop_collectors", lambda: calls.append("stop"))
-    monkeypatch.setattr(win, "_start_collectors", lambda: calls.append("start"))
-    win._db.update_presence({MAC})
-    win.toggle_pause()
-    assert calls == ["stop"] and win._paused
-    assert win._db._conn.execute("SELECT COUNT(*) FROM presence WHERE end_ts IS NULL").fetchone()[0] == 0
-    win.toggle_pause()
-    assert calls == ["stop", "start"] and not win._paused
-    monkeypatch.undo()   # закриття вікна в фікстурі має справді зупинити потоки колекторів
+    with monkeypatch.context() as m:     # закриття вікна в фікстурі має справді зупинити потоки колекторів
+        m.setattr(win, "_stop_collectors", lambda: calls.append("stop"))
+        m.setattr(win, "_start_collectors", lambda: calls.append("start"))
+        win._db.update_presence({MAC})
+        win.toggle_pause()
+        assert calls == ["stop"] and win._paused
+        assert win._db._conn.execute("SELECT COUNT(*) FROM presence WHERE end_ts IS NULL").fetchone()[0] == 0
+        win.toggle_pause()
+        assert calls == ["stop", "start"] and not win._paused
 
 
 def test_main_window_uses_isolated_database(win):

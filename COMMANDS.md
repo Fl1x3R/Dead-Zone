@@ -1,4 +1,4 @@
-# Команди для Dead Zone 0.6.0 beta 1
+# Команди для Dead Zone 0.6.0 beta 3
 
 Команди розраховані на PowerShell, запущений у корені репозиторію.
 
@@ -38,7 +38,7 @@ uv pip install -r requirements.txt --python .\.venv\Scripts\python.exe
 ## Запуск і збірка EXE
 
 ```powershell
-& ".\dist\Dead Zone.exe"
+& ".\dist\Dead Zone\Dead Zone.exe"
 ```
 
 ```powershell
@@ -46,7 +46,21 @@ uv pip install -r requirements.txt --python .\.venv\Scripts\python.exe
 .\dist\build_exe.bat
 ```
 
-Збірка використовує `DeadZone.spec`, складає результат у тимчасовий каталог і замінює `dist\Dead Zone.exe` лише після успіху. Закрийте запущений EXE перед збіркою. Якщо змінювали переклади, спершу виконайте `python tools\i18n.py compile`. Для діагностики з консоллю тимчасово змініть `console` у spec.
+Збірка використовує `DeadZone.spec`, складає результат у тимчасовий каталог і замінює теку `dist\Dead Zone` лише після успіху. Закрийте запущений EXE перед збіркою. Версія у властивостях exe береться з `netops/__init__.py`. Якщо в теці збірки лежить `portable.txt`, скрипт зупиниться, щоб не стерти дані портативної копії.
+
+Інсталятор (після збірки програми; потрібен Inno Setup 6 або 7):
+
+```powershell
+.\installer\build_installer.bat
+```
+
+Скрипт бере готову теку `dist\Dead Zone` і створює `dist\DeadZone-Setup-<версія>.exe`; версія — з властивостей `Dead Zone.exe`. Тихе встановлення: `/VERYSILENT /SUPPRESSMSGBOXES`; тихе видалення дані користувача не чіпає.
+
+Що програма побачить під час перевірки оновлень (`None` — новішої версії немає; помилка 404 — репозиторій приватний):
+
+```powershell
+.\.venv\Scripts\python.exe -c "import netops; from netops.core import updates; print(updates.fetch_update(netops.__version__))"
+``` Якщо змінювали переклади, спершу виконайте `python tools\i18n.py compile`. Для діагностики з консоллю тимчасово змініть `console` у spec.
 
 ## Тести
 
@@ -92,8 +106,10 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_device_overrides.py` | Пріоритет перевизначень, збереження після перезапуску, вузол для БД без перевизначень, «схожий пристрій» |
 | `tests/test_db_migration.py` | Міграції схеми `PRAGMA user_version`: v2 (назва → `device_overrides`), v3 (очищення `nodes`) |
 | `tests/test_notifications_filter.py` | Сповіщення в головному вікні: режими, вимкнені типи, затримка, закриття в трей, пауза; ізоляція БД у тестах |
+| `tests/test_paths.py` | Тека даних: `%APPDATA%`, портативний режим, копіювання старих даних (зокрема незлитого WAL), збій копіювання |
+| `tests/test_updates.py` | Оновлення: порівняння версій, вибір релізу, доба між перевірками, SHA256, скасування, вікно вибору, пропущена версія, вікно в треї |
 | `tests/test_secret_store.py` | Секрети в диспетчері облікових даних: перенесення зі `secrets.json`, запис, запасний файл |
-| `tests/test_autostart.py` | Автозапуск: запис і видалення значення в `HKCU\...\Run`, лише для exe |
+| `tests/test_autostart.py` | Автозапуск: запис і видалення значення в `HKCU\...\Run`, лише для exe; вимкнений у «Диспетчері завдань» |
 | `tests/test_notify_policy.py` | Режими типів подій, тихі години, «лише незнайомі», сумісність і скидання |
 | `tests/test_presence.py` | Історія доступності: інтервали, час онлайн, очищення, аварійне завершення |
 | `tests/test_period_report.py` | Звіт за тиждень / місяць (HTML з SVG, CSV), колонка «Онлайн за 7 днів», пороги RTT і втрат |
@@ -208,7 +224,7 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe -c "from netops.collectors.router.drivers.huawei import HuaweiHilinkDriver as D; d=D('192.168.8.1', 'admin', ''); print(d.detect(), d.mobile_signal())"
 ```
 
-Тривалий прогін (сценарій T-9 ТЗ, CPU < 10 %, RAM < 300 МБ): запускає програму й раз на хвилину пише CPU і пам'ять у `logs\soak_*.csv`; `--pid <PID>` — стежити за вже запущеною, `--exe "dist\Dead Zone.exe"` — за зібраною:
+Тривалий прогін (сценарій T-9 ТЗ, CPU < 10 %, RAM < 300 МБ): запускає програму й раз на хвилину пише CPU і пам'ять у `logs\soak_*.csv`; `--pid <PID>` — стежити за вже запущеною, `--exe "dist\Dead Zone\Dead Zone.exe"` — за зібраною:
 
 ```powershell
 .\.venv\Scripts\python.exe tools\soak.py --hours 8
@@ -269,6 +285,7 @@ Traceroute:
 ## Конфігурація
 
 - Параметри змінюються на сторінці налаштувань (⚙) або в `config/settings.json`. Цей файл, `config/secrets.json`, `data/netops.db` і `data/layouts.json` створюються програмою на першому запуску і не зберігаються в Git (див. `.gitignore`).
+- Команди цього файлу працюють з даними в корені проєкту. Зібрана програма тримає свої в `%APPDATA%\DeadZone` (або поруч з exe, якщо там є `portable.txt`), тож це дві окремі бази.
 - Секрети (SNMP community, логін і пароль роутера) — у диспетчері облікових даних Windows (Панель керування → Диспетчер облікових даних → Облікові дані Windows, записи `DeadZone`). `config/secrets.json` — лише якщо диспетчер недоступний.
 
 Де зберігаються секрети зараз (значення не друкуються):

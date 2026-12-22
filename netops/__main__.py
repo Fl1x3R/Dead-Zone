@@ -6,7 +6,7 @@ Dead Zone — точка входу.
 import sys
 from pathlib import Path
 from PySide6.QtCore import QElapsedTimer, QTimer
-from PySide6.QtGui import QFont, QFontDatabase, QIcon
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
 import netops
 from netops.gui.loading_screen import LoadingScreen
@@ -58,6 +58,9 @@ def main() -> None:
         QFontDatabase.addApplicationFont(str(museo_path))
 
     app.setFont(QFont("Montserrat", 10))
+    palette = app.palette()
+    palette.setColor(QPalette.ColorRole.Link, QColor("#e06a6a"))   # типовий синій не видно на темному тлі
+    app.setPalette(palette)
 
     # Мова екрана завантаження береться з налаштувань ще до створення головного вікна
     try:

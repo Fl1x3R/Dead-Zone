@@ -34,9 +34,10 @@ from typing import Deque, Dict, List, Optional, Sequence
 from PySide6.QtCore import Signal
 
 from netops.collectors.base import BaseCollector
-from netops.collectors.lan_scan import data_dir, resolve_hostnames
+from netops.collectors.lan_scan import resolve_hostnames
 from netops.core.models import HOP_NO_RESPONSE, Node, NodeState, NodeType
 from netops.core.packet_bus import SELF, emit_packet
+from netops.core.paths import cache_dir
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +119,7 @@ class GeoAsnResolver:
 
     def __init__(self, db_path: Optional[Path] = None, max_per_minute: int = 40,
                  ttl_days: int = 30) -> None:
-        self._db_path = Path(db_path) if db_path else data_dir() / "netops.db"
+        self._db_path = Path(db_path) if db_path else cache_dir() / "netops.db"
         self._max = max_per_minute
         self._ttl = ttl_days * 86400
         self._stamps: Deque[float] = deque()

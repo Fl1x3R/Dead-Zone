@@ -79,6 +79,7 @@ class SettingsTab(QWidget):
 
     language_changed = Signal(str)
     probe_requested = Signal()
+    update_check_requested = Signal()
     saved = Signal()            # значення збережено й мають бути застосовані (пороги, ємність, захоплення)
 
     def __init__(self, gateway_ip: str = "", parent=None) -> None:
@@ -125,6 +126,7 @@ class SettingsTab(QWidget):
         self._refresh_driver_status()
         self._retranslate_autostart()
         self._refresh_secrets_label()
+        self._lbl_updates.setText("")
         if self._lbl_saved.text():
             self._lbl_saved.setText(
                 _("Settings were reset. The language menu will appear at the next start.")
@@ -446,6 +448,7 @@ class SettingsTab(QWidget):
         layout.addWidget(self._build_metered_group())
         layout.addWidget(self._build_notifications_group())
         layout.addWidget(self._build_background_group())
+        layout.addWidget(self._build_updates_group())
         layout.addWidget(self._build_contact_group())
         layout.addStretch()
 
@@ -618,6 +621,32 @@ class SettingsTab(QWidget):
         self._retranslate_autostart()
         return grp
 
+    def _build_updates_group(self) -> QGroupBox:
+        """Перевірка оновлень на GitHub: вимикач і перевірка вручну; результат показує головне вікно."""
+        grp = self._reg(QGroupBox(), N_("Updates"))
+        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
+        lyt = QVBoxLayout(grp)
+        lyt.setSpacing(8)
+        self._chk_updates = self._reg(
+            QCheckBox(), N_("Check for updates once a day"),
+            N_("Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."))
+        lyt.addWidget(self._chk_updates)
+        row = QHBoxLayout()
+        self._btn_updates = self._reg(QPushButton(), N_("Check now"))
+        self._btn_updates.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_updates.clicked.connect(self.update_check_requested.emit)
+        row.addWidget(self._btn_updates)
+        self._lbl_updates = QLabel("")
+        self._lbl_updates.setWordWrap(True)
+        self._lbl_updates.setStyleSheet("color: #737373; font-size: 11px;")
+        row.addWidget(self._lbl_updates, stretch=1)
+        lyt.addLayout(row)
+        return grp
+
+    def set_update_status(self, text: str, busy: bool = False) -> None:
+        self._lbl_updates.setText(text)
+        self._btn_updates.setEnabled(not busy)
+
     def _build_contact_group(self) -> QGroupBox:
         """Зв'язок з розробником (0.6.0 beta): лист у поштовій програмі користувача, нічого не надсилається само."""
         grp = self._reg(QGroupBox(), N_("Contact the developer"))
@@ -742,6 +771,7 @@ class SettingsTab(QWidget):
         self._tm_quiet_end.setEnabled(self._chk_quiet.isChecked())
         self._chk_close_tray.setChecked(bool(s.get("close_to_tray", False)))
         self._chk_autostart.setChecked(autostart.is_enabled())
+        self._chk_updates.setChecked(bool(s.get("update_check_enabled", True)))
         self._refresh_secrets_label()
         self._txt_snmp.setText(s.get_secret("snmp_community", "public"))
         self._txt_router_user.setText(s.get_secret("router_username", ""))
@@ -787,6 +817,7 @@ class SettingsTab(QWidget):
             "packet_display_percent": int(self._sld_divisor.value()),
             "packet_auto_fps": bool(self._btn_auto.isChecked()),
             "close_to_tray": bool(self._chk_close_tray.isChecked()),
+            "update_check_enabled": bool(self._chk_updates.isChecked()),
             "router_driver_mode": self._cmb_driver.currentData() or "auto",
             "router_drivers_experimental": bool(self._chk_experimental.isChecked()),
             "dhcp_sniff_enabled": bool(self._chk_dhcp.isChecked()),

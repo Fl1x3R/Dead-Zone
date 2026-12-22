@@ -3,7 +3,7 @@ config/settings.py
 ==================
 Завантаження та збереження налаштувань застосунку (NF-6).
 
-Налаштування зберігаються:
+Налаштування зберігаються (тека - core/paths.py):
     config/settings.json   — загальні (не секретні)
     Credential Manager     — облікові дані (версія 0.4.4, через config/secret_store.py)
     config/secrets.json    — лише якщо Credential Manager недоступний; старий файл
@@ -17,29 +17,15 @@ from __future__ import annotations
 import copy
 import json
 import logging
-import sys
-from pathlib import Path
 from typing import Any, Callable, Optional
 
 from netops.config.secret_store import SecretStore, default_store
 from netops.core.notify_policy import DEFAULT_NOTIFICATIONS, MODE_POPUP
+from netops.core.paths import user_root
 
 logger = logging.getLogger(__name__)
 
-if getattr(sys, "frozen", False):
-    exe_dir = Path(sys.executable).parent
-    # Спершу батьківська папка: exe збирається в <проєкт>\dist, а config лежить у проєкті
-    if (exe_dir.parent / "config" / "settings.json").exists():
-        _PROJECT_ROOT = exe_dir.parent
-    elif (exe_dir / "config" / "settings.json").exists():
-        _PROJECT_ROOT = exe_dir
-    elif (Path.cwd() / "config" / "settings.json").exists():
-        _PROJECT_ROOT = Path.cwd()
-    else:
-        _PROJECT_ROOT = exe_dir
-else:
-    _PROJECT_ROOT = Path(__file__).parent.parent.parent
-
+_PROJECT_ROOT = user_root()
 _SETTINGS_FILE = _PROJECT_ROOT / "config" / "settings.json"
 _SECRETS_FILE  = _PROJECT_ROOT / "config" / "secrets.json"
 
@@ -103,6 +89,10 @@ _DEFAULTS: dict[str, Any] = {
     "layout_mode":         "auto",
     # Екран вибору мови після завантаження вже пройдено (скидається кнопкою ✕ у налаштуваннях)
     "setup_completed":     False,
+    # Оновлення (GitHub Releases): раз на добу; версія, яку користувач вирішив пропустити
+    "update_check_enabled": True,
+    "update_last_check":   0.0,
+    "update_skipped_version": "",
 }
 
 

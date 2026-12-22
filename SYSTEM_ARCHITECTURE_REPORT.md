@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.6.0 beta 1
+# Архітектура Dead Zone 0.6.0 beta 3
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.6.0 beta 1. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.6.0 beta 3. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 
@@ -52,6 +52,8 @@ flowchart LR
 | Правила | `core/event_engine.py` | Пороги навантаження та debounce |
 | Аналіз | `analysis/graph.py`, `recommendations.py`, `report.py` | Граф, min-cut, рекомендації, CSV/HTML |
 | Конфігурація | `config/settings.py` | Параметри та локальні секрети |
+| Оновлення | `core/updates.py`, `gui/update_dialog.py` | Перевірка GitHub Releases раз на добу, завантаження інсталятора з SHA256, запуск за згодою |
+| Тека даних | `core/paths.py` | `%APPDATA%\DeadZone`, портативний режим, копіювання даних старих версій, кеш |
 
 Колектори не звертаються до віджетів: результати передаються Qt-сигналами.
 
@@ -135,7 +137,7 @@ flowchart LR
 - Попередження й критичні події показуються в журналі «Події» та системним сповіщенням Windows (рядка стану з 0.4.5 немає).
 - `EventEngine.check_metric()` (сигнал `PingCollector.data_ready`) оцінює RTT і втрати кожної цілі ping окремими станами дебаунсингу; типи подій `LATENCY` і `LOSS`, перший стабільний стан «норма» без події.
 - Кожна подія проходить через `MainWindow._on_event()` → `_notify_tray()`. Рішення ухвалює `NotificationPolicy` (`core/notify_policy.py`) за блоком `notifications`: режим категорії (`popup` / `log` / `off`), тихі години, `notify_only_unknown_devices` для подій про пристрої. `off` — подія не пишеться навіть у журнал.
-- Трей: меню «Відкрити / Пауза / Вихід» (`show_from_tray`, `toggle_pause`, `quit_app`); `close_to_tray` перетворює закриття вікна на приховування. Автозапуск — `core/autostart.py` (`HKCU\...\Run`, `--minimized`, лише для exe).
+- Трей: меню «Відкрити / Пауза / Вихід» (`show_from_tray`, `toggle_pause`, `quit_app`); `close_to_tray` перетворює закриття вікна на приховування. Автозапуск — `core/autostart.py` (`HKCU\...\Run`, `--minimized`, лише для exe; враховує вимкнення у Windows — `StartupApproved`).
 - Для нового пристрою з приватною MAC `NetworkGraph.possible_match()` шукає офлайн-вузол з тим самим ім'ям і типом; збіг потрапляє в опис події (`ev_device_new_hint`), без злиття вузлів.
 
 ## Граф і аналіз
@@ -181,7 +183,9 @@ flowchart LR
 
 `presence` — інтервали онлайн: `update_presence(online_ids)` після кожного LAN-скану, `close_presence()` на паузі й виході, `close_dangling_presence()` при відкритті (кінець — `nodes.last_seen`). `presence_seconds(since, until)` обрізає інтервали межами проміжку; на ньому побудовані колонка «Онлайн за 7 днів» (`DevicesTab`) і звіт за період (`build_period_report`, `export_period_html` з вбудованим SVG, `export_period_csv`).
 
-Офлайн-дані: `netops/assets/data/apple_models.json` — торгові назви моделей Apple (`core/model_names.py`), вшиваються в EXE.
+Офлайн-дані: `netops/assets/data/apple_models.json` — торгові назви моделей Apple (`core/model_names.py`), входять у збірку.
+
+Збірка: `DeadZone.spec` (PyInstaller, onedir) → `dist/Dead Zone/` з `Dead Zone.exe` і `_internal`; версія у властивостях exe — з `netops.__version__`. Інсталятор — `installer/DeadZone.iss` (Inno Setup, для поточного користувача).
 
 ## Конфігурація, пакування й версія
 

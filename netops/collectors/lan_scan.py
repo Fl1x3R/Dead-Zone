@@ -43,6 +43,7 @@ from netops.collectors.dns_ptr import ptr_lookup
 from netops.core.packet_bus import BROADCAST, SELF, emit_packet
 from netops.core.model_names import friendly_model_name
 from netops.core.models import VENDOR_PRIVATE, VENDOR_UNKNOWN, Node, NodeState, NodeType
+from netops.core.paths import oui_path
 from netops.i18n import N_
 
 logger = logging.getLogger(__name__)
@@ -51,17 +52,6 @@ _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
 
 # Найбільша підмережа, яку скануємо (/22 = 1022 хости). Більші обрізаються.
 MIN_PREFIXLEN = 22
-
-
-def data_dir() -> Path:
-    """Каталог даних застосунку (%APPDATA%/NetOpsDashboard)."""
-    base = os.environ.get("APPDATA") or str(Path.home())
-    path = Path(base) / "NetOpsDashboard"
-    try:
-        path.mkdir(parents=True, exist_ok=True)
-    except OSError as exc:
-        logger.warning("Не вдалося створити %s: %s", path, exc)
-    return path
 
 
 # ---------------------------------------------------------------------------
@@ -146,7 +136,7 @@ class OuiDatabase:
     """
     База виробників за OUI.
 
-    Читає %APPDATA%/NetOpsDashboard/oui.csv (формат IEEE MA-L). Якщо файла
+    Читає oui.csv з теки кешу (core/paths.py) (формат IEEE MA-L). Якщо файла
     немає або він старший за max_age_days - у фоні завантажує свіжий. Файл
     можна покласти вручну (offline). Чого немає в ній (або поки її немає, тоді
     працює fallback-таблиця) - шукається в офлайн-базі scapy.
@@ -155,7 +145,7 @@ class OuiDatabase:
     URL = "https://standards-oui.ieee.org/oui/oui.csv"
 
     def __init__(self, path: Optional[Path] = None, max_age_days: int = 90) -> None:
-        self._path = Path(path) if path else data_dir() / "oui.csv"
+        self._path = Path(path) if path else oui_path()
         self._max_age = max_age_days * 86400
         self._table: Dict[str, str] = dict(_FALLBACK_OUI)
         self._loaded = False

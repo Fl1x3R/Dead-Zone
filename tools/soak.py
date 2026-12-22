@@ -8,7 +8,7 @@ RAM < 300 МБ, пам'ять не росте (приріст не більше 
 Запуск (вікно програми відкриває сам користувач або цей скрипт):
     .venv\\Scripts\\python.exe tools\\soak.py --hours 8                 # запустити python -m netops і стежити
     .venv\\Scripts\\python.exe tools\\soak.py --pid 1234 --hours 8      # стежити за вже запущеною програмою
-    .venv\\Scripts\\python.exe tools\\soak.py --exe "dist\\Dead Zone.exe" --hours 8
+    .venv\\Scripts\\python.exe tools\\soak.py --exe "dist\\Dead Zone\\Dead Zone.exe" --hours 8
 
 Перші 2 хвилини (запуск, перший скан) у підсумок не входять.
 """

@@ -1,7 +1,21 @@
 """Спільні фікстури тестів."""
+import tempfile
+from pathlib import Path
+
 import pytest
 
+import netops.config.settings as _settings_module
+import netops.core.database as _database_module
 from netops.i18n import set_language
+
+# Запасний захист: фікстури нижче дають кожному тесту власні файли, а після їх зняття (monkeypatch.undo(),
+# запізнілий запис вікна чи потоку) шляхи повертаються сюди, а не до справжніх config/ і data/ користувача.
+_SPARE = tempfile.TemporaryDirectory(prefix="deadzone_tests_", ignore_cleanup_errors=True)
+_spare_root = Path(_SPARE.name)
+_settings_module._PROJECT_ROOT = _database_module._PROJECT_ROOT = _spare_root
+_settings_module._SETTINGS_FILE = _spare_root / "config" / "settings.json"
+_settings_module._SECRETS_FILE = _spare_root / "config" / "secrets.json"
+_database_module._DEFAULT_DB_PATH = _spare_root / "data" / "netops.db"
 
 
 @pytest.fixture(autouse=True)
@@ -69,6 +83,8 @@ def _no_real_router_or_dhcp(monkeypatch):
     # Speedtest (тестове завантаження 10 МБ з інтернету) вмикається політикою лімітного з'єднання поза
     # _start_collectors: у тестах лише позначка «працює», без потоку й мережі.
     import netops.collectors.speedtest as speedtest_module
+    # Перевірка оновлень не звертається до GitHub; самі запити перевіряє test_updates.py
+    monkeypatch.setattr(main_window_module.UpdateChecker, "start", lambda self: None)
     # Огляд Wi-Fi і DNS (netsh, запити в інтернет) з головного вікна в тестах не стартують
     import netops.collectors.dns_check as dns_module
     import netops.collectors.wifi as wifi_module

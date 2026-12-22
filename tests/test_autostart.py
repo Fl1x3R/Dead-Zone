@@ -30,3 +30,14 @@ def test_entry_for_another_path_is_not_ours(monkeypatch):
     monkeypatch.setattr(sys, "executable", r"C:\New\Dead Zone.exe")
     autostart._registry.values["DeadZone"] = r'"C:\Old\Dead Zone.exe" --minimized'
     assert autostart.is_enabled() is False   # exe переміщено: прапорець показує, що автозапуск не діє
+
+
+def test_disabled_in_windows_is_shown_and_respected(monkeypatch):
+    monkeypatch.setattr(autostart.sys, "frozen", True, raising=False)
+    autostart.set_enabled(True)
+    autostart._registry.blocked.add("DeadZone")      # вимкнено в «Диспетчері завдань»
+    assert autostart.is_enabled() is False
+    autostart.take_over()                            # перехід на нову версію цього не змінює
+    assert autostart.is_enabled() is False
+    autostart.set_enabled(True)                      # користувач сам увімкнув у налаштуваннях
+    assert autostart.is_enabled() is True
