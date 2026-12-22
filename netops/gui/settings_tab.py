@@ -24,8 +24,11 @@ from PySide6.QtWidgets import (
 )
 
 from netops.config.settings import Settings
-from netops.core import autostart
-from netops.core.notify_policy import CATEGORIES, MODE_LOG, MODE_OFF, MODE_POPUP, merged_config
+from netops.core import autostart, sounds
+from netops.core.models import EventLevel
+from netops.core.notify_policy import (
+    CATEGORIES, MODE_LOG, MODE_OFF, MODE_POPUP, SOUND_DEADZONE, SOUND_OFF, SOUND_WINDOWS, merged_config,
+)
 from netops.gui.animations import LiquidToggle
 from netops.gui.setup_screen import PRIMARY_LANGUAGES, OtherLanguagesCombo
 from netops.gui.theme import ICONS_DIR, Fonts
@@ -50,6 +53,11 @@ _MODE_LABELS = (
     (MODE_POPUP, N_("Notification")),
     (MODE_LOG,   N_("Journal only")),
     (MODE_OFF,   N_("Off")),
+)
+_SOUND_LABELS = (
+    (SOUND_DEADZONE, "Dead Zone"),            # власна назва не перекладається
+    (SOUND_WINDOWS,  N_("Windows default")),
+    (SOUND_OFF,      N_("No sound")),
 )
 
 
@@ -500,6 +508,23 @@ class SettingsTab(QWidget):
             self._cmb_modes[category] = combo
             grid.addWidget(combo, row // 2, (row % 2) * 2 + 1)
         lyt.addLayout(grid)
+
+        row_sound = QHBoxLayout()
+        row_sound.addWidget(self._reg(QLabel(), N_("Notification sound:")))
+        self._cmb_sound = QComboBox()
+        self._cmb_sound.setMinimumWidth(150)
+        row_sound.addWidget(self._cmb_sound)
+        row_sound.addSpacing(12)
+        row_sound.addWidget(self._reg(QLabel(), N_("Listen:")))
+        self._btn_sounds = []
+        for level, text in ((EventLevel.WARNING, N_("Warning")), (EventLevel.CRITICAL, N_("Critical"))):
+            button = self._reg(QPushButton(), text, N_("Dead Zone sounds play for warnings and critical events. "
+                                                       "Other notifications are silent."))
+            button.clicked.connect(lambda _checked=False, lv=level: sounds.preview(lv))
+            self._btn_sounds.append(button)
+            row_sound.addWidget(button)
+        row_sound.addStretch()
+        lyt.addLayout(row_sound)
         self._fill_mode_combos()
 
         self._chk_notify_unknown = self._reg(
@@ -698,11 +723,12 @@ class SettingsTab(QWidget):
 
     def _fill_mode_combos(self) -> None:
         """Пункти режимів поточною мовою; вибране значення зберігається."""
-        for combo in self._cmb_modes.values():
+        combos = [(combo, _MODE_LABELS) for combo in self._cmb_modes.values()]
+        for combo, labels in [*combos, (self._cmb_sound, _SOUND_LABELS)]:
             current = combo.currentData()
             combo.blockSignals(True)
             combo.clear()
-            for mode, label in _MODE_LABELS:
+            for mode, label in labels:
                 combo.addItem(_(label), mode)
             idx = combo.findData(current)
             combo.setCurrentIndex(max(idx, 0))
@@ -759,6 +785,7 @@ class SettingsTab(QWidget):
         notif = merged_config(s.get("notifications"))
         for category, combo in self._cmb_modes.items():
             combo.setCurrentIndex(max(combo.findData(notif["modes"][category]), 0))
+        self._cmb_sound.setCurrentIndex(max(self._cmb_sound.findData(notif["sound"]), 0))
         self._spn_rtt_warn.setValue(int(notif["rtt_warn_ms"]))
         self._spn_rtt_crit.setValue(int(notif["rtt_crit_ms"]))
         self._spn_loss_warn.setValue(int(notif["loss_warn_pct"]))
@@ -832,6 +859,7 @@ class SettingsTab(QWidget):
                     "start": self._tm_quiet_start.time().toString("HH:mm"),
                     "end": self._tm_quiet_end.time().toString("HH:mm"),
                 },
+                "sound": self._cmb_sound.currentData() or SOUND_DEADZONE,
                 "rtt_warn_ms": int(self._spn_rtt_warn.value()),
                 "rtt_crit_ms": int(self._spn_rtt_crit.value()),
                 "loss_warn_pct": int(self._spn_loss_warn.value()),

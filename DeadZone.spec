@@ -45,6 +45,11 @@ datas += [
     (str(icon_path), 'netops/assets/ico')
     for icon_path in list(Path('netops/assets/ico').glob('*.png')) + [Path('netops/assets/ico/icon.ico')]
 ]
+# Звуки сповіщень
+datas += [
+    (str(sound_path), 'netops/assets/sounds')
+    for sound_path in Path('netops/assets/sounds').glob('*.wav')
+]
 # Офлайн-таблиці моделей пристроїв (напр. apple_models.json): без мережевих запитів під час роботи
 datas += [
     (str(data_path), 'netops/assets/data')

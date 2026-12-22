@@ -44,6 +44,19 @@ def _isolated_autostart(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _silent_alerts(monkeypatch):
+    """Жоден тест не грає звук і не показує справжнє сповіщення Windows; зіграні файли - у списку."""
+    import netops.core.sounds as sounds_module
+    import netops.gui.tray_notify as tray_notify_module
+
+    played = []
+    monkeypatch.setattr(sounds_module, "_play_file", played.append)
+    monkeypatch.setattr(sounds_module, "_user_state", lambda: 5)
+    monkeypatch.setattr(tray_notify_module, "_tray_windows", lambda: [])
+    yield played
+
+
+@pytest.fixture(autouse=True)
 def _isolated_data(tmp_path, monkeypatch):
     """Жоден тест не пише в data/netops.db і data/layouts.json користувача: відносні шляхи даних
     (типовий db_path = "data/netops.db", розкладки топології) розв'язуються від тимчасової теки."""

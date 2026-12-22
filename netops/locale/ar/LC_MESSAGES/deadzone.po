@@ -72,7 +72,7 @@ msgid "Current load: {load}; utilization {util_before} → {util_after}."
 msgstr "الحمل الحالي: {load}؛ الاستخدام {util_before} ← {util_after}."
 
 #: netops/analysis/recommendations.py:24
-#: netops/gui/main_window.py:1262
+#: netops/gui/main_window.py:1260
 msgid "unknown"
 msgstr "غير معروف"
 
@@ -111,7 +111,7 @@ msgid "no"
 msgstr "لا"
 
 #: netops/analysis/report.py:131
-#: netops/gui/main_window.py:1314
+#: netops/gui/main_window.py:1312
 msgid "yes"
 msgstr "نعم"
 
@@ -440,7 +440,7 @@ msgid "mobile signal"
 msgstr "إشارة المحمول"
 
 #: netops/collectors/router/drivers/registry.py:114
-#: netops/gui/settings_tab.py:186
+#: netops/gui/settings_tab.py:194
 msgid " (experimental)"
 msgstr " (تجريبي)"
 
@@ -581,7 +581,7 @@ msgid "Latency"
 msgstr "التأخير"
 
 #: netops/core/labels.py:25
-#: netops/core/notify_policy.py:44
+#: netops/core/notify_policy.py:50
 msgid "Packet loss"
 msgstr "فقدان الحزم"
 
@@ -634,7 +634,7 @@ msgid "Unknown"
 msgstr "مجهول"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1261
+#: netops/gui/main_window.py:1259
 msgid "Ethernet"
 msgstr "Ethernet"
 
@@ -647,7 +647,7 @@ msgid "WAN"
 msgstr "WAN"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1261
+#: netops/gui/main_window.py:1259
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -662,6 +662,7 @@ msgid "Online"
 msgstr "متصل"
 
 #: netops/core/labels.py:42
+#: netops/gui/settings_tab.py:520
 msgid "Critical"
 msgstr "حرج"
 
@@ -675,6 +676,7 @@ msgid "OK"
 msgstr "سليم"
 
 #: netops/core/labels.py:42
+#: netops/gui/settings_tab.py:520
 msgid "Warning"
 msgstr "تحذير"
 
@@ -863,39 +865,39 @@ msgstr "DNS"
 msgid "the internet"
 msgstr "الإنترنت"
 
-#: netops/core/notify_policy.py:39
+#: netops/core/notify_policy.py:45
 msgid "New device"
 msgstr "جهاز جديد"
 
-#: netops/core/notify_policy.py:40
+#: netops/core/notify_policy.py:46
 msgid "Device back online"
 msgstr "عودة جهاز للاتصال"
 
-#: netops/core/notify_policy.py:41
+#: netops/core/notify_policy.py:47
 msgid "Device lost"
 msgstr "فقدان جهاز"
 
-#: netops/core/notify_policy.py:42
+#: netops/core/notify_policy.py:48
 msgid "Links and failures"
 msgstr "الروابط والأعطال"
 
-#: netops/core/notify_policy.py:43
+#: netops/core/notify_policy.py:49
 msgid "High latency"
 msgstr "تأخير مرتفع"
 
-#: netops/core/notify_policy.py:45
+#: netops/core/notify_policy.py:51
 msgid "Mobile data limit"
 msgstr "حد بيانات المحمول"
 
-#: netops/core/notify_policy.py:46
+#: netops/core/notify_policy.py:52
 msgid "Unusual activity"
 msgstr "نشاط غير معتاد"
 
-#: netops/core/notify_policy.py:47
+#: netops/core/notify_policy.py:53
 msgid "Capacity measured"
 msgstr "قيست السعة"
 
-#: netops/core/notify_policy.py:48
+#: netops/core/notify_policy.py:54
 msgid "System messages"
 msgstr "رسائل النظام"
 
@@ -1611,7 +1613,7 @@ msgid "Suggestion"
 msgstr "اقتراح"
 
 #: netops/gui/feedback_dialog.py:32
-#: netops/gui/settings_tab.py:652
+#: netops/gui/settings_tab.py:677
 msgid "Contact the developer"
 msgstr "مراسلة المطوّر"
 
@@ -1717,326 +1719,326 @@ msgstr "جارٍ تجهيز لوحة الشبكة"
 msgid "Preparing charts and network services…"
 msgstr "جارٍ تجهيز الرسوم وخدمات الشبكة…"
 
-#: netops/gui/main_window.py:1042
+#: netops/gui/main_window.py:1040
 msgid "Scanning network…"
 msgstr "جارٍ فحص الشبكة…"
 
-#: netops/gui/main_window.py:1073
-#: netops/gui/main_window.py:1063
+#: netops/gui/main_window.py:1071
+#: netops/gui/main_window.py:1061
 msgid "Loading complete"
 msgstr "اكتمل التحميل"
 
-#: netops/gui/main_window.py:1096
+#: netops/gui/main_window.py:1094
 msgid "Gateway not found"
 msgstr "لم يُعثر على البوابة"
 
-#: netops/gui/main_window.py:1103
-#: netops/gui/main_window.py:1116
+#: netops/gui/main_window.py:1101
+#: netops/gui/main_window.py:1114
 msgid "Probing…"
 msgstr "جارٍ الفحص…"
 
-#: netops/gui/main_window.py:1260
+#: netops/gui/main_window.py:1258
 msgid "Phone (Android)"
 msgstr "هاتف (Android)"
 
-#: netops/gui/main_window.py:1260
+#: netops/gui/main_window.py:1258
 msgid "Phone (iPhone)"
 msgstr "هاتف (iPhone)"
 
-#: netops/gui/main_window.py:1262
+#: netops/gui/main_window.py:1260
 msgid "Mobile modem"
 msgstr "مودم محمول"
 
-#: netops/gui/main_window.py:1268
+#: netops/gui/main_window.py:1266
 msgid "Connection type is being determined…"
 msgstr "جارٍ تحديد نوع الاتصال…"
 
-#: netops/gui/main_window.py:1271
+#: netops/gui/main_window.py:1269
 msgid "metered — the speed test is paused, the route is traced less often"
 msgstr "محدود البيانات — اختبار السرعة متوقف ويُتتبَّع المسار بوتيرة أقل"
 
-#: netops/gui/main_window.py:1274
+#: netops/gui/main_window.py:1272
 msgid "Windows does not report whether it is metered"
 msgstr "لا يبلّغ Windows إن كان محدود البيانات"
 
-#: netops/gui/main_window.py:1276
+#: netops/gui/main_window.py:1274
 msgid "not metered"
 msgstr "غير محدود"
 
-#: netops/gui/main_window.py:1278
+#: netops/gui/main_window.py:1276
 msgid "roaming"
 msgstr "تجوال"
 
-#: netops/gui/main_window.py:1280
+#: netops/gui/main_window.py:1278
 msgid "IPv4 is unavailable — measured over IPv6"
 msgstr "IPv4 غير متاح — القياس عبر IPv6"
 
-#: netops/gui/main_window.py:1282
+#: netops/gui/main_window.py:1280
 msgid "IPv4 over IPv6 (464XLAT)"
 msgstr "IPv4 عبر IPv6 (464XLAT)"
 
-#: netops/gui/main_window.py:1284
+#: netops/gui/main_window.py:1282
 msgid "a phone hotspot has no router interface — this is not an error"
 msgstr "نقطة اتصال الهاتف بلا واجهة موجّه — ليس هذا خطأ"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "excellent"
 msgstr "ممتاز"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "fair"
 msgstr "مقبول"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "good"
 msgstr "جيد"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "poor"
 msgstr "ضعيف"
 
-#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1308
 msgid "Network"
 msgstr "الشبكة"
 
-#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1308
 msgid "Operator"
 msgstr "المشغّل"
 
-#: netops/gui/main_window.py:1311
+#: netops/gui/main_window.py:1309
 msgid "Band"
 msgstr "النطاق"
 
-#: netops/gui/main_window.py:1312
-#: netops/gui/main_window.py:1313
+#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1311
 msgid "{v} dB"
 msgstr "{v} dB"
 
-#: netops/gui/main_window.py:1312
-#: netops/gui/main_window.py:1313
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1311
+#: netops/gui/main_window.py:1291
 msgid "{v} dBm"
 msgstr "{v} dBm"
 
-#: netops/gui/main_window.py:1314
+#: netops/gui/main_window.py:1312
 msgid "Roaming"
 msgstr "تجوال"
 
-#: netops/gui/main_window.py:1315
+#: netops/gui/main_window.py:1313
 msgid "Router counter, month"
 msgstr "عدّاد الموجّه، الشهر"
 
-#: netops/gui/main_window.py:1324
-#: netops/gui/main_window.py:1272
+#: netops/gui/main_window.py:1322
+#: netops/gui/main_window.py:1270
 msgid "metered"
 msgstr "محدود البيانات"
 
-#: netops/gui/main_window.py:1344
+#: netops/gui/main_window.py:1342
 msgid "Today: {today}\nThis month: {month}"
 msgstr "اليوم: {today}\nهذا الشهر: {month}"
 
-#: netops/gui/main_window.py:1380
+#: netops/gui/main_window.py:1378
 msgid "Phone hotspot"
 msgstr "نقطة اتصال الهاتف"
 
-#: netops/gui/main_window.py:1394
+#: netops/gui/main_window.py:1392
 msgid "Method not found"
 msgstr "لم تُوجد طريقة"
 
-#: netops/gui/main_window.py:1430
+#: netops/gui/main_window.py:1428
 msgid "Router collector active"
 msgstr "جامع بيانات الموجّه نشط"
 
-#: netops/gui/main_window.py:1575
+#: netops/gui/main_window.py:1573
 msgid "Packet capture disabled"
 msgstr "التقاط الحزم معطّل"
 
-#: netops/gui/main_window.py:1700
+#: netops/gui/main_window.py:1699
 msgid "Open Dead Zone"
 msgstr "فتح Dead Zone"
 
-#: netops/gui/main_window.py:1701
+#: netops/gui/main_window.py:1700
 msgid "Pause monitoring"
 msgstr "إيقاف المراقبة مؤقتًا"
 
-#: netops/gui/main_window.py:1701
+#: netops/gui/main_window.py:1700
 msgid "Resume monitoring"
 msgstr "استئناف المراقبة"
 
-#: netops/gui/main_window.py:1702
+#: netops/gui/main_window.py:1701
 msgid "Quit"
 msgstr "إنهاء"
 
-#: netops/gui/main_window.py:1704
+#: netops/gui/main_window.py:1703
 msgid "monitoring paused"
 msgstr "المراقبة متوقفة مؤقتًا"
 
-#: netops/gui/main_window.py:1737
+#: netops/gui/main_window.py:1736
 msgid "Checking for updates…"
 msgstr "جارٍ التحقق من التحديثات…"
 
-#: netops/gui/main_window.py:1759
+#: netops/gui/main_window.py:1758
 msgid "Could not check for updates. Try again later."
 msgstr "تعذّر التحقق من التحديثات. حاول مرة أخرى لاحقًا."
 
-#: netops/gui/main_window.py:1765
+#: netops/gui/main_window.py:1764
 msgid "You have the latest version ({version})."
 msgstr "لديك أحدث إصدار ({version})."
 
-#: netops/gui/main_window.py:1767
+#: netops/gui/main_window.py:1766
 msgid "Version {version} is available."
 msgstr "الإصدار {version} متاح."
 
-#: netops/gui/main_window.py:1819
+#: netops/gui/main_window.py:1818
 msgid "Monitoring paused"
 msgstr "المراقبة متوقفة مؤقتًا"
 
-#: netops/gui/main_window.py:189
+#: netops/gui/main_window.py:190
 msgid "Collecting network traffic data…"
 msgstr "جارٍ جمع بيانات الحركة…"
 
-#: netops/gui/main_window.py:190
+#: netops/gui/main_window.py:191
 msgid "Measuring RTT, jitter and packet loss…"
 msgstr "جارٍ قياس RTT والتذبذب وفقدان الحزم…"
 
-#: netops/gui/main_window.py:191
+#: netops/gui/main_window.py:192
 msgid "Scanning the local network and building the topology…"
 msgstr "جارٍ فحص الشبكة المحلية وبناء المخطط…"
 
-#: netops/gui/main_window.py:192
+#: netops/gui/main_window.py:193
 msgid "Building the route to the internet…"
 msgstr "جارٍ بناء المسار إلى الإنترنت…"
 
-#: netops/gui/main_window.py:193
+#: netops/gui/main_window.py:194
 msgid "Probing the router…"
 msgstr "جارٍ فحص الموجّه…"
 
-#: netops/gui/main_window.py:194
+#: netops/gui/main_window.py:195
 msgid "Starting and arranging charts…"
 msgstr "جارٍ تشغيل الرسوم وترتيبها…"
 
-#: netops/gui/main_window.py:1997
+#: netops/gui/main_window.py:2004
 msgid "Found {n} devices on the LAN"
 msgstr "وُجدت {n} أجهزة على LAN"
 
-#: netops/gui/main_window.py:1998
+#: netops/gui/main_window.py:2005
 msgid " (+{n} new)"
 msgstr " (+{n} جديدة)"
 
-#: netops/gui/main_window.py:1999
+#: netops/gui/main_window.py:2006
 msgid " ({n} offline)"
 msgstr " ({n} غير متصلة)"
 
-#: netops/gui/main_window.py:2020
+#: netops/gui/main_window.py:2027
 msgid "Router ({driver}): {n} clients"
 msgstr "الموجّه ({driver}): {n} عملاء"
 
-#: netops/gui/main_window.py:2043
+#: netops/gui/main_window.py:2050
 msgid "Traceroute: {paths} targets, {hops} nodes"
 msgstr "تتبع المسار: {paths} أهداف، {hops} عقد"
 
-#: netops/gui/main_window.py:2085
+#: netops/gui/main_window.py:2092
 msgid "Collectors running"
 msgstr "جامعو البيانات يعملون"
 
-#: netops/gui/main_window.py:2123
+#: netops/gui/main_window.py:2130
 msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
 msgstr "يواصل Dead Zone المراقبة في علبة النظام. أنهِه من قائمتها."
 
-#: netops/gui/main_window.py:411
-#: netops/gui/main_window.py:798
+#: netops/gui/main_window.py:412
+#: netops/gui/main_window.py:796
 msgid " Dashboard"
 msgstr " لوحة المعلومات"
 
-#: netops/gui/main_window.py:412
-#: netops/gui/main_window.py:799
+#: netops/gui/main_window.py:413
+#: netops/gui/main_window.py:797
 msgid " Topology"
 msgstr " المخطط"
 
-#: netops/gui/main_window.py:413
-#: netops/gui/main_window.py:800
+#: netops/gui/main_window.py:414
+#: netops/gui/main_window.py:798
 msgid " Devices"
 msgstr " الأجهزة"
 
-#: netops/gui/main_window.py:414
-#: netops/gui/main_window.py:801
+#: netops/gui/main_window.py:415
+#: netops/gui/main_window.py:799
 msgid " Events"
 msgstr " الأحداث"
 
-#: netops/gui/main_window.py:415
-#: netops/gui/main_window.py:802
+#: netops/gui/main_window.py:416
+#: netops/gui/main_window.py:800
 msgid " Recommendations"
 msgstr " التوصيات"
 
-#: netops/gui/main_window.py:423
-#: netops/gui/main_window.py:803
+#: netops/gui/main_window.py:424
+#: netops/gui/main_window.py:801
 msgid " Settings"
 msgstr " الإعدادات"
 
-#: netops/gui/main_window.py:463
-#: netops/gui/main_window.py:807
+#: netops/gui/main_window.py:464
+#: netops/gui/main_window.py:805
 msgid " Probe Router"
 msgstr " فحص الموجّه"
 
-#: netops/gui/main_window.py:583
+#: netops/gui/main_window.py:581
 msgid "Gateway:"
 msgstr "البوابة:"
 
-#: netops/gui/main_window.py:584
+#: netops/gui/main_window.py:582
 msgid "Method:"
 msgstr "الطريقة:"
 
-#: netops/gui/main_window.py:585
+#: netops/gui/main_window.py:583
 msgid "Interface:"
 msgstr "الواجهة:"
 
-#: netops/gui/main_window.py:586
+#: netops/gui/main_window.py:584
 msgid "Uptime:"
 msgstr "مدة التشغيل:"
 
-#: netops/gui/main_window.py:587
+#: netops/gui/main_window.py:585
 msgid "Devices:"
 msgstr "الأجهزة:"
 
-#: netops/gui/main_window.py:589
+#: netops/gui/main_window.py:587
 msgid "Connection:"
 msgstr "الاتصال:"
 
-#: netops/gui/main_window.py:590
+#: netops/gui/main_window.py:588
 msgid "Signal:"
 msgstr "الإشارة:"
 
-#: netops/gui/main_window.py:591
+#: netops/gui/main_window.py:589
 msgid "Mobile data:"
 msgstr "بيانات المحمول:"
 
-#: netops/gui/main_window.py:620
-#: netops/gui/main_window.py:793
+#: netops/gui/main_window.py:618
+#: netops/gui/main_window.py:791
 msgid "Open navigation menu"
 msgstr "فتح قائمة التنقل"
 
-#: netops/gui/main_window.py:646
-#: netops/gui/main_window.py:795
+#: netops/gui/main_window.py:644
+#: netops/gui/main_window.py:793
 msgid "Settings"
 msgstr "الإعدادات"
 
-#: netops/gui/main_window.py:665
+#: netops/gui/main_window.py:663
 msgid "Live charts: traffic, ping, signal and devices"
 msgstr "رسوم مباشرة: الحركة وping والإشارة والأجهزة"
 
-#: netops/gui/main_window.py:666
+#: netops/gui/main_window.py:664
 msgid "Network diagram with devices and the route to the internet"
 msgstr "مخطط الشبكة مع الأجهزة والمسار إلى الإنترنت"
 
-#: netops/gui/main_window.py:667
+#: netops/gui/main_window.py:665
 msgid "All devices: search, filters, own names"
 msgstr "كل الأجهزة: بحث ومرشحات وأسماء خاصة"
 
-#: netops/gui/main_window.py:668
+#: netops/gui/main_window.py:666
 msgid "Event journal with filters and search"
 msgstr "سجل الأحداث مع المرشحات والبحث"
 
-#: netops/gui/main_window.py:669
+#: netops/gui/main_window.py:667
 msgid "Analysis, what-if tests, reports and advice"
 msgstr "تحليل واختبارات افتراضية وتقارير ونصائح"
 
@@ -2281,424 +2283,444 @@ msgstr "راقب المقاييس وحلّلها بانتظام"
 msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
 msgstr "تابع: RTT < 50 مللي ثانية (محلي)، < 150 (دولي)، التذبذب < 10 (VoIP)، فقدان الحزم < 0.1% (حرج). استخدم SNMP v3 أو gNMI لجمع المقاييس. اضبط تنبيهات للعتبات: الاستجابة المبكرة تقلل الانقطاع."
 
-#: netops/gui/settings_tab.py:143
+#: netops/gui/settings_tab.py:151
 msgid "Router login:"
 msgstr "مستخدم الموجّه:"
 
-#: netops/gui/settings_tab.py:144
+#: netops/gui/settings_tab.py:152
 msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
 msgstr "يُستخدم فقط لقراءة قائمة العملاء من الموجّه. يُخزَّن في مدير بيانات اعتماد Windows."
 
-#: netops/gui/settings_tab.py:149
+#: netops/gui/settings_tab.py:157
 msgid "Password:"
 msgstr "كلمة المرور:"
 
-#: netops/gui/settings_tab.py:153
+#: netops/gui/settings_tab.py:161
 msgid "Router driver:"
 msgstr "مشغّل الموجّه:"
 
-#: netops/gui/settings_tab.py:161
+#: netops/gui/settings_tab.py:169
 msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 msgstr "السماح بالمشغّلات التجريبية (TP-Link، Mercusys، Xiaomi، D-Link، Cudy، Huawei، ZTE، ASUS، NETGEAR، Tenda)"
 
-#: netops/gui/settings_tab.py:162
+#: netops/gui/settings_tab.py:170
 msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
 msgstr "تستخدم هذه المشغّلات واجهات ويب غير رسمية. تقرأ البيانات فقط وتتوقف بعد أول خطأ."
 
-#: netops/gui/settings_tab.py:166
+#: netops/gui/settings_tab.py:174
 msgid "Learn device names from DHCP requests (requires Npcap)"
 msgstr "تعلّم أسماء الأجهزة من طلبات DHCP (يتطلب Npcap)"
 
-#: netops/gui/settings_tab.py:167
+#: netops/gui/settings_tab.py:175
 msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
 msgstr "تعلن الأجهزة أسماءها عند الانضمام. Dead Zone يستمع فقط ويعمل مع أي موجّه."
 
-#: netops/gui/settings_tab.py:184
-#: netops/gui/settings_tab.py:600
+#: netops/gui/settings_tab.py:192
+#: netops/gui/settings_tab.py:625
 msgid "Automatic"
 msgstr "تلقائي"
 
-#: netops/gui/settings_tab.py:201
+#: netops/gui/settings_tab.py:209
 msgid "⟳ Looking for a router driver…"
 msgstr "⟳ جارٍ البحث عن مشغّل للموجّه…"
 
-#: netops/gui/settings_tab.py:205
+#: netops/gui/settings_tab.py:213
 msgid "Router driver is off."
 msgstr "مشغّل الموجّه متوقف."
 
-#: netops/gui/settings_tab.py:213
+#: netops/gui/settings_tab.py:221
 msgid "No router driver works."
 msgstr "لا يعمل أي مشغّل للموجّه."
 
-#: netops/gui/settings_tab.py:223
+#: netops/gui/settings_tab.py:231
 msgid "⟳ Probing…"
 msgstr "⟳ جارٍ الفحص…"
 
-#: netops/gui/settings_tab.py:225
+#: netops/gui/settings_tab.py:233
 msgid "not detected"
 msgstr "لم يُكتشف"
 
-#: netops/gui/settings_tab.py:226
+#: netops/gui/settings_tab.py:234
 msgid "Method: {method}"
 msgstr "الطريقة: {method}"
 
-#: netops/gui/settings_tab.py:260
+#: netops/gui/settings_tab.py:268
 msgid "SYSTEM SETTINGS"
 msgstr "إعدادات النظام"
 
-#: netops/gui/settings_tab.py:266
+#: netops/gui/settings_tab.py:274
 msgid "Interface language"
 msgstr "لغة الواجهة"
 
-#: netops/gui/settings_tab.py:279
+#: netops/gui/settings_tab.py:287
 msgid "Gateway / Router"
 msgstr "البوابة / الموجّه"
 
-#: netops/gui/settings_tab.py:285
+#: netops/gui/settings_tab.py:293
 msgid "Router IP:"
 msgstr "IP الموجّه:"
 
-#: netops/gui/settings_tab.py:304
+#: netops/gui/settings_tab.py:312
 msgid "Probe now"
 msgstr "فحص الآن"
 
-#: netops/gui/settings_tab.py:317
+#: netops/gui/settings_tab.py:325
 msgid "Polling intervals (seconds)"
 msgstr "فترات الاستطلاع (ثوانٍ)"
 
-#: netops/gui/settings_tab.py:321
+#: netops/gui/settings_tab.py:329
 msgid "Traffic:"
 msgstr "الحركة:"
 
-#: netops/gui/settings_tab.py:326
+#: netops/gui/settings_tab.py:334
 msgid "Ping:"
 msgstr "Ping:"
 
-#: netops/gui/settings_tab.py:332
+#: netops/gui/settings_tab.py:340
 msgid "LAN scan:"
 msgstr "فحص LAN:"
 
-#: netops/gui/settings_tab.py:338
+#: netops/gui/settings_tab.py:346
 msgid "Route:"
 msgstr "المسار:"
 
-#: netops/gui/settings_tab.py:339
+#: netops/gui/settings_tab.py:347
 msgid "Route tracing to the internet. On a metered connection it runs less often."
 msgstr "تتبع المسار إلى الإنترنت. يعمل بوتيرة أقل على الاتصال المحدود."
 
-#: netops/gui/settings_tab.py:350
+#: netops/gui/settings_tab.py:358
 msgid "Alerts and links"
 msgstr "التنبيهات والروابط"
 
-#: netops/gui/settings_tab.py:356
+#: netops/gui/settings_tab.py:364
 msgid "Warning, %:"
 msgstr "تحذير، %:"
 
-#: netops/gui/settings_tab.py:360
+#: netops/gui/settings_tab.py:368
 msgid "Critical, %:"
 msgstr "حرج، %:"
 
-#: netops/gui/settings_tab.py:364
+#: netops/gui/settings_tab.py:372
 msgid "After N samples:"
 msgstr "بعد N عينات:"
 
-#: netops/gui/settings_tab.py:372
+#: netops/gui/settings_tab.py:380
 msgid "WAN capacity, Mbps (0 = measure):"
 msgstr "سعة WAN، Mbps (0 = قياس):"
 
-#: netops/gui/settings_tab.py:379
+#: netops/gui/settings_tab.py:387
 msgid "Measure link capacity (test download once an hour)"
 msgstr "قياس سعة الوصلة (تنزيل تجريبي كل ساعة)"
 
-#: netops/gui/settings_tab.py:38
-msgid "New device:"
-msgstr "جهاز جديد:"
-
-#: netops/gui/settings_tab.py:383
+#: netops/gui/settings_tab.py:391
 msgid "Warn about unusual latency, loss and traffic for this hour"
 msgstr "التنبيه عند تأخير وفقد وحركة غير معتادة لهذه الساعة"
 
-#: netops/gui/settings_tab.py:384
+#: netops/gui/settings_tab.py:392
 msgid "Compared with the same hours of the last four weeks; needs a few days of history."
 msgstr "مقارنة بالساعات نفسها في الأسابيع الأربعة الماضية؛ يلزم سجل لبضعة أيام."
 
-#: netops/gui/settings_tab.py:387
+#: netops/gui/settings_tab.py:395
 msgid "Check Wi-Fi channels around and the signal of this PC"
 msgstr "فحص قنوات Wi-Fi المحيطة وإشارة هذا الحاسوب"
 
-#: netops/gui/settings_tab.py:388
+#: netops/gui/settings_tab.py:396
 msgid "Uses netsh. Windows 11 may require location access for the scan."
 msgstr "يستخدم netsh. قد يطلب Windows 11 إذن الموقع للفحص."
 
-#: netops/gui/settings_tab.py:39
-msgid "Device back online:"
-msgstr "عودة جهاز للاتصال:"
-
-#: netops/gui/settings_tab.py:391
+#: netops/gui/settings_tab.py:399
 msgid "Compare the router DNS with public DNS servers"
 msgstr "مقارنة DNS الموجّه بخوادم DNS العامة"
 
-#: netops/gui/settings_tab.py:392
+#: netops/gui/settings_tab.py:400
 msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
 msgstr "مرة كل ساعة، بضعة طلبات DNS إلى الموجّه و1.1.1.1 و8.8.8.8."
 
-#: netops/gui/settings_tab.py:397
+#: netops/gui/settings_tab.py:405
 msgid "iperf3 server (optional):"
 msgstr "خادم iperf3 (اختياري):"
 
-#: netops/gui/settings_tab.py:398
+#: netops/gui/settings_tab.py:406
 msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
 msgstr "إذا كان iperf3.exe مثبتًا (في PATH) وحُدد خادم، تُقاس السعة بـ iperf3 تنزيلًا ورفعًا. الصيغة: host أو host:port."
 
-#: netops/gui/settings_tab.py:40
-msgid "Device lost:"
-msgstr "فقدان جهاز:"
+#: netops/gui/settings_tab.py:41
+msgid "New device:"
+msgstr "جهاز جديد:"
 
-#: netops/gui/settings_tab.py:407
+#: netops/gui/settings_tab.py:415
 msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
 msgstr "التقاط حقيقي للحزم على هذا الحاسوب للرسوم المتحركة وتوزيع البروتوكولات (يتطلب Npcap)"
 
-#: netops/gui/settings_tab.py:408
+#: netops/gui/settings_tab.py:416
 msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
 msgstr "تُقرأ ترويسات حزم هذا الحاسوب فقط (العناوين والبروتوكول والحجم) ولا يُقرأ المحتوى أبدًا.\nيتطلب scapy ومشغّل Npcap؛ وقد يلزم التشغيل كمسؤول."
 
-#: netops/gui/settings_tab.py:41
-msgid "Link load:"
-msgstr "حمل الرابط:"
+#: netops/gui/settings_tab.py:42
+msgid "Device back online:"
+msgstr "عودة جهاز للاتصال:"
 
-#: netops/gui/settings_tab.py:414
+#: netops/gui/settings_tab.py:422
 msgid "Packets shown on the topology:"
 msgstr "الحزم المعروضة على المخطط:"
 
-#: netops/gui/settings_tab.py:415
+#: netops/gui/settings_tab.py:423
 msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
 msgstr "نسبة الحزم المعروضة في الرسوم المتحركة. خفّضها إذا كانت الشبكة مشغولة والمخطط بطيئًا."
 
-#: netops/gui/settings_tab.py:42
-msgid "High latency:"
-msgstr "تأخير مرتفع:"
+#: netops/gui/settings_tab.py:43
+msgid "Device lost:"
+msgstr "فقدان جهاز:"
 
-#: netops/gui/settings_tab.py:426
+#: netops/gui/settings_tab.py:434
 #: netops/gui/topology.py:955
 #: netops/gui/topology.py:1043
 msgid "Auto"
 msgstr "تلقائي"
 
-#: netops/gui/settings_tab.py:427
+#: netops/gui/settings_tab.py:435
 #: netops/gui/topology.py:959
 #: netops/gui/topology.py:1044
 msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
 msgstr "اختيار نسبة الحزم تلقائيًا ليعمل المخطط بسرعة 45 إطارًا"
 
-#: netops/gui/settings_tab.py:43
-msgid "Packet loss:"
-msgstr "فقدان الحزم:"
+#: netops/gui/settings_tab.py:44
+msgid "Link load:"
+msgstr "حمل الرابط:"
 
-#: netops/gui/settings_tab.py:436
+#: netops/gui/settings_tab.py:444
 msgid "Router SNMP community:"
 msgstr "SNMP community للموجّه:"
 
-#: netops/gui/settings_tab.py:44
+#: netops/gui/settings_tab.py:45
+msgid "High latency:"
+msgstr "تأخير مرتفع:"
+
+#: netops/gui/settings_tab.py:46
+msgid "Packet loss:"
+msgstr "فقدان الحزم:"
+
+#: netops/gui/settings_tab.py:47
 msgid "Mobile data limit:"
 msgstr "حد بيانات المحمول:"
 
-#: netops/gui/settings_tab.py:45
-msgid "Unusual activity:"
-msgstr "نشاط غير معتاد:"
-
-#: netops/gui/settings_tab.py:46
-msgid "Capacity measured:"
-msgstr "قيست السعة:"
-
-#: netops/gui/settings_tab.py:464
+#: netops/gui/settings_tab.py:472
 msgid "×  Reset settings"
 msgstr "×  إعادة ضبط الإعدادات"
 
-#: netops/gui/settings_tab.py:465
+#: netops/gui/settings_tab.py:473
 msgid "Restore the default settings. The language menu appears again at the next start."
 msgstr "استعادة الإعدادات الافتراضية. تظهر قائمة اللغة مجددًا عند التشغيل القادم."
 
-#: netops/gui/settings_tab.py:47
-msgid "System messages:"
-msgstr "رسائل النظام:"
+#: netops/gui/settings_tab.py:48
+msgid "Unusual activity:"
+msgstr "نشاط غير معتاد:"
 
-#: netops/gui/settings_tab.py:472
+#: netops/gui/settings_tab.py:480
 msgid "Save"
 msgstr "حفظ"
 
-#: netops/gui/settings_tab.py:482
+#: netops/gui/settings_tab.py:49
+msgid "Capacity measured:"
+msgstr "قيست السعة:"
+
+#: netops/gui/settings_tab.py:490
 msgid "Notifications"
 msgstr "الإشعارات"
 
-#: netops/gui/settings_tab.py:487
+#: netops/gui/settings_tab.py:495
 msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
 msgstr "إشعار: السجل وإشعار النظام؛ السجل فقط: بلا إشعار؛ إيقاف: يُتجاهل الحدث."
 
 #: netops/gui/settings_tab.py:50
+msgid "System messages:"
+msgstr "رسائل النظام:"
+
+#: netops/gui/settings_tab.py:513
+msgid "Notification sound:"
+msgstr "صوت الإشعارات:"
+
+#: netops/gui/settings_tab.py:518
+msgid "Listen:"
+msgstr "استماع:"
+
+#: netops/gui/settings_tab.py:521
+msgid "Dead Zone sounds play for warnings and critical events. Other notifications are silent."
+msgstr "تُشغَّل أصوات Dead Zone للتحذيرات والأحداث الحرجة. الإشعارات الأخرى صامتة."
+
+#: netops/gui/settings_tab.py:53
 msgid "Notification"
 msgstr "إشعار"
 
-#: netops/gui/settings_tab.py:506
+#: netops/gui/settings_tab.py:531
 msgid "Notify only about unknown (untrusted) devices"
 msgstr "الإشعار عن الأجهزة المجهولة (غير الموثوقة) فقط"
 
-#: netops/gui/settings_tab.py:507
+#: netops/gui/settings_tab.py:532
 msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
 msgstr "تظهر إشعارات الأجهزة الجديدة أو العائدة فقط لغير الموسومة كأجهزتك في صفحة الأجهزة. تُسجَّل جميعها في كل حال."
 
-#: netops/gui/settings_tab.py:51
-msgid "Journal only"
-msgstr "السجل فقط"
-
-#: netops/gui/settings_tab.py:513
+#: netops/gui/settings_tab.py:538
 msgid "Latency, ms - warning:"
 msgstr "التأخير، مللي ثانية - تحذير:"
 
-#: netops/gui/settings_tab.py:517
-#: netops/gui/settings_tab.py:529
+#: netops/gui/settings_tab.py:54
+msgid "Journal only"
+msgstr "السجل فقط"
+
+#: netops/gui/settings_tab.py:542
+#: netops/gui/settings_tab.py:554
 msgid "critical:"
 msgstr "حرج:"
 
-#: netops/gui/settings_tab.py:52
-#: netops/gui/settings_tab.py:187
+#: netops/gui/settings_tab.py:55
+#: netops/gui/settings_tab.py:195
 msgid "Off"
 msgstr "إيقاف"
 
-#: netops/gui/settings_tab.py:525
+#: netops/gui/settings_tab.py:550
 msgid "Packet loss, % - warning:"
 msgstr "فقدان الحزم، % - تحذير:"
 
-#: netops/gui/settings_tab.py:537
+#: netops/gui/settings_tab.py:562
 msgid "Quiet hours from"
 msgstr "ساعات الهدوء من"
 
-#: netops/gui/settings_tab.py:538
+#: netops/gui/settings_tab.py:563
 msgid "No system notifications during these hours; events are still logged."
 msgstr "لا إشعارات نظام في هذه الساعات؛ وتستمر تسجيل الأحداث."
 
-#: netops/gui/settings_tab.py:543
+#: netops/gui/settings_tab.py:568
 msgid "to"
 msgstr "إلى"
 
-#: netops/gui/settings_tab.py:555
+#: netops/gui/settings_tab.py:580
 msgid "Mobile and metered connection"
 msgstr "الاتصال المحمول والمحدود"
 
-#: netops/gui/settings_tab.py:567
+#: netops/gui/settings_tab.py:59
+msgid "Windows default"
+msgstr "افتراضي Windows"
+
+#: netops/gui/settings_tab.py:592
 msgid "Metered connection:"
 msgstr "الاتصال المحدود:"
 
-#: netops/gui/settings_tab.py:568
+#: netops/gui/settings_tab.py:593
 msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
 msgstr "تلقائي: كما يبلّغ Windows؛ وتُعدّ نقطة اتصال الهاتف أو المودم المحمول محدودة إن لم يعرف."
 
-#: netops/gui/settings_tab.py:578
+#: netops/gui/settings_tab.py:60
+msgid "No sound"
+msgstr "بلا صوت"
+
+#: netops/gui/settings_tab.py:603
 msgid "On a metered connection, pause the speed test and trace the route less often"
 msgstr "على الاتصال المحدود أوقف اختبار السرعة وتتبّع المسار بوتيرة أقل"
 
-#: netops/gui/settings_tab.py:582
+#: netops/gui/settings_tab.py:607
 msgid "Monthly mobile data limit, MB (0 = none):"
 msgstr "الحد الشهري لبيانات المحمول، MB (0 = بلا):"
 
-#: netops/gui/settings_tab.py:583
+#: netops/gui/settings_tab.py:608
 msgid "Traffic of this PC is counted only while the connection is metered."
 msgstr "تُحتسب حركة هذا الحاسوب فقط أثناء الاتصال المحدود."
 
-#: netops/gui/settings_tab.py:588
+#: netops/gui/settings_tab.py:613
 msgid "warn at, %:"
 msgstr "التنبيه عند، %:"
 
-#: netops/gui/settings_tab.py:600
+#: netops/gui/settings_tab.py:625
 msgid "Always metered"
 msgstr "محدود دائمًا"
 
-#: netops/gui/settings_tab.py:600
+#: netops/gui/settings_tab.py:625
 msgid "Never metered"
 msgstr "غير محدود أبدًا"
 
-#: netops/gui/settings_tab.py:611
+#: netops/gui/settings_tab.py:636
 msgid "Background work"
 msgstr "العمل في الخلفية"
 
-#: netops/gui/settings_tab.py:616
+#: netops/gui/settings_tab.py:641
 msgid "Closing the window keeps Dead Zone running in the tray"
 msgstr "إغلاق النافذة يُبقي Dead Zone في علبة النظام"
 
-#: netops/gui/settings_tab.py:617
+#: netops/gui/settings_tab.py:642
 msgid "Monitoring and notifications continue. Quit from the tray icon menu."
 msgstr "تستمر المراقبة والإشعارات. أنهِ من قائمة الأيقونة."
 
-#: netops/gui/settings_tab.py:626
+#: netops/gui/settings_tab.py:651
 msgid "Updates"
 msgstr "التحديثات"
 
-#: netops/gui/settings_tab.py:631
+#: netops/gui/settings_tab.py:656
 msgid "Check for updates once a day"
 msgstr "التحقق من التحديثات مرة واحدة يوميًا"
 
-#: netops/gui/settings_tab.py:632
+#: netops/gui/settings_tab.py:657
 msgid "Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."
 msgstr "يسأل Dead Zone موقع GitHub عن أحدث إصدار. لا يتم تنزيل أي شيء دون موافقتك."
 
-#: netops/gui/settings_tab.py:635
+#: netops/gui/settings_tab.py:660
 msgid "Check now"
 msgstr "تحقق الآن"
 
-#: netops/gui/settings_tab.py:656
+#: netops/gui/settings_tab.py:681
 msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
 msgstr "وجدت مشكلة أو لديك فكرة؟ اكتب للمطوّر: تُفتح الرسالة في تطبيق البريد وترى النص كاملًا قبل الإرسال."
 
-#: netops/gui/settings_tab.py:662
+#: netops/gui/settings_tab.py:687
 msgid "Report a problem or idea…"
 msgstr "الإبلاغ عن مشكلة أو فكرة…"
 
-#: netops/gui/settings_tab.py:689
+#: netops/gui/settings_tab.py:714
 msgid "Start with Windows (minimized to the tray)"
 msgstr "التشغيل مع Windows (مصغّرًا في علبة النظام)"
 
-#: netops/gui/settings_tab.py:692
+#: netops/gui/settings_tab.py:717
 msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
 msgstr "يضيف Dead Zone إلى تطبيقات بدء Windows. لا يلزم صلاحيات المسؤول."
 
-#: netops/gui/settings_tab.py:696
+#: netops/gui/settings_tab.py:721
 msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
 msgstr "متاح في البرنامج المثبت (Dead Zone.exe) فقط، لا عند التشغيل من الشيفرة."
 
-#: netops/gui/settings_tab.py:713
+#: netops/gui/settings_tab.py:739
 msgid "The SNMP community and router password are stored in Windows Credential Manager."
 msgstr "تُخزَّن SNMP community وكلمة مرور الموجّه في مدير بيانات اعتماد Windows."
 
-#: netops/gui/settings_tab.py:716
+#: netops/gui/settings_tab.py:742
 msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
 msgstr "مدير بيانات اعتماد Windows غير متاح: تُخزَّن الأسرار في config/secrets.json."
 
-#: netops/gui/settings_tab.py:863
+#: netops/gui/settings_tab.py:891
 msgid "Thresholds"
 msgstr "العتبات"
 
-#: netops/gui/settings_tab.py:864
+#: netops/gui/settings_tab.py:892
 msgid "The critical threshold must be higher than the warning one."
 msgstr "يجب أن تكون العتبة الحرجة أعلى من عتبة التحذير."
 
-#: netops/gui/settings_tab.py:884
+#: netops/gui/settings_tab.py:912
 msgid "Reset settings"
 msgstr "إعادة ضبط الإعدادات"
 
-#: netops/gui/settings_tab.py:885
+#: netops/gui/settings_tab.py:913
 msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
 msgstr "استعادة كل الإعدادات إلى الافتراضية؟ ستظهر قائمة اللغة عند التشغيل القادم."
 
-#: netops/gui/settings_tab.py:887
+#: netops/gui/settings_tab.py:915
 msgid "Reset"
 msgstr "إعادة ضبط"
 
-#: netops/gui/settings_tab.py:902
-#: netops/gui/settings_tab.py:132
+#: netops/gui/settings_tab.py:930
+#: netops/gui/settings_tab.py:140
 msgid "Settings were reset. The language menu will appear at the next start."
 msgstr "أُعيد ضبط الإعدادات. ستظهر قائمة اللغة عند التشغيل القادم."
 
-#: netops/gui/settings_tab.py:908
-#: netops/gui/settings_tab.py:133
+#: netops/gui/settings_tab.py:936
+#: netops/gui/settings_tab.py:141
 msgid "Settings saved"
 msgstr "حُفظت الإعدادات"
 

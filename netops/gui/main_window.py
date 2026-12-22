@@ -44,7 +44,8 @@ from netops.core.database import Database
 from netops.core.netutil import detect_physical_gateway
 from netops.core.event_engine import EventEngine
 from netops.core.models import VENDOR_UNKNOWN, Event, EventLevel, EventType, Metric, NodeState, NodeType
-from netops.core.notify_policy import NotificationPolicy, merged_config
+from netops.core.notify_policy import SOUND_DEADZONE, SOUND_WINDOWS, NotificationPolicy, merged_config
+from netops.core.sounds import AlertSound
 from netops.config.settings import Settings
 from netops.analysis.graph import NetworkGraph
 from netops.collectors.interfaces import InterfaceCollector
@@ -79,7 +80,7 @@ from netops.core.messages import encode_msg, render_msg
 from netops.i18n import N_, _, current_language, set_language
 from netops.gui.theme import Fonts, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
 from netops.gui.side_menu import SideMenu, BurgerButton
-from netops.gui import hints, scrollbars
+from netops.gui import hints, scrollbars, tray_notify
 
 logger = logging.getLogger(__name__)
 
@@ -1669,6 +1670,7 @@ class MainWindow(QMainWindow):
         сповіщень (F-4.7). Без системного трея (рідко) програма працює як раніше: закриття - вихід.
         """
         self._tray = None
+        self._alert_sound = AlertSound()
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return
         tray = QSystemTrayIcon(self)
@@ -1770,7 +1772,7 @@ class MainWindow(QMainWindow):
             return
         self._pending_update = release              # вікно в треї: сповіщення, а вибір - коли його відкриють
         if self._tray is not None:
-            self._tray.showMessage("Dead Zone", status, QSystemTrayIcon.MessageIcon.Information, 8000)
+            self._tray_message(status, QSystemTrayIcon.MessageIcon.Information, 8000)
 
     def _show_update_dialog(self, release) -> None:
         self._pending_update = None
@@ -1842,7 +1844,15 @@ class MainWindow(QMainWindow):
             icon = QSystemTrayIcon.MessageIcon.Warning
         else:
             icon = QSystemTrayIcon.MessageIcon.Information
-        tray.showMessage("Dead Zone", render_msg(event.description), icon, 6000)
+        self._tray_message(render_msg(event.description), icon, 6000, event.level)
+
+    def _tray_message(self, text: str, icon, msecs: int, level: Optional[EventLevel] = None) -> None:
+        """Сповіщення з вибраним звуком: власний (лише для попереджень і критичних), Windows або без звуку."""
+        sound = merged_config(self._settings.get("notifications"))["sound"]
+        if sound == SOUND_WINDOWS or not tray_notify.show_silent("Dead Zone", text, icon):
+            self._tray.showMessage("Dead Zone", text, icon, msecs)      # зі стандартним звуком
+        elif sound == SOUND_DEADZONE and level is not None:
+            self._alert_sound.play(level)
 
     @Slot(object)
     def _on_ping_metric_alerts(self, metric: Metric) -> None:
@@ -2117,9 +2127,9 @@ class MainWindow(QMainWindow):
             self.hide()
             if not self._tray_hint_shown:
                 self._tray_hint_shown = True
-                tray.showMessage("Dead Zone", _("Dead Zone keeps monitoring in the tray. "
-                                                "Use the tray menu to quit."),
-                                 QSystemTrayIcon.MessageIcon.Information, 4000)
+                self._tray_message(_("Dead Zone keeps monitoring in the tray. "
+                                     "Use the tray menu to quit."),
+                                   QSystemTrayIcon.MessageIcon.Information, 4000)
             return
         self._status_timer.stop()
         self._update_timer.stop()

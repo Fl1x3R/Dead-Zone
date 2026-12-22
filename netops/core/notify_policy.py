@@ -8,6 +8,7 @@ core/notify_policy.py
                  popup - журнал + сповіщення; log - лише журнал; off - подія ігнорується
     quiet_hours  {"enabled": bool, "start": "HH:MM", "end": "HH:MM"} - у ці години жодних сповіщень
                  (події однаково пишуться в журнал); інтервал може переходити через північ
+    sound        "deadzone" - власні звуки, "windows" - стандартний звук системи, "off" - без звуку
     rtt_warn_ms / rtt_crit_ms / loss_warn_pct / loss_crit_pct - пороги затримки й втрат (EventEngine)
 
 У режимі popup сповіщення спливають для WARNING/CRITICAL, а для категорій пристроїв - і для INFO
@@ -28,6 +29,11 @@ MODE_POPUP = "popup"
 MODE_LOG = "log"
 MODE_OFF = "off"
 MODES = (MODE_POPUP, MODE_LOG, MODE_OFF)
+
+SOUND_DEADZONE = "deadzone"
+SOUND_WINDOWS = "windows"
+SOUND_OFF = "off"
+SOUNDS = (SOUND_DEADZONE, SOUND_WINDOWS, SOUND_OFF)
 
 # Категорії в порядку показу в налаштуваннях
 CATEGORIES = ("device_new", "device_online", "device_offline", "link_load", "latency", "loss",
@@ -81,6 +87,7 @@ DEFAULT_NOTIFICATIONS: Dict[str, Any] = {
         "system":         MODE_LOG,
     },
     "quiet_hours": {"enabled": False, "start": "23:00", "end": "07:00"},
+    "sound": SOUND_DEADZONE,
     "rtt_warn_ms": 150,
     "rtt_crit_ms": 400,
     "loss_warn_pct": 3,
@@ -108,6 +115,8 @@ def merged_config(raw: Optional[dict]) -> Dict[str, Any]:
         for key in ("start", "end"):
             if _parse_hhmm(quiet.get(key)) is not None:
                 cfg["quiet_hours"][key] = quiet[key]
+    if raw.get("sound") in SOUNDS:
+        cfg["sound"] = raw["sound"]
     for key in ("rtt_warn_ms", "rtt_crit_ms", "loss_warn_pct", "loss_crit_pct"):
         try:
             value = float(raw.get(key, cfg[key]))

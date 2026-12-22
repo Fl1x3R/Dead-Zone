@@ -68,7 +68,7 @@ msgid "Current load: {load}; utilization {util_before} → {util_after}."
 msgstr "বর্তমান লোড: {load}; ব্যবহার {util_before} → {util_after}।"
 
 #: netops/analysis/recommendations.py:24
-#: netops/gui/main_window.py:1262
+#: netops/gui/main_window.py:1260
 msgid "unknown"
 msgstr "অজানা"
 
@@ -107,7 +107,7 @@ msgid "no"
 msgstr "না"
 
 #: netops/analysis/report.py:131
-#: netops/gui/main_window.py:1314
+#: netops/gui/main_window.py:1312
 msgid "yes"
 msgstr "হ্যাঁ"
 
@@ -436,7 +436,7 @@ msgid "mobile signal"
 msgstr "মোবাইল সিগন্যাল"
 
 #: netops/collectors/router/drivers/registry.py:114
-#: netops/gui/settings_tab.py:186
+#: netops/gui/settings_tab.py:194
 msgid " (experimental)"
 msgstr " (পরীক্ষামূলক)"
 
@@ -577,7 +577,7 @@ msgid "Latency"
 msgstr "লেটেন্সি"
 
 #: netops/core/labels.py:25
-#: netops/core/notify_policy.py:44
+#: netops/core/notify_policy.py:50
 msgid "Packet loss"
 msgstr "প্যাকেট ক্ষতি"
 
@@ -630,7 +630,7 @@ msgid "Unknown"
 msgstr "অজানা"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1261
+#: netops/gui/main_window.py:1259
 msgid "Ethernet"
 msgstr "ইথারনেট"
 
@@ -643,7 +643,7 @@ msgid "WAN"
 msgstr "WAN"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1261
+#: netops/gui/main_window.py:1259
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -658,6 +658,7 @@ msgid "Online"
 msgstr "অনলাইন"
 
 #: netops/core/labels.py:42
+#: netops/gui/settings_tab.py:520
 msgid "Critical"
 msgstr "সংকটাপন্ন"
 
@@ -671,6 +672,7 @@ msgid "OK"
 msgstr "ঠিক আছে"
 
 #: netops/core/labels.py:42
+#: netops/gui/settings_tab.py:520
 msgid "Warning"
 msgstr "সতর্কতা"
 
@@ -859,39 +861,39 @@ msgstr "DNS"
 msgid "the internet"
 msgstr "ইন্টারনেট"
 
-#: netops/core/notify_policy.py:39
+#: netops/core/notify_policy.py:45
 msgid "New device"
 msgstr "নতুন ডিভাইস"
 
-#: netops/core/notify_policy.py:40
+#: netops/core/notify_policy.py:46
 msgid "Device back online"
 msgstr "ডিভাইস আবার অনলাইন"
 
-#: netops/core/notify_policy.py:41
+#: netops/core/notify_policy.py:47
 msgid "Device lost"
 msgstr "ডিভাইস হারিয়েছে"
 
-#: netops/core/notify_policy.py:42
+#: netops/core/notify_policy.py:48
 msgid "Links and failures"
 msgstr "লিংক ও বিভ্রাট"
 
-#: netops/core/notify_policy.py:43
+#: netops/core/notify_policy.py:49
 msgid "High latency"
 msgstr "বেশি লেটেন্সি"
 
-#: netops/core/notify_policy.py:45
+#: netops/core/notify_policy.py:51
 msgid "Mobile data limit"
 msgstr "মোবাইল ডেটা সীমা"
 
-#: netops/core/notify_policy.py:46
+#: netops/core/notify_policy.py:52
 msgid "Unusual activity"
 msgstr "অস্বাভাবিক কার্যকলাপ"
 
-#: netops/core/notify_policy.py:47
+#: netops/core/notify_policy.py:53
 msgid "Capacity measured"
 msgstr "ক্ষমতা মাপা হয়েছে"
 
-#: netops/core/notify_policy.py:48
+#: netops/core/notify_policy.py:54
 msgid "System messages"
 msgstr "সিস্টেম বার্তা"
 
@@ -1607,7 +1609,7 @@ msgid "Suggestion"
 msgstr "পরামর্শ"
 
 #: netops/gui/feedback_dialog.py:32
-#: netops/gui/settings_tab.py:652
+#: netops/gui/settings_tab.py:677
 msgid "Contact the developer"
 msgstr "ডেভেলপারের সাথে যোগাযোগ"
 
@@ -1713,326 +1715,326 @@ msgstr "নেটওয়ার্ক ড্যাশবোর্ড প্র�
 msgid "Preparing charts and network services…"
 msgstr "চার্ট ও নেটওয়ার্ক সেবা প্রস্তুত হচ্ছে…"
 
-#: netops/gui/main_window.py:1042
+#: netops/gui/main_window.py:1040
 msgid "Scanning network…"
 msgstr "নেটওয়ার্ক স্ক্যান হচ্ছে…"
 
-#: netops/gui/main_window.py:1073
-#: netops/gui/main_window.py:1063
+#: netops/gui/main_window.py:1071
+#: netops/gui/main_window.py:1061
 msgid "Loading complete"
 msgstr "লোড সম্পূর্ণ"
 
-#: netops/gui/main_window.py:1096
+#: netops/gui/main_window.py:1094
 msgid "Gateway not found"
 msgstr "গেটওয়ে পাওয়া যায়নি"
 
-#: netops/gui/main_window.py:1103
-#: netops/gui/main_window.py:1116
+#: netops/gui/main_window.py:1101
+#: netops/gui/main_window.py:1114
 msgid "Probing…"
 msgstr "পরীক্ষা চলছে…"
 
-#: netops/gui/main_window.py:1260
+#: netops/gui/main_window.py:1258
 msgid "Phone (Android)"
 msgstr "ফোন (Android)"
 
-#: netops/gui/main_window.py:1260
+#: netops/gui/main_window.py:1258
 msgid "Phone (iPhone)"
 msgstr "ফোন (iPhone)"
 
-#: netops/gui/main_window.py:1262
+#: netops/gui/main_window.py:1260
 msgid "Mobile modem"
 msgstr "মোবাইল মডেম"
 
-#: netops/gui/main_window.py:1268
+#: netops/gui/main_window.py:1266
 msgid "Connection type is being determined…"
 msgstr "সংযোগের ধরন নির্ণয় হচ্ছে…"
 
-#: netops/gui/main_window.py:1271
+#: netops/gui/main_window.py:1269
 msgid "metered — the speed test is paused, the route is traced less often"
 msgstr "মিটারযুক্ত — গতি পরীক্ষা স্থগিত, রুট কম বার দেখা হয়"
 
-#: netops/gui/main_window.py:1274
+#: netops/gui/main_window.py:1272
 msgid "Windows does not report whether it is metered"
 msgstr "Windows জানায় না এটি মিটারযুক্ত কিনা"
 
-#: netops/gui/main_window.py:1276
+#: netops/gui/main_window.py:1274
 msgid "not metered"
 msgstr "মিটারবিহীন"
 
-#: netops/gui/main_window.py:1278
+#: netops/gui/main_window.py:1276
 msgid "roaming"
 msgstr "রোমিং"
 
-#: netops/gui/main_window.py:1280
+#: netops/gui/main_window.py:1278
 msgid "IPv4 is unavailable — measured over IPv6"
 msgstr "IPv4 নেই — IPv6-এ মাপা হচ্ছে"
 
-#: netops/gui/main_window.py:1282
+#: netops/gui/main_window.py:1280
 msgid "IPv4 over IPv6 (464XLAT)"
 msgstr "IPv6-এর ওপর IPv4 (464XLAT)"
 
-#: netops/gui/main_window.py:1284
+#: netops/gui/main_window.py:1282
 msgid "a phone hotspot has no router interface — this is not an error"
 msgstr "ফোন হটস্পটের রাউটার ইন্টারফেস নেই — এটি ত্রুটি নয়"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "excellent"
 msgstr "চমৎকার"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "fair"
 msgstr "মোটামুটি"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "good"
 msgstr "ভালো"
 
-#: netops/gui/main_window.py:1299
+#: netops/gui/main_window.py:1297
 msgid "poor"
 msgstr "দুর্বল"
 
-#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1308
 msgid "Network"
 msgstr "নেটওয়ার্ক"
 
-#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1308
 msgid "Operator"
 msgstr "অপারেটর"
 
-#: netops/gui/main_window.py:1311
+#: netops/gui/main_window.py:1309
 msgid "Band"
 msgstr "ব্যান্ড"
 
-#: netops/gui/main_window.py:1312
-#: netops/gui/main_window.py:1313
+#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1311
 msgid "{v} dB"
 msgstr "{v} dB"
 
-#: netops/gui/main_window.py:1312
-#: netops/gui/main_window.py:1313
-#: netops/gui/main_window.py:1293
+#: netops/gui/main_window.py:1310
+#: netops/gui/main_window.py:1311
+#: netops/gui/main_window.py:1291
 msgid "{v} dBm"
 msgstr "{v} dBm"
 
-#: netops/gui/main_window.py:1314
+#: netops/gui/main_window.py:1312
 msgid "Roaming"
 msgstr "রোমিং"
 
-#: netops/gui/main_window.py:1315
+#: netops/gui/main_window.py:1313
 msgid "Router counter, month"
 msgstr "রাউটার কাউন্টার, মাস"
 
-#: netops/gui/main_window.py:1324
-#: netops/gui/main_window.py:1272
+#: netops/gui/main_window.py:1322
+#: netops/gui/main_window.py:1270
 msgid "metered"
 msgstr "মিটারযুক্ত"
 
-#: netops/gui/main_window.py:1344
+#: netops/gui/main_window.py:1342
 msgid "Today: {today}\nThis month: {month}"
 msgstr "আজ: {today}\nএ মাস: {month}"
 
-#: netops/gui/main_window.py:1380
+#: netops/gui/main_window.py:1378
 msgid "Phone hotspot"
 msgstr "ফোন হটস্পট"
 
-#: netops/gui/main_window.py:1394
+#: netops/gui/main_window.py:1392
 msgid "Method not found"
 msgstr "পদ্ধতি পাওয়া যায়নি"
 
-#: netops/gui/main_window.py:1430
+#: netops/gui/main_window.py:1428
 msgid "Router collector active"
 msgstr "রাউটার সংগ্রাহক চালু"
 
-#: netops/gui/main_window.py:1575
+#: netops/gui/main_window.py:1573
 msgid "Packet capture disabled"
 msgstr "প্যাকেট ক্যাপচার বন্ধ"
 
-#: netops/gui/main_window.py:1700
+#: netops/gui/main_window.py:1699
 msgid "Open Dead Zone"
 msgstr "Dead Zone খুলুন"
 
-#: netops/gui/main_window.py:1701
+#: netops/gui/main_window.py:1700
 msgid "Pause monitoring"
 msgstr "পর্যবেক্ষণ স্থগিত করুন"
 
-#: netops/gui/main_window.py:1701
+#: netops/gui/main_window.py:1700
 msgid "Resume monitoring"
 msgstr "পর্যবেক্ষণ আবার চালু করুন"
 
-#: netops/gui/main_window.py:1702
+#: netops/gui/main_window.py:1701
 msgid "Quit"
 msgstr "প্রস্থান"
 
-#: netops/gui/main_window.py:1704
+#: netops/gui/main_window.py:1703
 msgid "monitoring paused"
 msgstr "পর্যবেক্ষণ স্থগিত"
 
-#: netops/gui/main_window.py:1737
+#: netops/gui/main_window.py:1736
 msgid "Checking for updates…"
 msgstr "আপডেট খোঁজা হচ্ছে…"
 
-#: netops/gui/main_window.py:1759
+#: netops/gui/main_window.py:1758
 msgid "Could not check for updates. Try again later."
 msgstr "আপডেট খোঁজা যায়নি। পরে আবার চেষ্টা করুন।"
 
-#: netops/gui/main_window.py:1765
+#: netops/gui/main_window.py:1764
 msgid "You have the latest version ({version})."
 msgstr "আপনার কাছে সর্বশেষ সংস্করণ আছে ({version})।"
 
-#: netops/gui/main_window.py:1767
+#: netops/gui/main_window.py:1766
 msgid "Version {version} is available."
 msgstr "সংস্করণ {version} পাওয়া যাচ্ছে।"
 
-#: netops/gui/main_window.py:1819
+#: netops/gui/main_window.py:1818
 msgid "Monitoring paused"
 msgstr "পর্যবেক্ষণ স্থগিত"
 
-#: netops/gui/main_window.py:189
+#: netops/gui/main_window.py:190
 msgid "Collecting network traffic data…"
 msgstr "ট্রাফিক ডেটা সংগ্রহ হচ্ছে…"
 
-#: netops/gui/main_window.py:190
+#: netops/gui/main_window.py:191
 msgid "Measuring RTT, jitter and packet loss…"
 msgstr "RTT, জিটার ও প্যাকেট ক্ষতি মাপা হচ্ছে…"
 
-#: netops/gui/main_window.py:191
+#: netops/gui/main_window.py:192
 msgid "Scanning the local network and building the topology…"
 msgstr "স্থানীয় নেটওয়ার্ক স্ক্যান করে টপোলজি তৈরি হচ্ছে…"
 
-#: netops/gui/main_window.py:192
+#: netops/gui/main_window.py:193
 msgid "Building the route to the internet…"
 msgstr "ইন্টারনেটের রুট তৈরি হচ্ছে…"
 
-#: netops/gui/main_window.py:193
+#: netops/gui/main_window.py:194
 msgid "Probing the router…"
 msgstr "রাউটার পরীক্ষা হচ্ছে…"
 
-#: netops/gui/main_window.py:194
+#: netops/gui/main_window.py:195
 msgid "Starting and arranging charts…"
 msgstr "চার্ট চালু ও সাজানো হচ্ছে…"
 
-#: netops/gui/main_window.py:1997
+#: netops/gui/main_window.py:2004
 msgid "Found {n} devices on the LAN"
 msgstr "LAN-এ {n}টি ডিভাইস পাওয়া গেছে"
 
-#: netops/gui/main_window.py:1998
+#: netops/gui/main_window.py:2005
 msgid " (+{n} new)"
 msgstr " (+{n} নতুন)"
 
-#: netops/gui/main_window.py:1999
+#: netops/gui/main_window.py:2006
 msgid " ({n} offline)"
 msgstr " ({n} অফলাইন)"
 
-#: netops/gui/main_window.py:2020
+#: netops/gui/main_window.py:2027
 msgid "Router ({driver}): {n} clients"
 msgstr "রাউটার ({driver}): {n} ক্লায়েন্ট"
 
-#: netops/gui/main_window.py:2043
+#: netops/gui/main_window.py:2050
 msgid "Traceroute: {paths} targets, {hops} nodes"
 msgstr "ট্রেসরুট: {paths} লক্ষ্য, {hops} নোড"
 
-#: netops/gui/main_window.py:2085
+#: netops/gui/main_window.py:2092
 msgid "Collectors running"
 msgstr "সংগ্রাহক চলছে"
 
-#: netops/gui/main_window.py:2123
+#: netops/gui/main_window.py:2130
 msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
 msgstr "Dead Zone ট্রেতে পর্যবেক্ষণ চালিয়ে যায়। বন্ধ করতে ট্রে মেনু ব্যবহার করুন।"
 
-#: netops/gui/main_window.py:411
-#: netops/gui/main_window.py:798
+#: netops/gui/main_window.py:412
+#: netops/gui/main_window.py:796
 msgid " Dashboard"
 msgstr " ড্যাশবোর্ড"
 
-#: netops/gui/main_window.py:412
-#: netops/gui/main_window.py:799
+#: netops/gui/main_window.py:413
+#: netops/gui/main_window.py:797
 msgid " Topology"
 msgstr " টপোলজি"
 
-#: netops/gui/main_window.py:413
-#: netops/gui/main_window.py:800
+#: netops/gui/main_window.py:414
+#: netops/gui/main_window.py:798
 msgid " Devices"
 msgstr " ডিভাইস"
 
-#: netops/gui/main_window.py:414
-#: netops/gui/main_window.py:801
+#: netops/gui/main_window.py:415
+#: netops/gui/main_window.py:799
 msgid " Events"
 msgstr " ঘটনা"
 
-#: netops/gui/main_window.py:415
-#: netops/gui/main_window.py:802
+#: netops/gui/main_window.py:416
+#: netops/gui/main_window.py:800
 msgid " Recommendations"
 msgstr " পরামর্শ"
 
-#: netops/gui/main_window.py:423
-#: netops/gui/main_window.py:803
+#: netops/gui/main_window.py:424
+#: netops/gui/main_window.py:801
 msgid " Settings"
 msgstr " সেটিংস"
 
-#: netops/gui/main_window.py:463
-#: netops/gui/main_window.py:807
+#: netops/gui/main_window.py:464
+#: netops/gui/main_window.py:805
 msgid " Probe Router"
 msgstr " রাউটার পরীক্ষা"
 
-#: netops/gui/main_window.py:583
+#: netops/gui/main_window.py:581
 msgid "Gateway:"
 msgstr "গেটওয়ে:"
 
-#: netops/gui/main_window.py:584
+#: netops/gui/main_window.py:582
 msgid "Method:"
 msgstr "পদ্ধতি:"
 
-#: netops/gui/main_window.py:585
+#: netops/gui/main_window.py:583
 msgid "Interface:"
 msgstr "ইন্টারফেস:"
 
-#: netops/gui/main_window.py:586
+#: netops/gui/main_window.py:584
 msgid "Uptime:"
 msgstr "চালু সময়:"
 
-#: netops/gui/main_window.py:587
+#: netops/gui/main_window.py:585
 msgid "Devices:"
 msgstr "ডিভাইস:"
 
-#: netops/gui/main_window.py:589
+#: netops/gui/main_window.py:587
 msgid "Connection:"
 msgstr "সংযোগ:"
 
-#: netops/gui/main_window.py:590
+#: netops/gui/main_window.py:588
 msgid "Signal:"
 msgstr "সিগন্যাল:"
 
-#: netops/gui/main_window.py:591
+#: netops/gui/main_window.py:589
 msgid "Mobile data:"
 msgstr "মোবাইল ডেটা:"
 
-#: netops/gui/main_window.py:620
-#: netops/gui/main_window.py:793
+#: netops/gui/main_window.py:618
+#: netops/gui/main_window.py:791
 msgid "Open navigation menu"
 msgstr "নেভিগেশন মেনু খুলুন"
 
-#: netops/gui/main_window.py:646
-#: netops/gui/main_window.py:795
+#: netops/gui/main_window.py:644
+#: netops/gui/main_window.py:793
 msgid "Settings"
 msgstr "সেটিংস"
 
-#: netops/gui/main_window.py:665
+#: netops/gui/main_window.py:663
 msgid "Live charts: traffic, ping, signal and devices"
 msgstr "লাইভ চার্ট: ট্রাফিক, ping, সিগন্যাল ও ডিভাইস"
 
-#: netops/gui/main_window.py:666
+#: netops/gui/main_window.py:664
 msgid "Network diagram with devices and the route to the internet"
 msgstr "ডিভাইস ও ইন্টারনেট রুটসহ নেটওয়ার্ক চিত্র"
 
-#: netops/gui/main_window.py:667
+#: netops/gui/main_window.py:665
 msgid "All devices: search, filters, own names"
 msgstr "সব ডিভাইস: খোঁজ, ফিল্টার, নিজস্ব নাম"
 
-#: netops/gui/main_window.py:668
+#: netops/gui/main_window.py:666
 msgid "Event journal with filters and search"
 msgstr "ফিল্টার ও খোঁজসহ ঘটনা লগ"
 
-#: netops/gui/main_window.py:669
+#: netops/gui/main_window.py:667
 msgid "Analysis, what-if tests, reports and advice"
 msgstr "বিশ্লেষণ, অনুমান পরীক্ষা, রিপোর্ট ও পরামর্শ"
 
@@ -2277,424 +2279,444 @@ msgstr "নিয়মিত মেট্রিক পর্যবেক্ষ�
 msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
 msgstr "দেখুন: RTT < 50 ms (স্থানীয়), < 150 ms (আন্তর্জাতিক), জিটার < 10 ms (VoIP), প্যাকেট ক্ষতি < 0.1% (সংকট)। SNMP v3 বা gNMI দিয়ে যন্ত্রের মেট্রিক নিন। সীমা অতিক্রমে সতর্কতা দিন: দ্রুত পদক্ষেপে বিভ্রাট কমে।"
 
-#: netops/gui/settings_tab.py:143
+#: netops/gui/settings_tab.py:151
 msgid "Router login:"
 msgstr "রাউটার লগইন:"
 
-#: netops/gui/settings_tab.py:144
+#: netops/gui/settings_tab.py:152
 msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
 msgstr "শুধু রাউটার থেকে ক্লায়েন্ট তালিকা পড়তে। Windows Credential Manager-এ রাখা হয়।"
 
-#: netops/gui/settings_tab.py:149
+#: netops/gui/settings_tab.py:157
 msgid "Password:"
 msgstr "পাসওয়ার্ড:"
 
-#: netops/gui/settings_tab.py:153
+#: netops/gui/settings_tab.py:161
 msgid "Router driver:"
 msgstr "রাউটার ড্রাইভার:"
 
-#: netops/gui/settings_tab.py:161
+#: netops/gui/settings_tab.py:169
 msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 msgstr "পরীক্ষামূলক ড্রাইভার অনুমোদন (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 
-#: netops/gui/settings_tab.py:162
+#: netops/gui/settings_tab.py:170
 msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
 msgstr "এই ড্রাইভারগুলো অনানুষ্ঠানিক ওয়েব ইন্টারফেস ব্যবহার করে। শুধু ডেটা পড়ে এবং প্রথম ত্রুটিতেই বন্ধ হয়।"
 
-#: netops/gui/settings_tab.py:166
+#: netops/gui/settings_tab.py:174
 msgid "Learn device names from DHCP requests (requires Npcap)"
 msgstr "DHCP অনুরোধ থেকে ডিভাইসের নাম জানুন (Npcap দরকার)"
 
-#: netops/gui/settings_tab.py:167
+#: netops/gui/settings_tab.py:175
 msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
 msgstr "ডিভাইস যুক্ত হওয়ার সময় নাম জানায়। Dead Zone শুধু শোনে; যেকোনো রাউটারে কাজ করে।"
 
-#: netops/gui/settings_tab.py:184
-#: netops/gui/settings_tab.py:600
+#: netops/gui/settings_tab.py:192
+#: netops/gui/settings_tab.py:625
 msgid "Automatic"
 msgstr "স্বয়ংক্রিয়"
 
-#: netops/gui/settings_tab.py:201
+#: netops/gui/settings_tab.py:209
 msgid "⟳ Looking for a router driver…"
 msgstr "⟳ রাউটার ড্রাইভার খোঁজা হচ্ছে…"
 
-#: netops/gui/settings_tab.py:205
+#: netops/gui/settings_tab.py:213
 msgid "Router driver is off."
 msgstr "রাউটার ড্রাইভার বন্ধ।"
 
-#: netops/gui/settings_tab.py:213
+#: netops/gui/settings_tab.py:221
 msgid "No router driver works."
 msgstr "কোনো রাউটার ড্রাইভার কাজ করছে না।"
 
-#: netops/gui/settings_tab.py:223
+#: netops/gui/settings_tab.py:231
 msgid "⟳ Probing…"
 msgstr "⟳ পরীক্ষা চলছে…"
 
-#: netops/gui/settings_tab.py:225
+#: netops/gui/settings_tab.py:233
 msgid "not detected"
 msgstr "শনাক্ত হয়নি"
 
-#: netops/gui/settings_tab.py:226
+#: netops/gui/settings_tab.py:234
 msgid "Method: {method}"
 msgstr "পদ্ধতি: {method}"
 
-#: netops/gui/settings_tab.py:260
+#: netops/gui/settings_tab.py:268
 msgid "SYSTEM SETTINGS"
 msgstr "সিস্টেম সেটিংস"
 
-#: netops/gui/settings_tab.py:266
+#: netops/gui/settings_tab.py:274
 msgid "Interface language"
 msgstr "ইন্টারফেসের ভাষা"
 
-#: netops/gui/settings_tab.py:279
+#: netops/gui/settings_tab.py:287
 msgid "Gateway / Router"
 msgstr "গেটওয়ে / রাউটার"
 
-#: netops/gui/settings_tab.py:285
+#: netops/gui/settings_tab.py:293
 msgid "Router IP:"
 msgstr "রাউটার IP:"
 
-#: netops/gui/settings_tab.py:304
+#: netops/gui/settings_tab.py:312
 msgid "Probe now"
 msgstr "এখনই পরীক্ষা"
 
-#: netops/gui/settings_tab.py:317
+#: netops/gui/settings_tab.py:325
 msgid "Polling intervals (seconds)"
 msgstr "জরিপ বিরতি (সেকেন্ড)"
 
-#: netops/gui/settings_tab.py:321
+#: netops/gui/settings_tab.py:329
 msgid "Traffic:"
 msgstr "ট্রাফিক:"
 
-#: netops/gui/settings_tab.py:326
+#: netops/gui/settings_tab.py:334
 msgid "Ping:"
 msgstr "Ping:"
 
-#: netops/gui/settings_tab.py:332
+#: netops/gui/settings_tab.py:340
 msgid "LAN scan:"
 msgstr "LAN স্ক্যান:"
 
-#: netops/gui/settings_tab.py:338
+#: netops/gui/settings_tab.py:346
 msgid "Route:"
 msgstr "রুট:"
 
-#: netops/gui/settings_tab.py:339
+#: netops/gui/settings_tab.py:347
 msgid "Route tracing to the internet. On a metered connection it runs less often."
 msgstr "ইন্টারনেটের রুট পরীক্ষা। মিটারযুক্ত সংযোগে কম বার চলে।"
 
-#: netops/gui/settings_tab.py:350
+#: netops/gui/settings_tab.py:358
 msgid "Alerts and links"
 msgstr "সতর্কতা ও লিংক"
 
-#: netops/gui/settings_tab.py:356
+#: netops/gui/settings_tab.py:364
 msgid "Warning, %:"
 msgstr "সতর্কতা, %:"
 
-#: netops/gui/settings_tab.py:360
+#: netops/gui/settings_tab.py:368
 msgid "Critical, %:"
 msgstr "সংকট, %:"
 
-#: netops/gui/settings_tab.py:364
+#: netops/gui/settings_tab.py:372
 msgid "After N samples:"
 msgstr "N নমুনার পরে:"
 
-#: netops/gui/settings_tab.py:372
+#: netops/gui/settings_tab.py:380
 msgid "WAN capacity, Mbps (0 = measure):"
 msgstr "WAN ক্ষমতা, Mbps (0 = মাপুন):"
 
-#: netops/gui/settings_tab.py:379
+#: netops/gui/settings_tab.py:387
 msgid "Measure link capacity (test download once an hour)"
 msgstr "লিংক ক্ষমতা মাপুন (ঘণ্টায় একবার পরীক্ষামূলক ডাউনলোড)"
 
-#: netops/gui/settings_tab.py:38
-msgid "New device:"
-msgstr "নতুন ডিভাইস:"
-
-#: netops/gui/settings_tab.py:383
+#: netops/gui/settings_tab.py:391
 msgid "Warn about unusual latency, loss and traffic for this hour"
 msgstr "এ সময়ের জন্য অস্বাভাবিক লেটেন্সি, ক্ষতি ও ট্রাফিকে সতর্ক করুন"
 
-#: netops/gui/settings_tab.py:384
+#: netops/gui/settings_tab.py:392
 msgid "Compared with the same hours of the last four weeks; needs a few days of history."
 msgstr "গত চার সপ্তাহের একই ঘণ্টার সাথে তুলনা; কয়েক দিনের ইতিহাস দরকার।"
 
-#: netops/gui/settings_tab.py:387
+#: netops/gui/settings_tab.py:395
 msgid "Check Wi-Fi channels around and the signal of this PC"
 msgstr "আশেপাশের Wi-Fi চ্যানেল ও এই PC-র সিগন্যাল পরীক্ষা"
 
-#: netops/gui/settings_tab.py:388
+#: netops/gui/settings_tab.py:396
 msgid "Uses netsh. Windows 11 may require location access for the scan."
 msgstr "netsh ব্যবহার করে। Windows 11 স্ক্যানের জন্য লোকেশন অনুমতি চাইতে পারে।"
 
-#: netops/gui/settings_tab.py:39
-msgid "Device back online:"
-msgstr "ডিভাইস আবার অনলাইন:"
-
-#: netops/gui/settings_tab.py:391
+#: netops/gui/settings_tab.py:399
 msgid "Compare the router DNS with public DNS servers"
 msgstr "রাউটার DNS-কে পাবলিক DNS সার্ভারের সাথে তুলনা"
 
-#: netops/gui/settings_tab.py:392
+#: netops/gui/settings_tab.py:400
 msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
 msgstr "ঘণ্টায় একবার রাউটার, 1.1.1.1 ও 8.8.8.8-এ কয়েকটি DNS অনুরোধ।"
 
-#: netops/gui/settings_tab.py:397
+#: netops/gui/settings_tab.py:405
 msgid "iperf3 server (optional):"
 msgstr "iperf3 সার্ভার (ঐচ্ছিক):"
 
-#: netops/gui/settings_tab.py:398
+#: netops/gui/settings_tab.py:406
 msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
 msgstr "iperf3.exe ইনস্টল থাকলে (PATH-এ) ও সার্ভার দিলে ক্ষমতা iperf3 দিয়ে মাপা হয়: ডাউনলোড ও আপলোড। ধরন: host বা host:port।"
 
-#: netops/gui/settings_tab.py:40
-msgid "Device lost:"
-msgstr "ডিভাইস হারিয়েছে:"
+#: netops/gui/settings_tab.py:41
+msgid "New device:"
+msgstr "নতুন ডিভাইস:"
 
-#: netops/gui/settings_tab.py:407
+#: netops/gui/settings_tab.py:415
 msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
 msgstr "অ্যানিমেশন ও প্রোটোকল বিভাজনের জন্য এই PC-তে আসল প্যাকেট ক্যাপচার (Npcap দরকার)"
 
-#: netops/gui/settings_tab.py:408
+#: netops/gui/settings_tab.py:416
 msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
 msgstr "শুধু এই PC-র প্যাকেট হেডার পড়া হয় (ঠিকানা, প্রোটোকল, আকার); বিষয়বস্তু কখনো নয়।\nscapy ও Npcap ড্রাইভার দরকার; অ্যাডমিন হিসেবে চালাতে হতে পারে।"
 
-#: netops/gui/settings_tab.py:41
-msgid "Link load:"
-msgstr "লিংক লোড:"
+#: netops/gui/settings_tab.py:42
+msgid "Device back online:"
+msgstr "ডিভাইস আবার অনলাইন:"
 
-#: netops/gui/settings_tab.py:414
+#: netops/gui/settings_tab.py:422
 msgid "Packets shown on the topology:"
 msgstr "টপোলজিতে দেখানো প্যাকেট:"
 
-#: netops/gui/settings_tab.py:415
+#: netops/gui/settings_tab.py:423
 msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
 msgstr "টপোলজি অ্যানিমেশনে দেখানো প্যাকেটের অংশ। নেটওয়ার্ক ব্যস্ত ও চিত্র আটকালে কমান।"
 
-#: netops/gui/settings_tab.py:42
-msgid "High latency:"
-msgstr "বেশি লেটেন্সি:"
+#: netops/gui/settings_tab.py:43
+msgid "Device lost:"
+msgstr "ডিভাইস হারিয়েছে:"
 
-#: netops/gui/settings_tab.py:426
+#: netops/gui/settings_tab.py:434
 #: netops/gui/topology.py:955
 #: netops/gui/topology.py:1043
 msgid "Auto"
 msgstr "অটো"
 
-#: netops/gui/settings_tab.py:427
+#: netops/gui/settings_tab.py:435
 #: netops/gui/topology.py:959
 #: netops/gui/topology.py:1044
 msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
 msgstr "চিত্র 45 fps-এ চালাতে প্যাকেটের অংশ স্বয়ংক্রিয় বাছুন"
 
-#: netops/gui/settings_tab.py:43
-msgid "Packet loss:"
-msgstr "প্যাকেট ক্ষতি:"
+#: netops/gui/settings_tab.py:44
+msgid "Link load:"
+msgstr "লিংক লোড:"
 
-#: netops/gui/settings_tab.py:436
+#: netops/gui/settings_tab.py:444
 msgid "Router SNMP community:"
 msgstr "রাউটার SNMP community:"
 
-#: netops/gui/settings_tab.py:44
+#: netops/gui/settings_tab.py:45
+msgid "High latency:"
+msgstr "বেশি লেটেন্সি:"
+
+#: netops/gui/settings_tab.py:46
+msgid "Packet loss:"
+msgstr "প্যাকেট ক্ষতি:"
+
+#: netops/gui/settings_tab.py:47
 msgid "Mobile data limit:"
 msgstr "মোবাইল ডেটা সীমা:"
 
-#: netops/gui/settings_tab.py:45
-msgid "Unusual activity:"
-msgstr "অস্বাভাবিক কার্যকলাপ:"
-
-#: netops/gui/settings_tab.py:46
-msgid "Capacity measured:"
-msgstr "ক্ষমতা মাপা:"
-
-#: netops/gui/settings_tab.py:464
+#: netops/gui/settings_tab.py:472
 msgid "×  Reset settings"
 msgstr "×  সেটিংস রিসেট"
 
-#: netops/gui/settings_tab.py:465
+#: netops/gui/settings_tab.py:473
 msgid "Restore the default settings. The language menu appears again at the next start."
 msgstr "ডিফল্ট সেটিংস ফেরান। পরের বার খুললে ভাষা মেনু আবার আসবে।"
 
-#: netops/gui/settings_tab.py:47
-msgid "System messages:"
-msgstr "সিস্টেম বার্তা:"
+#: netops/gui/settings_tab.py:48
+msgid "Unusual activity:"
+msgstr "অস্বাভাবিক কার্যকলাপ:"
 
-#: netops/gui/settings_tab.py:472
+#: netops/gui/settings_tab.py:480
 msgid "Save"
 msgstr "সংরক্ষণ"
 
-#: netops/gui/settings_tab.py:482
+#: netops/gui/settings_tab.py:49
+msgid "Capacity measured:"
+msgstr "ক্ষমতা মাপা:"
+
+#: netops/gui/settings_tab.py:490
 msgid "Notifications"
 msgstr "বিজ্ঞপ্তি"
 
-#: netops/gui/settings_tab.py:487
+#: netops/gui/settings_tab.py:495
 msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
 msgstr "বিজ্ঞপ্তি: লগ ও সিস্টেম বিজ্ঞপ্তি; শুধু লগ: বিজ্ঞপ্তি নেই; বন্ধ: ঘটনা উপেক্ষা।"
 
 #: netops/gui/settings_tab.py:50
+msgid "System messages:"
+msgstr "সিস্টেম বার্তা:"
+
+#: netops/gui/settings_tab.py:513
+msgid "Notification sound:"
+msgstr "বিজ্ঞপ্তির শব্দ:"
+
+#: netops/gui/settings_tab.py:518
+msgid "Listen:"
+msgstr "শুনুন:"
+
+#: netops/gui/settings_tab.py:521
+msgid "Dead Zone sounds play for warnings and critical events. Other notifications are silent."
+msgstr "সতর্কতা ও গুরুতর ঘটনায় Dead Zone-এর শব্দ বাজে। অন্যান্য বিজ্ঞপ্তি নিঃশব্দ।"
+
+#: netops/gui/settings_tab.py:53
 msgid "Notification"
 msgstr "বিজ্ঞপ্তি"
 
-#: netops/gui/settings_tab.py:506
+#: netops/gui/settings_tab.py:531
 msgid "Notify only about unknown (untrusted) devices"
 msgstr "শুধু অচেনা (অবিশ্বস্ত) ডিভাইসের বিজ্ঞপ্তি দিন"
 
-#: netops/gui/settings_tab.py:507
+#: netops/gui/settings_tab.py:532
 msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
 msgstr "নতুন বা ফেরা ডিভাইসের বিজ্ঞপ্তি শুধু সেগুলোর জন্য আসে যেগুলো ডিভাইস পাতায় নিজের বলে চিহ্নিত নয়। সবই লগ হয়।"
 
-#: netops/gui/settings_tab.py:51
-msgid "Journal only"
-msgstr "শুধু লগ"
-
-#: netops/gui/settings_tab.py:513
+#: netops/gui/settings_tab.py:538
 msgid "Latency, ms - warning:"
 msgstr "লেটেন্সি, ms - সতর্কতা:"
 
-#: netops/gui/settings_tab.py:517
-#: netops/gui/settings_tab.py:529
+#: netops/gui/settings_tab.py:54
+msgid "Journal only"
+msgstr "শুধু লগ"
+
+#: netops/gui/settings_tab.py:542
+#: netops/gui/settings_tab.py:554
 msgid "critical:"
 msgstr "সংকট:"
 
-#: netops/gui/settings_tab.py:52
-#: netops/gui/settings_tab.py:187
+#: netops/gui/settings_tab.py:55
+#: netops/gui/settings_tab.py:195
 msgid "Off"
 msgstr "বন্ধ"
 
-#: netops/gui/settings_tab.py:525
+#: netops/gui/settings_tab.py:550
 msgid "Packet loss, % - warning:"
 msgstr "প্যাকেট ক্ষতি, % - সতর্কতা:"
 
-#: netops/gui/settings_tab.py:537
+#: netops/gui/settings_tab.py:562
 msgid "Quiet hours from"
 msgstr "নীরব সময় শুরু"
 
-#: netops/gui/settings_tab.py:538
+#: netops/gui/settings_tab.py:563
 msgid "No system notifications during these hours; events are still logged."
 msgstr "এই সময়ে সিস্টেম বিজ্ঞপ্তি নেই; ঘটনা লগ হতে থাকে।"
 
-#: netops/gui/settings_tab.py:543
+#: netops/gui/settings_tab.py:568
 msgid "to"
 msgstr "শেষ"
 
-#: netops/gui/settings_tab.py:555
+#: netops/gui/settings_tab.py:580
 msgid "Mobile and metered connection"
 msgstr "মোবাইল ও মিটারযুক্ত সংযোগ"
 
-#: netops/gui/settings_tab.py:567
+#: netops/gui/settings_tab.py:59
+msgid "Windows default"
+msgstr "Windows ডিফল্ট"
+
+#: netops/gui/settings_tab.py:592
 msgid "Metered connection:"
 msgstr "মিটারযুক্ত সংযোগ:"
 
-#: netops/gui/settings_tab.py:568
+#: netops/gui/settings_tab.py:593
 msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
 msgstr "স্বয়ংক্রিয়: Windows যেমন জানায়; না জানলে হটস্পট বা মোবাইল মডেম মিটারযুক্ত ধরা হয়।"
 
-#: netops/gui/settings_tab.py:578
+#: netops/gui/settings_tab.py:60
+msgid "No sound"
+msgstr "শব্দ নেই"
+
+#: netops/gui/settings_tab.py:603
 msgid "On a metered connection, pause the speed test and trace the route less often"
 msgstr "মিটারযুক্ত সংযোগে গতি পরীক্ষা স্থগিত রাখুন ও রুট কম বার দেখুন"
 
-#: netops/gui/settings_tab.py:582
+#: netops/gui/settings_tab.py:607
 msgid "Monthly mobile data limit, MB (0 = none):"
 msgstr "মাসিক মোবাইল ডেটা সীমা, MB (0 = নেই):"
 
-#: netops/gui/settings_tab.py:583
+#: netops/gui/settings_tab.py:608
 msgid "Traffic of this PC is counted only while the connection is metered."
 msgstr "সংযোগ মিটারযুক্ত থাকলেই এই PC-র ট্রাফিক গোনা হয়।"
 
-#: netops/gui/settings_tab.py:588
+#: netops/gui/settings_tab.py:613
 msgid "warn at, %:"
 msgstr "সতর্ক করুন, %:"
 
-#: netops/gui/settings_tab.py:600
+#: netops/gui/settings_tab.py:625
 msgid "Always metered"
 msgstr "সবসময় মিটারযুক্ত"
 
-#: netops/gui/settings_tab.py:600
+#: netops/gui/settings_tab.py:625
 msgid "Never metered"
 msgstr "কখনো মিটারযুক্ত নয়"
 
-#: netops/gui/settings_tab.py:611
+#: netops/gui/settings_tab.py:636
 msgid "Background work"
 msgstr "পটভূমিতে কাজ"
 
-#: netops/gui/settings_tab.py:616
+#: netops/gui/settings_tab.py:641
 msgid "Closing the window keeps Dead Zone running in the tray"
 msgstr "উইন্ডো বন্ধ করলে Dead Zone ট্রেতে চলতে থাকে"
 
-#: netops/gui/settings_tab.py:617
+#: netops/gui/settings_tab.py:642
 msgid "Monitoring and notifications continue. Quit from the tray icon menu."
 msgstr "পর্যবেক্ষণ ও বিজ্ঞপ্তি চলতে থাকে। ট্রে আইকন মেনু থেকে বন্ধ করুন।"
 
-#: netops/gui/settings_tab.py:626
+#: netops/gui/settings_tab.py:651
 msgid "Updates"
 msgstr "আপডেট"
 
-#: netops/gui/settings_tab.py:631
+#: netops/gui/settings_tab.py:656
 msgid "Check for updates once a day"
 msgstr "দিনে একবার আপডেট খুঁজুন"
 
-#: netops/gui/settings_tab.py:632
+#: netops/gui/settings_tab.py:657
 msgid "Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."
 msgstr "Dead Zone GitHub-এর কাছে সর্বশেষ সংস্করণ জানতে চায়। আপনার সম্মতি ছাড়া কিছুই ডাউনলোড হয় না।"
 
-#: netops/gui/settings_tab.py:635
+#: netops/gui/settings_tab.py:660
 msgid "Check now"
 msgstr "এখনই খুঁজুন"
 
-#: netops/gui/settings_tab.py:656
+#: netops/gui/settings_tab.py:681
 msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
 msgstr "সমস্যা পেলেন বা ধারণা আছে? ডেভেলপারকে লিখুন: চিঠি আপনার মেল অ্যাপে খুলবে, পাঠানোর আগে পুরো লেখা দেখবেন।"
 
-#: netops/gui/settings_tab.py:662
+#: netops/gui/settings_tab.py:687
 msgid "Report a problem or idea…"
 msgstr "সমস্যা বা ধারণা জানান…"
 
-#: netops/gui/settings_tab.py:689
+#: netops/gui/settings_tab.py:714
 msgid "Start with Windows (minimized to the tray)"
 msgstr "Windows-এর সাথে চালু (ট্রেতে ছোট করে)"
 
-#: netops/gui/settings_tab.py:692
+#: netops/gui/settings_tab.py:717
 msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
 msgstr "Dead Zone-কে Windows স্টার্টআপ অ্যাপে যোগ করে। অ্যাডমিন অধিকার লাগে না।"
 
-#: netops/gui/settings_tab.py:696
+#: netops/gui/settings_tab.py:721
 msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
 msgstr "শুধু ইনস্টল করা প্রোগ্রামে (Dead Zone.exe) আছে, সোর্স কোড থেকে চালালে নয়।"
 
-#: netops/gui/settings_tab.py:713
+#: netops/gui/settings_tab.py:739
 msgid "The SNMP community and router password are stored in Windows Credential Manager."
 msgstr "SNMP community ও রাউটার পাসওয়ার্ড Windows Credential Manager-এ রাখা হয়।"
 
-#: netops/gui/settings_tab.py:716
+#: netops/gui/settings_tab.py:742
 msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
 msgstr "Windows Credential Manager নেই: গোপন তথ্য config/secrets.json-এ রাখা হয়।"
 
-#: netops/gui/settings_tab.py:863
+#: netops/gui/settings_tab.py:891
 msgid "Thresholds"
 msgstr "সীমা"
 
-#: netops/gui/settings_tab.py:864
+#: netops/gui/settings_tab.py:892
 msgid "The critical threshold must be higher than the warning one."
 msgstr "সংকট সীমা সতর্কতা সীমার চেয়ে বেশি হতে হবে।"
 
-#: netops/gui/settings_tab.py:884
+#: netops/gui/settings_tab.py:912
 msgid "Reset settings"
 msgstr "সেটিংস রিসেট করুন"
 
-#: netops/gui/settings_tab.py:885
+#: netops/gui/settings_tab.py:913
 msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
 msgstr "সব সেটিংস ডিফল্টে ফেরাবেন? পরের বার খুললে ভাষা মেনু আবার আসবে।"
 
-#: netops/gui/settings_tab.py:887
+#: netops/gui/settings_tab.py:915
 msgid "Reset"
 msgstr "রিসেট"
 
-#: netops/gui/settings_tab.py:902
-#: netops/gui/settings_tab.py:132
+#: netops/gui/settings_tab.py:930
+#: netops/gui/settings_tab.py:140
 msgid "Settings were reset. The language menu will appear at the next start."
 msgstr "সেটিংস রিসেট হয়েছে। পরের বার ভাষা মেনু আসবে।"
 
-#: netops/gui/settings_tab.py:908
-#: netops/gui/settings_tab.py:133
+#: netops/gui/settings_tab.py:936
+#: netops/gui/settings_tab.py:141
 msgid "Settings saved"
 msgstr "সেটিংস সংরক্ষিত"
 
