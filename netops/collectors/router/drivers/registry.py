@@ -97,6 +97,7 @@ class DriverStatus:
     state: str
     detail: str = ""
     info: Dict[str, str] = field(default_factory=dict)
+    detected: bool = False         # DISABLED, але роутер саме цього типу (див. _mark_detected)
 
     @property
     def title(self) -> str:
@@ -111,7 +112,7 @@ class DriverStatus:
     def describe(self) -> str:
         """«MikroTik RouterOS (REST): працює - клієнти, імена клієнтів, порти» активною мовою."""
         text = _(_STATE_TEXT.get(self.state, self.state)).format(detail=self.detail or "?")
-        name = self.title + (_(" (experimental)") if self.experimental else "")
+        name = self.title + (_(" (experimental)") if self.experimental and self.state != DISABLED else "")
         if self.state == ACTIVE:
             cls = driver_class(self.name)
             caps = capabilities_text(cls.capabilities) if cls else ""
@@ -138,6 +139,8 @@ def select_driver(
 
     mode: "auto" - перебір; "off" - без драйвера; ім'я драйвера - лише він (навіть експериментальний).
     Робочим вважається драйвер, який розпізнав роутер, увійшов і прочитав список клієнтів.
+    Якщо тип роутера не визначено, недозволені експериментальні драйвери лише розпізнають його -
+    без входу й без пароля, - щоб налаштування могли сказати, який саме драйвер дозволити.
     """
     if mode == "off":
         return None, []
@@ -147,22 +150,48 @@ def select_driver(
     elif preferred:
         pool.sort(key=lambda cls: cls.name != preferred)      # стабільне сортування: збережений - першим
     statuses: List[DriverStatus] = []
+
+    def build(cls: Type[RouterDriver], user: str, secret: str) -> RouterDriver:
+        factory = make if make is not None else (lambda c, *a, **kw: c(*a, **kw))   # make - для тестів
+        return factory(cls, host, user, secret, timeout=timeout, community=community)
+
     for cls in pool:
         if should_stop is not None and should_stop():     # вихід з програми під час перебору
             break
         if cls.experimental and not allow_experimental and mode != cls.name:
             statuses.append(DriverStatus(cls.name, DISABLED))
             continue
-        if make is not None:                 # тести: та сама логіка, інша адреса сервера
-            driver = make(cls, host, username, password, timeout=timeout, community=community)
-        else:
-            driver = cls(host, username, password, timeout=timeout, community=community)
+        driver = build(cls, username, password)
         status = probe_driver(driver)
         statuses.append(status)
         if status.state == ACTIVE:
             return driver, statuses
         driver.close()
+    if all(s.state in (NOT_DETECTED, DISABLED) for s in statuses):
+        _mark_detected(statuses, lambda cls: build(cls, "", ""), should_stop)
     return None, statuses
+
+
+def _mark_detected(statuses: List[DriverStatus], build: Callable[[Type[RouterDriver]], RouterDriver],
+                   should_stop: Optional[Callable[[], bool]]) -> None:
+    """Позначити перший вимкнений драйвер, який упізнає роутер. Лише detect(), без входу."""
+    for status in statuses:
+        if should_stop is not None and should_stop():
+            return
+        cls = driver_class(status.name)
+        if status.state != DISABLED or cls is None:
+            continue
+        driver = build(cls)
+        try:
+            status.detected = bool(driver.detect())
+        except DriverError:
+            pass
+        except Exception:  # noqa: BLE001  (помилка в коді драйвера не має валити зонд)
+            logger.exception("Driver %s crashed", status.name)
+        finally:
+            driver.close()
+        if status.detected:
+            return
 
 
 def probe_driver(driver: RouterDriver) -> DriverStatus:

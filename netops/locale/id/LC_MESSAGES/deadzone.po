@@ -67,7 +67,7 @@ msgid "Current load: {load}; utilization {util_before} → {util_after}."
 msgstr "Beban saat ini: {load}; pemakaian {util_before} → {util_after}."
 
 #: netops/analysis/recommendations.py:24
-#: netops/gui/main_window.py:1260
+#: netops/gui/main_window.py:1270
 msgid "unknown"
 msgstr "tidak diketahui"
 
@@ -106,7 +106,7 @@ msgid "no"
 msgstr "tidak"
 
 #: netops/analysis/report.py:131
-#: netops/gui/main_window.py:1312
+#: netops/gui/main_window.py:1322
 msgid "yes"
 msgstr "ya"
 
@@ -434,8 +434,8 @@ msgstr "lalu lintas klien"
 msgid "mobile signal"
 msgstr "sinyal seluler"
 
-#: netops/collectors/router/drivers/registry.py:114
-#: netops/gui/settings_tab.py:194
+#: netops/collectors/router/drivers/registry.py:115
+#: netops/gui/settings_tab.py:216
 msgid " (experimental)"
 msgstr " (eksperimental)"
 
@@ -629,7 +629,7 @@ msgid "Unknown"
 msgstr "Tidak dikenal"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1259
+#: netops/gui/main_window.py:1269
 msgid "Ethernet"
 msgstr "Ethernet"
 
@@ -642,7 +642,7 @@ msgid "WAN"
 msgstr "WAN"
 
 #: netops/core/labels.py:35
-#: netops/gui/main_window.py:1259
+#: netops/gui/main_window.py:1269
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
@@ -657,7 +657,7 @@ msgid "Online"
 msgstr "Online"
 
 #: netops/core/labels.py:42
-#: netops/gui/settings_tab.py:520
+#: netops/gui/settings_tab.py:542
 msgid "Critical"
 msgstr "Kritis"
 
@@ -671,7 +671,7 @@ msgid "OK"
 msgstr "OK"
 
 #: netops/core/labels.py:42
-#: netops/gui/settings_tab.py:520
+#: netops/gui/settings_tab.py:542
 msgid "Warning"
 msgstr "Peringatan"
 
@@ -1608,7 +1608,7 @@ msgid "Suggestion"
 msgstr "Saran"
 
 #: netops/gui/feedback_dialog.py:32
-#: netops/gui/settings_tab.py:677
+#: netops/gui/settings_tab.py:699
 msgid "Contact the developer"
 msgstr "Hubungi pengembang"
 
@@ -1714,177 +1714,177 @@ msgstr "Menyiapkan dasbor jaringan"
 msgid "Preparing charts and network services…"
 msgstr "Menyiapkan grafik dan layanan jaringan…"
 
-#: netops/gui/main_window.py:1040
+#: netops/gui/main_window.py:1050
 msgid "Scanning network…"
 msgstr "Memindai jaringan…"
 
+#: netops/gui/main_window.py:1081
 #: netops/gui/main_window.py:1071
-#: netops/gui/main_window.py:1061
 msgid "Loading complete"
 msgstr "Pemuatan selesai"
 
-#: netops/gui/main_window.py:1094
+#: netops/gui/main_window.py:1104
 msgid "Gateway not found"
 msgstr "Gateway tidak ditemukan"
 
-#: netops/gui/main_window.py:1101
-#: netops/gui/main_window.py:1114
+#: netops/gui/main_window.py:1111
+#: netops/gui/main_window.py:1124
 msgid "Probing…"
 msgstr "Memeriksa…"
 
-#: netops/gui/main_window.py:1258
+#: netops/gui/main_window.py:1268
 msgid "Phone (Android)"
 msgstr "Ponsel (Android)"
 
-#: netops/gui/main_window.py:1258
+#: netops/gui/main_window.py:1268
 msgid "Phone (iPhone)"
 msgstr "Ponsel (iPhone)"
 
-#: netops/gui/main_window.py:1260
+#: netops/gui/main_window.py:1270
 msgid "Mobile modem"
 msgstr "Modem seluler"
 
-#: netops/gui/main_window.py:1266
+#: netops/gui/main_window.py:1276
 msgid "Connection type is being determined…"
 msgstr "Menentukan jenis koneksi…"
 
-#: netops/gui/main_window.py:1269
+#: netops/gui/main_window.py:1279
 msgid "metered — the speed test is paused, the route is traced less often"
 msgstr "berkuota — tes kecepatan dijeda, rute dilacak lebih jarang"
 
-#: netops/gui/main_window.py:1272
+#: netops/gui/main_window.py:1282
 msgid "Windows does not report whether it is metered"
 msgstr "Windows tidak melaporkan apakah berkuota"
 
-#: netops/gui/main_window.py:1274
+#: netops/gui/main_window.py:1284
 msgid "not metered"
 msgstr "tanpa kuota"
 
-#: netops/gui/main_window.py:1276
+#: netops/gui/main_window.py:1286
 msgid "roaming"
 msgstr "roaming"
 
-#: netops/gui/main_window.py:1278
+#: netops/gui/main_window.py:1288
 msgid "IPv4 is unavailable — measured over IPv6"
 msgstr "IPv4 tidak tersedia — diukur lewat IPv6"
 
-#: netops/gui/main_window.py:1280
+#: netops/gui/main_window.py:1290
 msgid "IPv4 over IPv6 (464XLAT)"
 msgstr "IPv4 lewat IPv6 (464XLAT)"
 
-#: netops/gui/main_window.py:1282
+#: netops/gui/main_window.py:1292
 msgid "a phone hotspot has no router interface — this is not an error"
 msgstr "hotspot ponsel tidak punya antarmuka router — ini bukan galat"
 
-#: netops/gui/main_window.py:1297
+#: netops/gui/main_window.py:1307
 msgid "excellent"
 msgstr "sangat baik"
 
-#: netops/gui/main_window.py:1297
+#: netops/gui/main_window.py:1307
 msgid "fair"
 msgstr "cukup"
 
-#: netops/gui/main_window.py:1297
+#: netops/gui/main_window.py:1307
 msgid "good"
 msgstr "baik"
 
-#: netops/gui/main_window.py:1297
+#: netops/gui/main_window.py:1307
 msgid "poor"
 msgstr "buruk"
 
-#: netops/gui/main_window.py:1308
+#: netops/gui/main_window.py:1318
 msgid "Network"
 msgstr "Jaringan"
 
-#: netops/gui/main_window.py:1308
+#: netops/gui/main_window.py:1318
 msgid "Operator"
 msgstr "Operator"
 
-#: netops/gui/main_window.py:1309
+#: netops/gui/main_window.py:1319
 msgid "Band"
 msgstr "Pita"
 
-#: netops/gui/main_window.py:1310
-#: netops/gui/main_window.py:1311
+#: netops/gui/main_window.py:1320
+#: netops/gui/main_window.py:1321
 msgid "{v} dB"
 msgstr "{v} dB"
 
-#: netops/gui/main_window.py:1310
-#: netops/gui/main_window.py:1311
-#: netops/gui/main_window.py:1291
+#: netops/gui/main_window.py:1320
+#: netops/gui/main_window.py:1321
+#: netops/gui/main_window.py:1301
 msgid "{v} dBm"
 msgstr "{v} dBm"
 
-#: netops/gui/main_window.py:1312
+#: netops/gui/main_window.py:1322
 msgid "Roaming"
 msgstr "Roaming"
 
-#: netops/gui/main_window.py:1313
+#: netops/gui/main_window.py:1323
 msgid "Router counter, month"
 msgstr "Penghitung router, bulan"
 
-#: netops/gui/main_window.py:1322
-#: netops/gui/main_window.py:1270
+#: netops/gui/main_window.py:1332
+#: netops/gui/main_window.py:1280
 msgid "metered"
 msgstr "berkuota"
 
-#: netops/gui/main_window.py:1342
+#: netops/gui/main_window.py:1352
 msgid "Today: {today}\nThis month: {month}"
 msgstr "Hari ini: {today}\nBulan ini: {month}"
 
-#: netops/gui/main_window.py:1378
+#: netops/gui/main_window.py:1388
 msgid "Phone hotspot"
 msgstr "Hotspot ponsel"
 
-#: netops/gui/main_window.py:1392
+#: netops/gui/main_window.py:1402
 msgid "Method not found"
 msgstr "Metode tidak ditemukan"
 
-#: netops/gui/main_window.py:1428
+#: netops/gui/main_window.py:1438
 msgid "Router collector active"
 msgstr "Pengumpul router aktif"
 
-#: netops/gui/main_window.py:1573
+#: netops/gui/main_window.py:1583
 msgid "Packet capture disabled"
 msgstr "Penangkapan paket nonaktif"
 
-#: netops/gui/main_window.py:1699
+#: netops/gui/main_window.py:1710
 msgid "Open Dead Zone"
 msgstr "Buka Dead Zone"
 
-#: netops/gui/main_window.py:1700
+#: netops/gui/main_window.py:1711
 msgid "Pause monitoring"
 msgstr "Jeda pemantauan"
 
-#: netops/gui/main_window.py:1700
+#: netops/gui/main_window.py:1711
 msgid "Resume monitoring"
 msgstr "Lanjutkan pemantauan"
 
-#: netops/gui/main_window.py:1701
+#: netops/gui/main_window.py:1712
 msgid "Quit"
 msgstr "Keluar"
 
-#: netops/gui/main_window.py:1703
+#: netops/gui/main_window.py:1714
 msgid "monitoring paused"
 msgstr "pemantauan dijeda"
 
-#: netops/gui/main_window.py:1736
+#: netops/gui/main_window.py:1747
 msgid "Checking for updates…"
 msgstr "Memeriksa pembaruan…"
 
-#: netops/gui/main_window.py:1758
+#: netops/gui/main_window.py:1769
 msgid "Could not check for updates. Try again later."
 msgstr "Tidak dapat memeriksa pembaruan. Coba lagi nanti."
 
-#: netops/gui/main_window.py:1764
+#: netops/gui/main_window.py:1775
 msgid "You have the latest version ({version})."
 msgstr "Anda memiliki versi terbaru ({version})."
 
-#: netops/gui/main_window.py:1766
+#: netops/gui/main_window.py:1777
 msgid "Version {version} is available."
 msgstr "Versi {version} tersedia."
 
-#: netops/gui/main_window.py:1818
+#: netops/gui/main_window.py:1829
 msgid "Monitoring paused"
 msgstr "Pemantauan dijeda"
 
@@ -1912,128 +1912,128 @@ msgstr "Memeriksa router…"
 msgid "Starting and arranging charts…"
 msgstr "Memulai dan menata grafik…"
 
-#: netops/gui/main_window.py:2004
+#: netops/gui/main_window.py:2015
 msgid "Found {n} devices on the LAN"
 msgstr "Ditemukan {n} perangkat di LAN"
 
-#: netops/gui/main_window.py:2005
+#: netops/gui/main_window.py:2016
 msgid " (+{n} new)"
 msgstr " (+{n} baru)"
 
-#: netops/gui/main_window.py:2006
+#: netops/gui/main_window.py:2017
 msgid " ({n} offline)"
 msgstr " ({n} offline)"
 
-#: netops/gui/main_window.py:2027
+#: netops/gui/main_window.py:2038
 msgid "Router ({driver}): {n} clients"
 msgstr "Router ({driver}): {n} klien"
 
-#: netops/gui/main_window.py:2050
+#: netops/gui/main_window.py:2061
 msgid "Traceroute: {paths} targets, {hops} nodes"
 msgstr "Traceroute: {paths} tujuan, {hops} simpul"
 
-#: netops/gui/main_window.py:2092
+#: netops/gui/main_window.py:2103
 msgid "Collectors running"
 msgstr "Pengumpul berjalan"
 
-#: netops/gui/main_window.py:2130
+#: netops/gui/main_window.py:2156
 msgid "Dead Zone keeps monitoring in the tray. Use the tray menu to quit."
 msgstr "Dead Zone tetap memantau di area notifikasi. Keluar lewat menunya."
 
-#: netops/gui/main_window.py:412
-#: netops/gui/main_window.py:796
+#: netops/gui/main_window.py:413
+#: netops/gui/main_window.py:806
 msgid " Dashboard"
 msgstr " Dasbor"
 
-#: netops/gui/main_window.py:413
-#: netops/gui/main_window.py:797
+#: netops/gui/main_window.py:414
+#: netops/gui/main_window.py:807
 msgid " Topology"
 msgstr " Topologi"
 
-#: netops/gui/main_window.py:414
-#: netops/gui/main_window.py:798
+#: netops/gui/main_window.py:415
+#: netops/gui/main_window.py:808
 msgid " Devices"
 msgstr " Perangkat"
 
-#: netops/gui/main_window.py:415
-#: netops/gui/main_window.py:799
+#: netops/gui/main_window.py:416
+#: netops/gui/main_window.py:809
 msgid " Events"
 msgstr " Peristiwa"
 
-#: netops/gui/main_window.py:416
-#: netops/gui/main_window.py:800
+#: netops/gui/main_window.py:417
+#: netops/gui/main_window.py:810
 msgid " Recommendations"
 msgstr " Rekomendasi"
 
-#: netops/gui/main_window.py:424
-#: netops/gui/main_window.py:801
+#: netops/gui/main_window.py:426
+#: netops/gui/main_window.py:811
 msgid " Settings"
 msgstr " Pengaturan"
 
-#: netops/gui/main_window.py:464
-#: netops/gui/main_window.py:805
+#: netops/gui/main_window.py:466
+#: netops/gui/main_window.py:815
 msgid " Probe Router"
 msgstr " Periksa router"
 
-#: netops/gui/main_window.py:581
+#: netops/gui/main_window.py:583
 msgid "Gateway:"
 msgstr "Gateway:"
 
-#: netops/gui/main_window.py:582
+#: netops/gui/main_window.py:584
 msgid "Method:"
 msgstr "Metode:"
 
-#: netops/gui/main_window.py:583
+#: netops/gui/main_window.py:585
 msgid "Interface:"
 msgstr "Antarmuka:"
 
-#: netops/gui/main_window.py:584
+#: netops/gui/main_window.py:586
 msgid "Uptime:"
 msgstr "Lama berjalan:"
 
-#: netops/gui/main_window.py:585
+#: netops/gui/main_window.py:587
 msgid "Devices:"
 msgstr "Perangkat:"
 
-#: netops/gui/main_window.py:587
+#: netops/gui/main_window.py:589
 msgid "Connection:"
 msgstr "Koneksi:"
 
-#: netops/gui/main_window.py:588
+#: netops/gui/main_window.py:590
 msgid "Signal:"
 msgstr "Sinyal:"
 
-#: netops/gui/main_window.py:589
+#: netops/gui/main_window.py:591
 msgid "Mobile data:"
 msgstr "Data seluler:"
 
-#: netops/gui/main_window.py:618
-#: netops/gui/main_window.py:791
+#: netops/gui/main_window.py:620
+#: netops/gui/main_window.py:801
 msgid "Open navigation menu"
 msgstr "Buka menu navigasi"
 
-#: netops/gui/main_window.py:644
-#: netops/gui/main_window.py:793
+#: netops/gui/main_window.py:646
+#: netops/gui/main_window.py:803
 msgid "Settings"
 msgstr "Pengaturan"
 
-#: netops/gui/main_window.py:663
+#: netops/gui/main_window.py:665
 msgid "Live charts: traffic, ping, signal and devices"
 msgstr "Grafik langsung: lalu lintas, ping, sinyal, dan perangkat"
 
-#: netops/gui/main_window.py:664
+#: netops/gui/main_window.py:666
 msgid "Network diagram with devices and the route to the internet"
 msgstr "Diagram jaringan dengan perangkat dan rute ke internet"
 
-#: netops/gui/main_window.py:665
+#: netops/gui/main_window.py:667
 msgid "All devices: search, filters, own names"
 msgstr "Semua perangkat: pencarian, filter, nama sendiri"
 
-#: netops/gui/main_window.py:666
+#: netops/gui/main_window.py:668
 msgid "Event journal with filters and search"
 msgstr "Jurnal peristiwa dengan filter dan pencarian"
 
-#: netops/gui/main_window.py:667
+#: netops/gui/main_window.py:669
 msgid "Analysis, what-if tests, reports and advice"
 msgstr "Analisis, uji pengandaian, laporan, dan saran"
 
@@ -2278,446 +2278,459 @@ msgstr "Pantau dan analisis metrik secara berkala"
 msgid "Track: RTT < 50 ms (local), < 150 ms (international), Jitter < 10 ms (VoIP), Packet Loss < 0.1% (critical). Use SNMP v3 or gNMI to collect metrics from network equipment. Set up alerts on threshold breaches — early reaction reduces downtime."
 msgstr "Pantau: RTT < 50 ms (lokal), < 150 ms (internasional), jitter < 10 ms (VoIP), kehilangan paket < 0,1% (kritis). Gunakan SNMP v3 atau gNMI untuk mengumpulkan metrik. Pasang peringatan ambang: reaksi dini mengurangi waktu henti."
 
-#: netops/gui/settings_tab.py:151
+#: netops/gui/settings_tab.py:1000
+msgid "Reset settings"
+msgstr "Atur ulang pengaturan"
+
+#: netops/gui/settings_tab.py:1001
+msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
+msgstr "Kembalikan semua pengaturan ke bawaan? Menu bahasa muncul lagi saat dibuka berikutnya."
+
+#: netops/gui/settings_tab.py:1003
+msgid "Reset"
+msgstr "Atur ulang"
+
+#: netops/gui/settings_tab.py:1018
+#: netops/gui/settings_tab.py:162
+msgid "Settings were reset. The language menu will appear at the next start."
+msgstr "Pengaturan diatur ulang. Menu bahasa akan muncul saat dibuka berikutnya."
+
+#: netops/gui/settings_tab.py:1024
+#: netops/gui/settings_tab.py:163
+msgid "Settings saved"
+msgstr "Pengaturan disimpan"
+
+#: netops/gui/settings_tab.py:173
 msgid "Router login:"
 msgstr "Login router:"
 
-#: netops/gui/settings_tab.py:152
+#: netops/gui/settings_tab.py:174
 msgid "Used only to read the client list from the router. Stored in Windows Credential Manager."
 msgstr "Hanya untuk membaca daftar klien dari router. Disimpan di Windows Credential Manager."
 
-#: netops/gui/settings_tab.py:157
+#: netops/gui/settings_tab.py:179
 msgid "Password:"
 msgstr "Kata sandi:"
 
-#: netops/gui/settings_tab.py:161
+#: netops/gui/settings_tab.py:183
 msgid "Router driver:"
 msgstr "Driver router:"
 
-#: netops/gui/settings_tab.py:169
+#: netops/gui/settings_tab.py:191
 msgid "Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 msgstr "Izinkan driver eksperimental (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"
 
-#: netops/gui/settings_tab.py:170
+#: netops/gui/settings_tab.py:192
 msgid "These drivers use unofficial web interfaces. They only read data and turn themselves off after the first error."
 msgstr "Driver ini memakai antarmuka web tidak resmi. Hanya membaca data dan mati sendiri setelah galat pertama."
 
-#: netops/gui/settings_tab.py:174
+#: netops/gui/settings_tab.py:196
 msgid "Learn device names from DHCP requests (requires Npcap)"
 msgstr "Pelajari nama perangkat dari permintaan DHCP (perlu Npcap)"
 
-#: netops/gui/settings_tab.py:175
+#: netops/gui/settings_tab.py:197
 msgid "Devices announce their name when they join the network. Dead Zone only listens; it works with any router."
 msgstr "Perangkat mengumumkan namanya saat bergabung. Dead Zone hanya menyimak; bekerja dengan router apa pun."
 
-#: netops/gui/settings_tab.py:192
-#: netops/gui/settings_tab.py:625
+#: netops/gui/settings_tab.py:214
+#: netops/gui/settings_tab.py:647
 msgid "Automatic"
 msgstr "Otomatis"
 
-#: netops/gui/settings_tab.py:209
+#: netops/gui/settings_tab.py:231
 msgid "⟳ Looking for a router driver…"
 msgstr "⟳ Mencari driver router…"
 
-#: netops/gui/settings_tab.py:213
+#: netops/gui/settings_tab.py:235
 msgid "Router driver is off."
 msgstr "Driver router dimatikan."
 
-#: netops/gui/settings_tab.py:221
+#: netops/gui/settings_tab.py:243
 msgid "No router driver works."
 msgstr "Tidak ada driver router yang berfungsi."
 
-#: netops/gui/settings_tab.py:231
+#: netops/gui/settings_tab.py:253
 msgid "⟳ Probing…"
 msgstr "⟳ Memeriksa…"
 
-#: netops/gui/settings_tab.py:233
+#: netops/gui/settings_tab.py:255
 msgid "not detected"
 msgstr "tidak terdeteksi"
 
-#: netops/gui/settings_tab.py:234
+#: netops/gui/settings_tab.py:256
 msgid "Method: {method}"
 msgstr "Metode: {method}"
 
-#: netops/gui/settings_tab.py:268
+#: netops/gui/settings_tab.py:290
 msgid "SYSTEM SETTINGS"
 msgstr "PENGATURAN SISTEM"
 
-#: netops/gui/settings_tab.py:274
+#: netops/gui/settings_tab.py:296
 msgid "Interface language"
 msgstr "Bahasa antarmuka"
 
-#: netops/gui/settings_tab.py:287
+#: netops/gui/settings_tab.py:309
 msgid "Gateway / Router"
 msgstr "Gateway / Router"
 
-#: netops/gui/settings_tab.py:293
+#: netops/gui/settings_tab.py:315
 msgid "Router IP:"
 msgstr "IP router:"
 
-#: netops/gui/settings_tab.py:312
+#: netops/gui/settings_tab.py:334
 msgid "Probe now"
 msgstr "Periksa sekarang"
 
-#: netops/gui/settings_tab.py:325
+#: netops/gui/settings_tab.py:347
 msgid "Polling intervals (seconds)"
 msgstr "Interval pemeriksaan (detik)"
 
-#: netops/gui/settings_tab.py:329
+#: netops/gui/settings_tab.py:351
 msgid "Traffic:"
 msgstr "Lalu lintas:"
 
-#: netops/gui/settings_tab.py:334
+#: netops/gui/settings_tab.py:356
 msgid "Ping:"
 msgstr "Ping:"
 
-#: netops/gui/settings_tab.py:340
+#: netops/gui/settings_tab.py:362
 msgid "LAN scan:"
 msgstr "Pindai LAN:"
 
-#: netops/gui/settings_tab.py:346
+#: netops/gui/settings_tab.py:368
 msgid "Route:"
 msgstr "Rute:"
 
-#: netops/gui/settings_tab.py:347
+#: netops/gui/settings_tab.py:369
 msgid "Route tracing to the internet. On a metered connection it runs less often."
 msgstr "Pelacakan rute ke internet. Pada koneksi berkuota lebih jarang."
 
-#: netops/gui/settings_tab.py:358
+#: netops/gui/settings_tab.py:380
 msgid "Alerts and links"
 msgstr "Peringatan dan tautan"
 
-#: netops/gui/settings_tab.py:364
+#: netops/gui/settings_tab.py:386
 msgid "Warning, %:"
 msgstr "Peringatan, %:"
 
-#: netops/gui/settings_tab.py:368
+#: netops/gui/settings_tab.py:390
 msgid "Critical, %:"
 msgstr "Kritis, %:"
 
-#: netops/gui/settings_tab.py:372
+#: netops/gui/settings_tab.py:394
 msgid "After N samples:"
 msgstr "Setelah N sampel:"
 
-#: netops/gui/settings_tab.py:380
+#: netops/gui/settings_tab.py:402
 msgid "WAN capacity, Mbps (0 = measure):"
 msgstr "Kapasitas WAN, Mbps (0 = ukur):"
 
-#: netops/gui/settings_tab.py:387
+#: netops/gui/settings_tab.py:409
 msgid "Measure link capacity (test download once an hour)"
 msgstr "Ukur kapasitas tautan (unduhan uji sejam sekali)"
 
-#: netops/gui/settings_tab.py:391
+#: netops/gui/settings_tab.py:413
 msgid "Warn about unusual latency, loss and traffic for this hour"
 msgstr "Peringatkan latensi, kehilangan, dan lalu lintas tak biasa untuk jam ini"
 
-#: netops/gui/settings_tab.py:392
+#: netops/gui/settings_tab.py:414
 msgid "Compared with the same hours of the last four weeks; needs a few days of history."
 msgstr "Dibandingkan dengan jam yang sama empat minggu terakhir; perlu beberapa hari riwayat."
 
-#: netops/gui/settings_tab.py:395
+#: netops/gui/settings_tab.py:417
 msgid "Check Wi-Fi channels around and the signal of this PC"
 msgstr "Periksa kanal Wi-Fi sekitar dan sinyal PC ini"
 
-#: netops/gui/settings_tab.py:396
+#: netops/gui/settings_tab.py:418
 msgid "Uses netsh. Windows 11 may require location access for the scan."
 msgstr "Memakai netsh. Windows 11 mungkin meminta akses lokasi untuk pemindaian."
 
-#: netops/gui/settings_tab.py:399
-msgid "Compare the router DNS with public DNS servers"
-msgstr "Bandingkan DNS router dengan server DNS publik"
-
-#: netops/gui/settings_tab.py:400
-msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
-msgstr "Sejam sekali, beberapa permintaan DNS ke router, 1.1.1.1, dan 8.8.8.8."
-
-#: netops/gui/settings_tab.py:405
-msgid "iperf3 server (optional):"
-msgstr "Server iperf3 (opsional):"
-
-#: netops/gui/settings_tab.py:406
-msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
-msgstr "Jika iperf3.exe terpasang (di PATH) dan server diisi, kapasitas diukur dengan iperf3: unduh dan unggah. Format: host atau host:port."
-
-#: netops/gui/settings_tab.py:41
+#: netops/gui/settings_tab.py:42
 msgid "New device:"
 msgstr "Perangkat baru:"
 
-#: netops/gui/settings_tab.py:415
-msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
-msgstr "Penangkapan paket nyata di PC ini untuk animasi dan rincian protokol (perlu Npcap)"
+#: netops/gui/settings_tab.py:421
+msgid "Compare the router DNS with public DNS servers"
+msgstr "Bandingkan DNS router dengan server DNS publik"
 
-#: netops/gui/settings_tab.py:416
-msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
-msgstr "Hanya header paket PC ini yang dibaca (alamat, protokol, ukuran); isinya tidak pernah.\nPerlu scapy dan driver Npcap; mungkin harus dijalankan sebagai administrator."
+#: netops/gui/settings_tab.py:422
+msgid "Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."
+msgstr "Sejam sekali, beberapa permintaan DNS ke router, 1.1.1.1, dan 8.8.8.8."
 
-#: netops/gui/settings_tab.py:42
+#: netops/gui/settings_tab.py:427
+msgid "iperf3 server (optional):"
+msgstr "Server iperf3 (opsional):"
+
+#: netops/gui/settings_tab.py:428
+msgid "If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: download and upload. Format: host or host:port."
+msgstr "Jika iperf3.exe terpasang (di PATH) dan server diisi, kapasitas diukur dengan iperf3: unduh dan unggah. Format: host atau host:port."
+
+#: netops/gui/settings_tab.py:43
 msgid "Device back online:"
 msgstr "Perangkat kembali online:"
 
-#: netops/gui/settings_tab.py:422
-msgid "Packets shown on the topology:"
-msgstr "Paket yang ditampilkan di topologi:"
+#: netops/gui/settings_tab.py:437
+msgid "Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"
+msgstr "Penangkapan paket nyata di PC ini untuk animasi dan rincian protokol (perlu Npcap)"
 
-#: netops/gui/settings_tab.py:423
-msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
-msgstr "Porsi paket pada animasi topologi. Turunkan jika jaringan sibuk dan diagram tersendat."
+#: netops/gui/settings_tab.py:438
+msgid "Only packet headers of this PC are read (addresses, protocol, size); content is never read.\nRequires scapy and the Npcap driver; running as administrator may be needed."
+msgstr "Hanya header paket PC ini yang dibaca (alamat, protokol, ukuran); isinya tidak pernah.\nPerlu scapy dan driver Npcap; mungkin harus dijalankan sebagai administrator."
 
-#: netops/gui/settings_tab.py:43
+#: netops/gui/settings_tab.py:44
 msgid "Device lost:"
 msgstr "Perangkat hilang:"
 
-#: netops/gui/settings_tab.py:434
+#: netops/gui/settings_tab.py:444
+msgid "Packets shown on the topology:"
+msgstr "Paket yang ditampilkan di topologi:"
+
+#: netops/gui/settings_tab.py:445
+msgid "Share of packets shown in the topology animation. Lower the value when the network is busy and the diagram lags."
+msgstr "Porsi paket pada animasi topologi. Turunkan jika jaringan sibuk dan diagram tersendat."
+
+#: netops/gui/settings_tab.py:45
+msgid "Link load:"
+msgstr "Beban tautan:"
+
+#: netops/gui/settings_tab.py:456
 #: netops/gui/topology.py:955
 #: netops/gui/topology.py:1043
 msgid "Auto"
 msgstr "Otomatis"
 
-#: netops/gui/settings_tab.py:435
+#: netops/gui/settings_tab.py:457
 #: netops/gui/topology.py:959
 #: netops/gui/topology.py:1044
 msgid "Automatically choose the share of packets so the diagram runs at 45 fps"
 msgstr "Pilih porsi paket otomatis agar diagram berjalan 45 fps"
 
-#: netops/gui/settings_tab.py:44
-msgid "Link load:"
-msgstr "Beban tautan:"
-
-#: netops/gui/settings_tab.py:444
-msgid "Router SNMP community:"
-msgstr "Community SNMP router:"
-
-#: netops/gui/settings_tab.py:45
+#: netops/gui/settings_tab.py:46
 msgid "High latency:"
 msgstr "Latensi tinggi:"
 
-#: netops/gui/settings_tab.py:46
+#: netops/gui/settings_tab.py:466
+msgid "Router SNMP community:"
+msgstr "Community SNMP router:"
+
+#: netops/gui/settings_tab.py:47
 msgid "Packet loss:"
 msgstr "Kehilangan paket:"
 
-#: netops/gui/settings_tab.py:47
+#: netops/gui/settings_tab.py:48
 msgid "Mobile data limit:"
 msgstr "Batas data seluler:"
 
-#: netops/gui/settings_tab.py:472
-msgid "×  Reset settings"
-msgstr "×  Atur ulang"
-
-#: netops/gui/settings_tab.py:473
-msgid "Restore the default settings. The language menu appears again at the next start."
-msgstr "Kembalikan pengaturan bawaan. Menu bahasa muncul lagi saat dibuka berikutnya."
-
-#: netops/gui/settings_tab.py:48
+#: netops/gui/settings_tab.py:49
 msgid "Unusual activity:"
 msgstr "Aktivitas tak biasa:"
 
-#: netops/gui/settings_tab.py:480
-msgid "Save"
-msgstr "Simpan"
+#: netops/gui/settings_tab.py:494
+msgid "×  Reset settings"
+msgstr "×  Atur ulang"
 
-#: netops/gui/settings_tab.py:49
+#: netops/gui/settings_tab.py:495
+msgid "Restore the default settings. The language menu appears again at the next start."
+msgstr "Kembalikan pengaturan bawaan. Menu bahasa muncul lagi saat dibuka berikutnya."
+
+#: netops/gui/settings_tab.py:50
 msgid "Capacity measured:"
 msgstr "Kapasitas terukur:"
 
-#: netops/gui/settings_tab.py:490
-msgid "Notifications"
-msgstr "Notifikasi"
+#: netops/gui/settings_tab.py:502
+#: netops/gui/settings_tab.py:989
+msgid "Save"
+msgstr "Simpan"
 
-#: netops/gui/settings_tab.py:495
-msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
-msgstr "Notifikasi: jurnal dan notifikasi sistem; Hanya jurnal: tanpa notifikasi; Mati: peristiwa diabaikan."
-
-#: netops/gui/settings_tab.py:50
+#: netops/gui/settings_tab.py:51
 msgid "System messages:"
 msgstr "Pesan sistem:"
 
-#: netops/gui/settings_tab.py:513
+#: netops/gui/settings_tab.py:512
+msgid "Notifications"
+msgstr "Notifikasi"
+
+#: netops/gui/settings_tab.py:517
+msgid "Notification - journal and a system notification; Journal only - no notification; Off - the event is ignored."
+msgstr "Notifikasi: jurnal dan notifikasi sistem; Hanya jurnal: tanpa notifikasi; Mati: peristiwa diabaikan."
+
+#: netops/gui/settings_tab.py:535
 msgid "Notification sound:"
 msgstr "Suara notifikasi:"
 
-#: netops/gui/settings_tab.py:518
-msgid "Listen:"
-msgstr "Dengarkan:"
-
-#: netops/gui/settings_tab.py:521
-msgid "Dead Zone sounds play for warnings and critical events. Other notifications are silent."
-msgstr "Suara Dead Zone diputar untuk peringatan dan peristiwa kritis. Notifikasi lainnya senyap."
-
-#: netops/gui/settings_tab.py:53
+#: netops/gui/settings_tab.py:54
 msgid "Notification"
 msgstr "Notifikasi"
 
-#: netops/gui/settings_tab.py:531
-msgid "Notify only about unknown (untrusted) devices"
-msgstr "Beri tahu hanya untuk perangkat tak dikenal (tidak tepercaya)"
+#: netops/gui/settings_tab.py:540
+msgid "Listen:"
+msgstr "Dengarkan:"
 
-#: netops/gui/settings_tab.py:532
-msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
-msgstr "Notifikasi perangkat baru atau kembali hanya muncul untuk yang belum ditandai milik Anda di halaman Perangkat. Semuanya tetap dicatat."
+#: netops/gui/settings_tab.py:543
+msgid "Dead Zone sounds play for warnings and critical events. Other notifications are silent."
+msgstr "Suara Dead Zone diputar untuk peringatan dan peristiwa kritis. Notifikasi lainnya senyap."
 
-#: netops/gui/settings_tab.py:538
-msgid "Latency, ms - warning:"
-msgstr "Latensi, ms - peringatan:"
-
-#: netops/gui/settings_tab.py:54
+#: netops/gui/settings_tab.py:55
 msgid "Journal only"
 msgstr "Hanya jurnal"
 
-#: netops/gui/settings_tab.py:542
-#: netops/gui/settings_tab.py:554
-msgid "critical:"
-msgstr "kritis:"
+#: netops/gui/settings_tab.py:553
+msgid "Notify only about unknown (untrusted) devices"
+msgstr "Beri tahu hanya untuk perangkat tak dikenal (tidak tepercaya)"
 
-#: netops/gui/settings_tab.py:55
-#: netops/gui/settings_tab.py:195
+#: netops/gui/settings_tab.py:554
+msgid "Notifications about new or returning devices appear only for devices that are not marked as your own on the Devices page. All devices are still logged either way."
+msgstr "Notifikasi perangkat baru atau kembali hanya muncul untuk yang belum ditandai milik Anda di halaman Perangkat. Semuanya tetap dicatat."
+
+#: netops/gui/settings_tab.py:56
+#: netops/gui/settings_tab.py:217
 msgid "Off"
 msgstr "Mati"
 
-#: netops/gui/settings_tab.py:550
+#: netops/gui/settings_tab.py:560
+msgid "Latency, ms - warning:"
+msgstr "Latensi, ms - peringatan:"
+
+#: netops/gui/settings_tab.py:564
+#: netops/gui/settings_tab.py:576
+msgid "critical:"
+msgstr "kritis:"
+
+#: netops/gui/settings_tab.py:572
 msgid "Packet loss, % - warning:"
 msgstr "Kehilangan paket, % - peringatan:"
 
-#: netops/gui/settings_tab.py:562
+#: netops/gui/settings_tab.py:584
 msgid "Quiet hours from"
 msgstr "Jam tenang dari"
 
-#: netops/gui/settings_tab.py:563
+#: netops/gui/settings_tab.py:585
 msgid "No system notifications during these hours; events are still logged."
 msgstr "Tidak ada notifikasi sistem pada jam ini; peristiwa tetap dicatat."
 
-#: netops/gui/settings_tab.py:568
+#: netops/gui/settings_tab.py:590
 msgid "to"
 msgstr "sampai"
 
-#: netops/gui/settings_tab.py:580
-msgid "Mobile and metered connection"
-msgstr "Koneksi seluler dan berkuota"
-
-#: netops/gui/settings_tab.py:59
+#: netops/gui/settings_tab.py:60
 msgid "Windows default"
 msgstr "Bawaan Windows"
 
-#: netops/gui/settings_tab.py:592
-msgid "Metered connection:"
-msgstr "Koneksi berkuota:"
+#: netops/gui/settings_tab.py:602
+msgid "Mobile and metered connection"
+msgstr "Koneksi seluler dan berkuota"
 
-#: netops/gui/settings_tab.py:593
-msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
-msgstr "Otomatis: sesuai laporan Windows; hotspot atau modem seluler dianggap berkuota jika Windows tidak tahu."
-
-#: netops/gui/settings_tab.py:60
+#: netops/gui/settings_tab.py:61
 msgid "No sound"
 msgstr "Tanpa suara"
 
-#: netops/gui/settings_tab.py:603
+#: netops/gui/settings_tab.py:614
+msgid "Metered connection:"
+msgstr "Koneksi berkuota:"
+
+#: netops/gui/settings_tab.py:615
+msgid "Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered when Windows does not know."
+msgstr "Otomatis: sesuai laporan Windows; hotspot atau modem seluler dianggap berkuota jika Windows tidak tahu."
+
+#: netops/gui/settings_tab.py:625
 msgid "On a metered connection, pause the speed test and trace the route less often"
 msgstr "Pada koneksi berkuota, jeda tes kecepatan dan lacak rute lebih jarang"
 
-#: netops/gui/settings_tab.py:607
+#: netops/gui/settings_tab.py:629
 msgid "Monthly mobile data limit, MB (0 = none):"
 msgstr "Batas data seluler bulanan, MB (0 = tanpa):"
 
-#: netops/gui/settings_tab.py:608
+#: netops/gui/settings_tab.py:630
 msgid "Traffic of this PC is counted only while the connection is metered."
 msgstr "Lalu lintas PC ini dihitung hanya saat koneksi berkuota."
 
-#: netops/gui/settings_tab.py:613
+#: netops/gui/settings_tab.py:635
 msgid "warn at, %:"
 msgstr "peringatkan pada, %:"
 
-#: netops/gui/settings_tab.py:625
+#: netops/gui/settings_tab.py:647
 msgid "Always metered"
 msgstr "Selalu berkuota"
 
-#: netops/gui/settings_tab.py:625
+#: netops/gui/settings_tab.py:647
 msgid "Never metered"
 msgstr "Tidak pernah berkuota"
 
-#: netops/gui/settings_tab.py:636
+#: netops/gui/settings_tab.py:658
 msgid "Background work"
 msgstr "Kerja latar belakang"
 
-#: netops/gui/settings_tab.py:641
+#: netops/gui/settings_tab.py:663
 msgid "Closing the window keeps Dead Zone running in the tray"
 msgstr "Menutup jendela membuat Dead Zone tetap berjalan di area notifikasi"
 
-#: netops/gui/settings_tab.py:642
+#: netops/gui/settings_tab.py:664
 msgid "Monitoring and notifications continue. Quit from the tray icon menu."
 msgstr "Pemantauan dan notifikasi berlanjut. Keluar lewat menu ikonnya."
 
-#: netops/gui/settings_tab.py:651
+#: netops/gui/settings_tab.py:673
 msgid "Updates"
 msgstr "Pembaruan"
 
-#: netops/gui/settings_tab.py:656
+#: netops/gui/settings_tab.py:678
 msgid "Check for updates once a day"
 msgstr "Periksa pembaruan sekali sehari"
 
-#: netops/gui/settings_tab.py:657
+#: netops/gui/settings_tab.py:679
 msgid "Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."
 msgstr "Dead Zone menanyakan versi terbaru ke GitHub. Tidak ada yang diunduh tanpa persetujuan Anda."
 
-#: netops/gui/settings_tab.py:660
+#: netops/gui/settings_tab.py:682
 msgid "Check now"
 msgstr "Periksa sekarang"
 
-#: netops/gui/settings_tab.py:681
+#: netops/gui/settings_tab.py:703
 msgid "Found a problem or have an idea? Write to the developer: the letter opens in your mail app, and you see the whole text before sending."
 msgstr "Menemukan masalah atau punya ide? Tulis ke pengembang: surat terbuka di aplikasi email Anda dan seluruh teks terlihat sebelum dikirim."
 
-#: netops/gui/settings_tab.py:687
+#: netops/gui/settings_tab.py:709
 msgid "Report a problem or idea…"
 msgstr "Laporkan masalah atau ide…"
 
-#: netops/gui/settings_tab.py:714
+#: netops/gui/settings_tab.py:736
 msgid "Start with Windows (minimized to the tray)"
 msgstr "Jalankan bersama Windows (diperkecil ke area notifikasi)"
 
-#: netops/gui/settings_tab.py:717
+#: netops/gui/settings_tab.py:739
 msgid "Adds Dead Zone to your Windows startup apps. No administrator rights are needed."
 msgstr "Menambahkan Dead Zone ke aplikasi awal Windows. Tidak perlu hak administrator."
 
-#: netops/gui/settings_tab.py:721
+#: netops/gui/settings_tab.py:743
 msgid "Available only in the installed program (Dead Zone.exe), not when running from the source code."
 msgstr "Hanya tersedia pada program terpasang (Dead Zone.exe), bukan dari kode sumber."
 
-#: netops/gui/settings_tab.py:739
+#: netops/gui/settings_tab.py:761
 msgid "The SNMP community and router password are stored in Windows Credential Manager."
 msgstr "Community SNMP dan kata sandi router disimpan di Windows Credential Manager."
 
-#: netops/gui/settings_tab.py:742
+#: netops/gui/settings_tab.py:764
 msgid "Windows Credential Manager is unavailable: secrets are stored in config/secrets.json."
 msgstr "Windows Credential Manager tidak tersedia: rahasia disimpan di config/secrets.json."
 
-#: netops/gui/settings_tab.py:891
+#: netops/gui/settings_tab.py:944
 msgid "Thresholds"
 msgstr "Ambang batas"
 
-#: netops/gui/settings_tab.py:892
+#: netops/gui/settings_tab.py:945
 msgid "The critical threshold must be higher than the warning one."
 msgstr "Ambang kritis harus lebih tinggi dari ambang peringatan."
 
-#: netops/gui/settings_tab.py:912
-msgid "Reset settings"
-msgstr "Atur ulang pengaturan"
+#: netops/gui/settings_tab.py:987
+msgid "Unsaved changes"
+msgstr "Perubahan belum disimpan"
 
-#: netops/gui/settings_tab.py:913
-msgid "Restore all settings to their defaults? The language menu will appear again at the next start."
-msgstr "Kembalikan semua pengaturan ke bawaan? Menu bahasa muncul lagi saat dibuka berikutnya."
+#: netops/gui/settings_tab.py:988
+msgid "You changed the settings but did not save them. Save the changes?"
+msgstr "Anda mengubah pengaturan tetapi belum menyimpannya. Simpan perubahan?"
 
-#: netops/gui/settings_tab.py:915
-msgid "Reset"
-msgstr "Atur ulang"
-
-#: netops/gui/settings_tab.py:930
-#: netops/gui/settings_tab.py:140
-msgid "Settings were reset. The language menu will appear at the next start."
-msgstr "Pengaturan diatur ulang. Menu bahasa akan muncul saat dibuka berikutnya."
-
-#: netops/gui/settings_tab.py:936
-#: netops/gui/settings_tab.py:141
-msgid "Settings saved"
-msgstr "Pengaturan disimpan"
+#: netops/gui/settings_tab.py:990
+msgid "Don't save"
+msgstr "Jangan simpan"
 
 #: netops/gui/setup_screen.py:170
 #: netops/gui/setup_screen.py:222

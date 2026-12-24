@@ -3,8 +3,14 @@ Dead Zone — точка входу.
 Запуск: python -m netops
 """
 
+import os
 import sys
 from pathlib import Path
+
+# OpenBLAS (numpy, scipy) резервує пам'ять на кожне ядро ще під час імпорту - сотні МБ на 12 ядрах.
+# Програмі вистачає одного потоку. Рядок має стояти до першого імпорту numpy.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 from PySide6.QtCore import QElapsedTimer, QTimer
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPalette
 from PySide6.QtWidgets import QApplication

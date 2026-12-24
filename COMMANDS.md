@@ -1,4 +1,4 @@
-# Команди для Dead Zone 0.6.0 beta 4
+# Команди для Dead Zone 0.6.0 beta 5
 
 Команди розраховані на PowerShell, запущений у корені репозиторію.
 
@@ -138,7 +138,7 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 | `tests/test_topology_auto.py` | Слайдер пакетів у % і режим «Авто» |
 | `tests/test_topology_positions.py` | Перетягнуті вузли не повертаються |
 | `tests/test_gui_tabs.py` | Сторінки GUI та перемикання мови |
-| `tests/test_settings_tab.py` | Сторінка налаштувань і кнопка ⚙ |
+| `tests/test_settings_tab.py` | Сторінка налаштувань: збереження лише кнопкою, попередження про незбережене, пульсація, коліщатко; кнопка ⚙ |
 | `tests/test_setup_screen.py` | Екран першого запуску: мови, напрямок письма, збереження вибору |
 | `tests/test_setup_overlay.py` | Екран усередині головного вікна та `auto` замість числа |
 | `tests/test_settings_reset.py` | Скидання налаштувань і краплі переходу |
@@ -230,6 +230,8 @@ $env:QT_QPA_PLATFORM = "offscreen"; .\.venv\Scripts\python.exe -m pytest -v
 ```powershell
 .\.venv\Scripts\python.exe tools\soak.py --hours 8
 ```
+
+Приріст пам'яті (межа 10 %) рахується за виділеною пам'яттю (`private_mb`): порівнюються медіани першої й останньої десятини вимірів. Оперативна (`rss_mb`) для цього не годиться, бо Windows сама вивантажує й повертає сторінки; за нею перевіряється лише межа 300 МБ. Якщо вимогу не виконано, скрипт називає причину.
 
 Вимір ємності через iperf3 (якщо `iperf3.exe` у `PATH`; підставте свій сервер):
 

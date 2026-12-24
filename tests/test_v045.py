@@ -409,13 +409,60 @@ def test_speedtest_uses_iperf3_when_configured(monkeypatch):
     assert results == [{"bps": 9e7, "upload_bps": 4e7, "method": "iperf3"}]
 
 
-def test_soak_summary():
+def _soak():
     sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent.parent / "tools"))
     import soak
 
-    rows = [{"elapsed_s": 60, "cpu_pct": 50.0, "rss_mb": 500.0}]            # розігрів - не враховується
-    rows += [{"elapsed_s": 120 + i * 60, "cpu_pct": 2.0, "rss_mb": 150.0 + i} for i in range(10)]
+    return soak
+
+
+def test_soak_summary():
+    soak = _soak()
+    rows = [{"elapsed_s": 60, "cpu_pct": 50.0, "rss_mb": 500.0, "private_mb": 900.0}]   # розігрів - не враховується
+    rows += [{"elapsed_s": 120 + i * 60, "cpu_pct": 2.0, "rss_mb": 150.0, "private_mb": 200.0 + i}
+             for i in range(10)]
     s = soak.summarize(rows)
     assert s["samples"] == 10 and s["cpu_avg"] == pytest.approx(2.0) and s["ok"]
-    leak = [{"elapsed_s": 120 + i * 60, "cpu_pct": 2.0, "rss_mb": 150.0 + i * 10} for i in range(10)]
-    assert not soak.summarize(leak)["ok"]
+    leak = [{"elapsed_s": 120 + i * 60, "cpu_pct": 2.0, "rss_mb": 150.0, "private_mb": 200.0 + i * 10}
+            for i in range(10)]
+    s = soak.summarize(leak)
+    assert not s["ok"] and len(s["failed"]) == 1 and "виділеної" in s["failed"][0]
+
+
+def test_soak_ignores_working_set_swings_and_scan_spikes():
+    """RAM гуляє через Windows, останній вимір припав на скан: витоку немає, вердикт позитивний."""
+    soak = _soak()
+    rows = [{"elapsed_s": 120 + i * 60, "cpu_pct": 0.2, "rss_mb": 132.0 if i < 20 else 220.0, "private_mb": 200.0}
+            for i in range(40)]
+    rows[-1]["private_mb"] = 260.0
+    s = soak.summarize(rows)
+    assert s["ok"] and s["private_growth"] == 0.0
+
+
+def test_soak_ram_limit_still_applies():
+    soak = _soak()
+    rows = [{"elapsed_s": 120 + i * 60, "cpu_pct": 0.2, "rss_mb": 200.0, "private_mb": 200.0} for i in range(10)]
+    rows[3]["rss_mb"] = 301.0
+    s = soak.summarize(rows)
+    assert not s["ok"] and "1 з 10" in s["failed"][0]
+
+
+def test_openblas_limited_before_numpy_import():
+    """Окремий процес: обмеження діє, лише якщо стоїть до першого імпорту numpy."""
+    import os
+    import subprocess
+
+    code = ("import builtins, os, sys\n"
+            "real = builtins.__import__\n"
+            "def spy(name, *a, **k):\n"
+            "    if name.split('.')[0] == 'numpy':\n"
+            "        assert os.environ.get('OPENBLAS_NUM_THREADS') == '1', 'numpy раніше за обмеження'\n"
+            "    return real(name, *a, **k)\n"
+            "builtins.__import__ = spy\n"
+            "import netops.__main__\n"
+            "import numpy\n")
+    env = {k: v for k, v in os.environ.items() if k.upper() != "OPENBLAS_NUM_THREADS"}
+    env.update(QT_QPA_PLATFORM="offscreen", PYTHONIOENCODING="utf-8")
+    root = str(__import__("pathlib").Path(__file__).resolve().parent.parent)
+    r = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, timeout=60)
+    assert r.returncode == 0, r.stderr.decode("utf-8", "replace")

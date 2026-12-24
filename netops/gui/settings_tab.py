@@ -8,19 +8,20 @@ gui/settings_tab.py
   - Інтервали збору даних
   - Пороги сповіщень, ємність WAN, speedtest, захоплення пакетів, SNMP community
 
-Відкривається кнопкою ⚙ у верхній смузі. Зміни зберігаються кнопкою «Зберегти» або автоматично,
-коли користувач залишає сторінку (якщо значення коректні).
+Відкривається кнопкою ⚙ у верхній смузі. Зміни (зокрема мова) записуються лише кнопкою «Зберегти»:
+поки є незбережені, вона пульсує, а вихід зі сторінки чи закриття вікна питає, що з ними робити
+(confirm_leave). Коліщатко мишки гортає сторінку й ніколи не змінює значень (_WheelGuard).
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict
 
-from PySide6.QtCore import Qt, QTime, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, QTime, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-    QPushButton, QScrollArea, QSlider, QSpinBox, QTimeEdit, QVBoxLayout, QWidget,
+    QAbstractSlider, QAbstractSpinBox, QCheckBox, QComboBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+    QPushButton, QScrollArea, QScrollBar, QSlider, QSpinBox, QTimeEdit, QVBoxLayout, QWidget,
 )
 
 from netops.config.settings import Settings
@@ -29,7 +30,7 @@ from netops.core.models import EventLevel
 from netops.core.notify_policy import (
     CATEGORIES, MODE_LOG, MODE_OFF, MODE_POPUP, SOUND_DEADZONE, SOUND_OFF, SOUND_WINDOWS, merged_config,
 )
-from netops.gui.animations import LiquidToggle
+from netops.gui.animations import LiquidToggle, PulseButton
 from netops.gui.setup_screen import PRIMARY_LANGUAGES, OtherLanguagesCombo
 from netops.gui.theme import ICONS_DIR, Fonts
 from netops.i18n import N_, _, current_language, set_language
@@ -82,6 +83,24 @@ def _spin_buttons_style() -> str:
     )
 
 
+class _WheelGuard(QObject):
+    """Коліщатко над полем не змінює значення, а йде далі до сторінки й гортає її."""
+
+    def protect(self, root: QWidget) -> None:
+        for cls in (QAbstractSpinBox, QComboBox, QAbstractSlider):
+            for widget in root.findChildren(cls):
+                if isinstance(widget, QScrollBar):
+                    continue                                    # смуги прокрутки гортаються як завжди
+                widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)   # без фокусу від коліщатка
+                widget.installEventFilter(self)
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.Type.Wheel:
+            event.ignore()             # не прийнято - Qt передає подію батьківському віджету
+            return True
+        return False
+
+
 class SettingsTab(QWidget):
     """Сторінка налаштувань програми."""
 
@@ -103,6 +122,9 @@ class SettingsTab(QWidget):
         self._setup_ui()
         self._apply_style()
         self._load_values()
+        self._wheel_guard = _WheelGuard(self)
+        self._wheel_guard.protect(self._content)
+        self._watch_edits()
 
     # ------------------------------------------------------------------
     # Переклад віджетів
@@ -216,8 +238,8 @@ class SettingsTab(QWidget):
         if active:
             self._lbl_driver_status.setText("✓ " + active[-1].describe())
             return
-        # Лише стани, що щось пояснюють (не «тип не розпізнано» й не «вимкнено» для кожного драйвера)
-        useful = [s.describe() for s in statuses if s.state not in (NOT_DETECTED, DISABLED)]
+        # Лише стани, що щось пояснюють: «вимкнено» - тільки для драйвера, який упізнав цей роутер
+        useful = [s.describe() for s in statuses if s.detected or s.state not in (NOT_DETECTED, DISABLED)]
         lines = [_("No router driver works.")] + useful + [_(NO_DRIVER_HINT)]
         self._lbl_driver_status.setText("\n".join(lines))
 
@@ -255,7 +277,7 @@ class SettingsTab(QWidget):
         page_lyt.setContentsMargins(24, 20, 24, 20)
         page_lyt.addStretch(1)
 
-        content = QWidget()
+        content = self._content = QWidget()
         content.setMaximumWidth(_MAX_CONTENT_WIDTH)
         page_lyt.addWidget(content, stretch=100)
         page_lyt.addStretch(1)
@@ -477,7 +499,7 @@ class SettingsTab(QWidget):
         footer_lyt.addStretch()
         footer_lyt.addWidget(self._lbl_saved)
 
-        btn_save = self._reg(QPushButton(), N_("Save"))
+        btn_save = self._btn_save = self._reg(PulseButton(), N_("Save"))
         btn_save.setObjectName("btnProbeAction")
         btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save.setMinimumWidth(140)
@@ -749,8 +771,14 @@ class SettingsTab(QWidget):
     def set_gateway_ip(self, gateway_ip: str) -> None:
         """Адреса шлюзу, визначена застосунком (показується, якщо в налаштуваннях її немає)."""
         self._gateway_ip = gateway_ip or ""
-        if not self._txt_gw.hasFocus():
-            self._txt_gw.setText(self._gateway_ip or str(self._settings.get("router_ip", "") or ""))
+        if self._txt_gw.hasFocus() or "router_ip" in self._changed_values():
+            return                                  # не затирати те, що вписав користувач
+        self._txt_gw.setText(self._gateway_ip or str(self._settings.get("router_ip", "") or ""))
+        ip = self._txt_gw.text().strip()            # адресу підставила програма - це не зміна користувача
+        self._loaded.pop("router_ip", None)
+        if ip:
+            self._loaded["router_ip"] = ip
+        self._refresh_dirty()
 
     def _on_divisor_changed(self, value: int) -> None:
         self._lbl_div_value.setText(f"{value}%")
@@ -819,6 +847,30 @@ class SettingsTab(QWidget):
         self._loaded = self._collect()
         self._loaded_secrets = self._secret_values()
         self._loaded_autostart = self._chk_autostart.isChecked()
+        self._loaded_language = current_language()
+        self._refresh_dirty()
+
+    def _watch_edits(self) -> None:
+        """Кожна зміна поля на сторінці перераховує, чи є незбережене (пульсація «Зберегти»)."""
+        signals = ((QSpinBox, "valueChanged"), (QSlider, "valueChanged"), (QTimeEdit, "timeChanged"),
+                   (QCheckBox, "toggled"), (QComboBox, "currentIndexChanged"))
+        for cls, name in signals:
+            for widget in self._content.findChildren(cls):
+                getattr(widget, name).connect(self._refresh_dirty)
+        for edit in (self._txt_gw, self._txt_router_user, self._txt_router_pass, self._txt_iperf, self._txt_snmp):
+            edit.textChanged.connect(self._refresh_dirty)
+        self._btn_auto.toggled.connect(self._refresh_dirty)
+
+    def _refresh_dirty(self, *_args) -> None:
+        dirty = self.has_unsaved_changes()
+        self._btn_save.set_pulsing(dirty)
+        if dirty:
+            self._lbl_saved.setText("")
+
+    def _language_changed(self) -> bool:
+        """Мову перемкнено на цій сторінці, але ще не записано."""
+        lang = current_language()
+        return lang != self._loaded_language and lang != self._settings.get("language", "uk")
 
     def _changed_values(self) -> Dict[str, Any]:
         return {key: value for key, value in self._collect().items() if self._loaded.get(key) != value}
@@ -874,8 +926,9 @@ class SettingsTab(QWidget):
     def _snmp_value(self) -> str:
         return self._txt_snmp.text().strip() or "public"
 
-    def _is_dirty(self) -> bool:
+    def has_unsaved_changes(self) -> bool:
         return (bool(self._changed_values()) or self._secret_values() != self._loaded_secrets
+                or self._language_changed()
                 or self._chk_autostart.isChecked() != self._loaded_autostart)
 
     def _thresholds_valid(self) -> bool:
@@ -891,13 +944,15 @@ class SettingsTab(QWidget):
                 QMessageBox.warning(self, _("Thresholds"),
                                     _("The critical threshold must be higher than the warning one."))
             return False
-        if not self._is_dirty():
+        if not self.has_unsaved_changes():
             return True
         if self._chk_autostart.isChecked() != self._loaded_autostart:
             if not autostart.set_enabled(self._chk_autostart.isChecked()):
                 self._chk_autostart.setChecked(autostart.is_enabled())
         for key, value in self._changed_values().items():
             self._settings.set(key, value)
+        if self._language_changed():
+            self._settings.set("language", current_language())
         for key, value in self._secret_values().items():
             if value != self._loaded_secrets.get(key):      # незмінені секрети не перезаписуються
                 self._settings.set_secret(key, value)
@@ -905,6 +960,39 @@ class SettingsTab(QWidget):
         self._remember_values()
         self.saved.emit()
         return True
+
+    def discard_changes(self) -> None:
+        """Повернути збережені значення; мову, змінену без збереження, - теж."""
+        if self._language_changed():
+            self._apply_language(self._loaded_language)
+        self._load_values()
+
+    def confirm_leave(self) -> bool:
+        """Перед виходом зі сторінки чи з програми. True - можна йти (нічого не змінено, збережено
+        або відкинуто), False - користувач лишається (скасував або значення некоректні)."""
+        if not self.has_unsaved_changes():
+            return True
+        answer = self._ask_unsaved()
+        if answer == "save":
+            return self._commit(show_errors=True)
+        if answer == "discard":
+            self.discard_changes()
+            return True
+        return False
+
+    def _ask_unsaved(self) -> str:
+        """Меню попередження: "save", "discard" або "cancel" (також Esc і хрестик меню)."""
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(_("Unsaved changes"))
+        box.setText(_("You changed the settings but did not save them. Save the changes?"))
+        save_btn = box.addButton(_("Save"), QMessageBox.ButtonRole.AcceptRole)
+        discard_btn = box.addButton(_("Don't save"), QMessageBox.ButtonRole.DestructiveRole)
+        cancel_btn = box.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(save_btn)
+        box.setEscapeButton(cancel_btn)
+        box.exec()
+        return {save_btn: "save", discard_btn: "discard"}.get(box.clickedButton(), "cancel")
 
     def _confirm_reset(self) -> bool:
         box = QMessageBox(self)
@@ -937,25 +1025,23 @@ class SettingsTab(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        self._lbl_saved.setText("")
-        self._load_values()
+        if not self.has_unsaved_changes():   # вікно згортали з незбереженими змінами - вони лишаються
+            self._lbl_saved.setText("")
+            self._load_values()
         self._update_lang_buttons()
         self._lang_toggle.play_in()          # морф при відкритті сторінки
-
-    def hideEvent(self, event) -> None:
-        """Користувач залишив сторінку: коректні зміни зберігаються автоматично, некоректні відкидаються."""
-        super().hideEvent(event)
-        if not self._commit(show_errors=False):
-            self._load_values()
 
     # ------------------------------------------------------------------
     # Мова та зондування
     # ------------------------------------------------------------------
 
     def _select_lang(self, lang: str) -> None:
+        """Мова перемикається одразу, щоб її було видно, але записується кнопкою «Зберегти»."""
+        self._apply_language(lang)
+        self._refresh_dirty()
+
+    def _apply_language(self, lang: str) -> None:
         set_language(lang)   # спершу активна мова, потім переклад віджетів
-        self._settings.set("language", lang)
-        self._settings.save()
         self._lang_toggle.select(lang)
         self._cmb_lang.sync()
         self.retranslate_ui()
@@ -967,10 +1053,6 @@ class SettingsTab(QWidget):
         self._cmb_lang.sync()
 
     def _on_probe_click(self) -> None:
-        ip = self._txt_gw.text().strip()
-        if ip:
-            self._settings.set("router_ip", ip)
-            self._settings.save()
         self._probe_busy = True
         self._refresh_probe_status()
         self.probe_requested.emit()

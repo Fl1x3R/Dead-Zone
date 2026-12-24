@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.6.0 beta 4
+# Архітектура Dead Zone 0.6.0 beta 5
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.6.0 beta 4. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.6.0 beta 5. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 

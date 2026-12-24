@@ -127,10 +127,10 @@ def test_long_text_fits_the_structure():
 
 def test_settings_choice_and_preview(qapp, _silent_alerts):
     tab = SettingsTab()
-    assert tab._cmb_sound.currentData() == SOUND_DEADZONE and not tab._is_dirty()
+    assert tab._cmb_sound.currentData() == SOUND_DEADZONE and not tab.has_unsaved_changes()
     for button in tab._btn_sounds:
         button.click()
-    assert _silent_alerts == [WARN, CRIT] and not tab._is_dirty()
+    assert _silent_alerts == [WARN, CRIT] and not tab.has_unsaved_changes()
     tab._cmb_sound.setCurrentIndex(tab._cmb_sound.findData(SOUND_OFF))
     assert tab._changed_values()["notifications"]["sound"] == SOUND_OFF
     tab.retranslate_ui()

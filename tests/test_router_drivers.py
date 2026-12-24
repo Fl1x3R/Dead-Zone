@@ -316,6 +316,40 @@ def test_experimental_only_when_allowed(httpserver):
     assert driver is not None and driver.name == "tenda" and driver.experimental
 
 
+def test_disabled_experimental_driver_is_named_without_login(httpserver, monkeypatch):
+    """Роутер Tenda, експериментальні драйвери вимкнені: входу немає, але налаштування кажуть, що дозволити."""
+    from PySide6.QtWidgets import QApplication
+    from netops.gui.settings_tab import SettingsTab
+
+    app = QApplication.instance() or QApplication([])
+    serve(httpserver, "tenda_f3")
+
+    def no_login(self):
+        raise AssertionError("вхід без дозволу")
+
+    monkeypatch.setattr(registry.TendaDriver, "login", no_login)
+    driver, statuses = _select(httpserver, username="admin", password="secret")
+    assert driver is None
+    assert [s.name for s in statuses if s.detected] == ["tenda"]
+    assert next(s for s in statuses if s.name == "tenda").state == registry.DISABLED
+
+    tab = SettingsTab()
+    tab.set_driver_status(statuses)
+    text = tab._lbl_driver_status.text()
+    assert "Tenda: " in text and "дозвольте експериментальні драйвери" in text
+    assert "ASUS" not in text                       # решта вимкнених драйверів не засмічує екран
+    tab.deleteLater()
+    app.processEvents()
+
+
+def test_no_extra_detection_when_router_is_known(httpserver, monkeypatch):
+    """Тип роутера вже відомий (бракує лише пароля) - зайвих запитів від вимкнених драйверів немає."""
+    serve(httpserver, "keenetic_4.1")
+    monkeypatch.setattr(registry.TendaDriver, "detect", lambda self: pytest.fail("зайвий запит"))
+    _driver, statuses = _select(httpserver, password="")
+    assert not any(s.detected for s in statuses)
+
+
 def test_explicit_mode_and_off(httpserver):
     serve(httpserver, "tenda_f3")
     driver, statuses = _select(httpserver, mode="tenda")           # явний вибір - навіть без дозволу

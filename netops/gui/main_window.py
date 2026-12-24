@@ -206,6 +206,7 @@ class MainWindow(QMainWindow):
         self._db.open()
         self._db.cleanup_old_data(presence_days=float(self._settings.get("presence_retention_days", 90)))
         self._paused = False          # моніторинг призупинено з меню трея
+        self._session_ending = False  # Windows завершує сеанс або інсталятор оновлює: без запитань
         self._quitting = False        # справжній вихід (а не «закрити в трей»)
         self._tray_hint_shown = False
         self._graph = NetworkGraph(db=self._db)
@@ -417,7 +418,8 @@ class MainWindow(QMainWindow):
 
         # Налаштування - ще одна сторінка в цьому ж просторі (без власного пункту меню; відкривається кнопкою ⚙)
         self._tab_settings = SettingsTab(self._gateway_ip)
-        self._tab_settings.language_changed.connect(self.set_language)
+        # Мову з налаштувань записує лише «Зберегти»; до того вона діє тільки на екрані
+        self._tab_settings.language_changed.connect(lambda lang: self.set_language(lang, persist=False))
         self._tab_settings.probe_requested.connect(self._on_probe_router)
         self._tab_settings.saved.connect(self._apply_runtime_settings)
         self._tab_settings.update_check_requested.connect(self.check_updates_now)
@@ -669,11 +671,17 @@ class MainWindow(QMainWindow):
 
     def _on_side_menu_item_clicked(self, idx: int) -> None:
         """Обробка натискання пункту анімованого меню."""
-        self._tabs.setCurrentIndex(idx)
+        if self._can_leave_settings():
+            self._tabs.setCurrentIndex(idx)
 
     def _on_sidebar_btn_clicked(self, idx: int) -> None:
         """Обробка вибору вкладки у сайдбарі."""
-        self._tabs.setCurrentIndex(idx)
+        if self._can_leave_settings():
+            self._tabs.setCurrentIndex(idx)
+
+    def _can_leave_settings(self) -> bool:
+        """Незбережені налаштування: спитати, перш ніж показати іншу сторінку."""
+        return self._tabs.currentWidget() is not self._tab_settings or self._tab_settings.confirm_leave()
 
     def _on_device_activated(self, node_id: str) -> None:
         """Подвійний клік по рядку в «Пристроях» -> показати вузол на топології."""
@@ -744,7 +752,8 @@ class MainWindow(QMainWindow):
         """Кнопка ⚙: показати сторінку налаштувань; повторне натискання повертає на попередню вкладку."""
         self._close_sidebar()
         if self._tabs.currentWidget() is self._tab_settings:
-            self._tabs.setCurrentIndex(self._settings_return_index)
+            if self._can_leave_settings():
+                self._tabs.setCurrentIndex(self._settings_return_index)
             return
         self._settings_return_index = self._tabs.currentIndex()
         self._tab_settings.set_gateway_ip(self._gateway_ip)
@@ -769,12 +778,13 @@ class MainWindow(QMainWindow):
         self._setup_screen = screen
         return screen
 
-    def set_language(self, lang: str) -> None:
-        """Перемкнути активну мову інтерфейсу."""
+    def set_language(self, lang: str, persist: bool = True) -> None:
+        """Перемкнути активну мову інтерфейсу; persist=False - лише на екрані, без запису."""
         set_language(lang)   # далі _() видає цю мову
         apply_layout_direction()
-        self._settings.set("language", lang)
-        self._settings.save()
+        if persist:
+            self._settings.set("language", lang)
+            self._settings.save()
         # Статус підключення роутера (якщо це текст, а не назва методу)
         conn_msgid = getattr(self, "_conn_msgid", None)
         if conn_msgid:
@@ -1148,7 +1158,7 @@ class MainWindow(QMainWindow):
         self._driver_statuses = list(statuses or [])
         self._tab_settings.set_driver_status(self._driver_statuses)
         if driver is None:
-            logger.info("Router driver: none (%s)", "; ".join(f"{s.name}={s.state}" for s in self._driver_statuses))
+            logger.info("Router driver: none (%s)", "; ".join(f"{s.name}={s.state}{'*' if s.detected else ''}" for s in self._driver_statuses))
             return
         if self._quitting or self._paused:
             driver.close()
@@ -1692,6 +1702,7 @@ class MainWindow(QMainWindow):
 
     def _on_session_end(self, _manager=None) -> None:
         self._quitting = True
+        self._session_ending = True
 
     def _retranslate_tray(self) -> None:
         if not hasattr(self, "_act_tray_open"):
@@ -2119,7 +2130,22 @@ class MainWindow(QMainWindow):
     # Lifecycle
     # ------------------------------------------------------------------
 
+    def _confirm_close(self) -> bool:
+        """Хрестик вікна або «Вихід» з незбереженими налаштуваннями: спитати користувача."""
+        if self._session_ending or not self._tab_settings.has_unsaved_changes():
+            return True
+        if not self.isVisible() or self.isMinimized():     # «Вихід» з трея: спершу показати, про що мова
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+        self._tabs.setCurrentWidget(self._tab_settings)
+        return self._tab_settings.confirm_leave()
+
     def closeEvent(self, event) -> None:
+        if not self._confirm_close():
+            self._quitting = False
+            event.ignore()
+            return
         # «Закривати в трей»: вікно ховається, моніторинг і сповіщення тривають (вихід - з меню трея)
         tray = getattr(self, "_tray", None)
         if not self._quitting and tray is not None and bool(self._settings.get("close_to_tray", False)):

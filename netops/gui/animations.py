@@ -8,6 +8,7 @@ gui/animations.py
 - fade_out(...)      - затухання віджета через QGraphicsOpacityEffect;
 - BlurFadeEffect     - розмиття з прозорістю (один клас для меню, інсталятора й екрана першого запуску);
 - MorphText          - побуквене перетікання напису між двома текстами;
+- PulseButton        - головна кнопка, що пульсує, поки від користувача чекають натискання;
 - LiquidToggle       - перемикач «рідинною краплею» між двома варіантами (мови).
 
 Додавання нової анімації: якщо це просто зміна числа в часі - tween(); якщо це малювання -
@@ -16,13 +17,14 @@ gui/animations.py
 """
 from __future__ import annotations
 
+import math
 import random
 from typing import Callable, Optional, Sequence
 
 from PySide6.QtCore import QEasingCurve, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QVariantAnimation, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
-    QGraphicsBlurEffect, QGraphicsOpacityEffect, QSizePolicy, QWidget,
+    QGraphicsBlurEffect, QGraphicsOpacityEffect, QPushButton, QSizePolicy, QWidget,
 )
 
 from netops.gui.theme import Colors, Fonts
@@ -178,6 +180,73 @@ class MorphText(QWidget):
             dy = -14.0 * eased if outgoing else 14.0 * (1.0 - eased)
             painter.drawText(QPoint(int(x), int(baseline + dy)), char)
             x += metrics.horizontalAdvance(char)
+
+
+# ---------------------------------------------------------------------------
+# Кнопка, що пульсує
+# ---------------------------------------------------------------------------
+
+PULSE_MS = 1400          # один удар: темний - яскравий - темний
+
+
+class PulseButton(QPushButton):
+    """Звичайна кнопка зі стилем застосунку; set_pulsing(True) вмикає плавну зміну яскравості фону.
+    Анімація йде, лише поки кнопку видно: на схованій сторінці вона не витрачає процесор."""
+
+    _BRIGHT = QColor("#d63a3a")
+
+    def __init__(self, text: str = "", parent=None) -> None:
+        super().__init__(text, parent)
+        self._pulsing = False
+        self._level = 0.0                 # 0 - звичайний колір, 1 - найяскравіший
+        self._anim = tween(self, PULSE_MS, self._set_phase)
+        self._anim.setLoopCount(-1)
+
+    def is_pulsing(self) -> bool:
+        return self._pulsing
+
+    def set_pulsing(self, on: bool) -> None:
+        if on == self._pulsing:
+            return
+        self._pulsing = on
+        self._sync()
+
+    def _sync(self) -> None:
+        if self._pulsing and self.isVisible():
+            self._anim.start()
+        else:
+            self._anim.stop()
+            self._level = 0.0
+            self.update()
+
+    def _set_phase(self, t: float) -> None:
+        self._level = (1.0 - math.cos(2.0 * math.pi * t)) / 2.0
+        self.update()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._sync()
+
+    def hideEvent(self, event) -> None:
+        super().hideEvent(event)
+        self._sync()
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        if self._level <= 0.0:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        fill = QColor(ACCENT)
+        for channel in ("Red", "Green", "Blue"):
+            low, high = getattr(fill, channel.lower())(), getattr(self._BRIGHT, channel.lower())()
+            getattr(fill, "set" + channel)(round(low + (high - low) * self._level))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(fill)
+        painter.drawRoundedRect(QRectF(self.rect()), 6.0, 6.0)     # радіус кнопок застосунку
+        painter.setFont(self.font())
+        painter.setPen(QColor(Colors.TEXT_PRIMARY))
+        painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.text())
 
 
 # ---------------------------------------------------------------------------
