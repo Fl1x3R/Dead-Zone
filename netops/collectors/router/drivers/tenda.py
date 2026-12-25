@@ -10,7 +10,9 @@ Tenda - неофіційний вебінтерфейс. ЕКСПЕРИМЕНТ�
        GET  /;stok=<stok>/goform/getModules?modules=deviceList
             -> {"data": base64(AES-128-CBC(JSON, key=sign, iv="EU5H62G9ICGRNI43", PKCS#7))}
             JSON: {"deviceList": [{"nodeName", "onlineList": [...], "offlineList": [...], "guestList": [...]}]}
-            клієнт: mac, ip, hostname, connectType ("2.4G" | "5G" | "wire" | "unknow"), rssi, accessNode
+            клієнт: mac, ip, hostname, connectType ("2.4G" | "5G" | "wire" | "unknow"), rssi, accessNode,
+            downSpeed, upSpeed - швидкість зараз, КБ/с (вебінтерфейс ділить на 128 і підписує «Mbps»);
+            лічильників байтів немає
 2. Старі (AC10/AC15 тощо):
        POST /login/Auth  username=admin&password=<md5(пароль)>
        GET  /goform/getQos?modules=onlineList -> {"onlineList": [{"qosListHostname", "qosListMac", ...}]}
@@ -28,7 +30,8 @@ import time
 from typing import List
 
 from netops.collectors.router.drivers.base import (
-    CLIENT_NAMES, CLIENTS, PORTS, ClientInfo, DriverAuthError, DriverError, RouterDriver, normalize_mac,
+    CLIENT_NAMES, CLIENT_TRAFFIC, CLIENTS, PORTS, ClientInfo, DriverAuthError, DriverError, RouterDriver,
+    normalize_mac, parse_number,
 )
 
 _IV = b"EU5H62G9ICGRNI43"     # фіксований IV з вебінтерфейсу Tenda (chunk-common.js)
@@ -37,7 +40,7 @@ _IV = b"EU5H62G9ICGRNI43"     # фіксований IV з вебінтерфе�
 class TendaDriver(RouterDriver):
     name = "tenda"
     title = "Tenda"
-    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS})
+    capabilities = frozenset({CLIENTS, CLIENT_NAMES, PORTS, CLIENT_TRAFFIC})     # трафік - лише нові прошивки
     experimental = True
     requires_login = False         # на старих Tenda пароль адміністратора буває порожнім
 
@@ -203,8 +206,11 @@ def _modern_client(row: dict, active: bool, node_name: str, guest: bool):
     hostname = str(row.get("hostname") or "")
     if normalize_mac(hostname) == mac:                    # імені немає - роутер підставляє MAC
         hostname = ""
+    active = active and not row.get("offline")
+    down, up = (parse_number(row.get(key)) if active else None for key in ("downSpeed", "upSpeed"))
     return ClientInfo(mac=mac, ip="" if ip == "0.0.0.0" else ip, hostname=hostname,
-                      port_name=port, medium=medium, active=active and not row.get("offline"),
+                      port_name=port, medium=medium, active=active,
+                      rx_bps=None if down is None else down * 8192, tx_bps=None if up is None else up * 8192,
                       signal_dbm=rssi if rssi < 0 else None,
                       extra={"manufacturer": row.get("manufacturer", "")} if row.get("manufacturer") not in
                       (None, "", "unknown") else {})

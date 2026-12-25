@@ -60,6 +60,21 @@ def local_ips() -> Set[str]:
     return ips
 
 
+def load_sniff():
+    """
+    scapy.sniff лише з потрібними протоколами. "from scapy.all" вантажить усі протоколи scapy: удвічі більше
+    пам'яті, і кожен пакет розбирається довше. Шари імпортуються до захоплення, інакше scapy їх не розпізнає.
+    """
+    import scapy.arch  # noqa: F401  (вибирає спосіб читання пакетів: Npcap)
+    import scapy.layers.dhcp  # noqa: F401
+    import scapy.layers.inet  # noqa: F401
+    import scapy.layers.l2  # noqa: F401
+    from scapy.data import MANUFDB
+    from scapy.sendrecv import sniff
+    MANUFDB.d.clear()        # база виробників (12 МБ) потрібна scapy лише для друку пакетів
+    return sniff
+
+
 def _is_broadcast(ip: str) -> bool:
     if ip == "255.255.255.255" or ip.endswith(".255"):
         return True
@@ -133,7 +148,7 @@ class PacketCaptureCollector(QThread):
         if not ok:
             self.status_changed.emit(message)
             return
-        from scapy.all import sniff
+        sniff = load_sniff()
 
         self._local = local_ips()
         refreshed = time.monotonic()

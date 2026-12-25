@@ -7,7 +7,7 @@ from PySide6.QtCore import QEasingCurve, QPoint, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen, QRegion
 from PySide6.QtWidgets import QApplication, QDialog
 
-from netops.gui.animations import smoothstep, tween
+from netops.gui.animations import clamp01, ease_out, smoothstep, tween
 from netops.gui.theme import Colors, Fonts
 from netops.i18n import _
 
@@ -27,6 +27,10 @@ def fitted_font(family: str, weight, text: str, size: int, max_width: float, max
     return font
 
 
+_APPEAR_S = 0.35          # поява картки
+_CARD_GONE = 0.3          # частка переходу, за яку картка стискається
+
+
 class LoadingScreen(QDialog):
     """Modal, animated overlay that blocks the main window until startup ends."""
 
@@ -37,6 +41,7 @@ class LoadingScreen(QDialog):
         self._start_time = time.perf_counter()
         self._status = _("Preparing charts and network services…")
         self._mode = "loading"
+        self._card_mode = "loading"      # що було на картці, коли почалось відкриття програми
         self._minimal = minimal
         self._header_title = title
         self._transition_progress = 0.0
@@ -74,6 +79,14 @@ class LoadingScreen(QDialog):
         self.setModal(True)
         top_left = parent.mapToGlobal(QPoint(0, 0))
         self.setGeometry(QRect(top_left, parent.size()))
+
+    def detach(self) -> None:
+        """Лишитися на екрані без вікна програми (воно зараз закриється)."""
+        place = self.geometry()
+        self.setParent(None, Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
+        self.setWindowModality(Qt.WindowModality.NonModal)
+        self.setGeometry(place)
+        self.show()
 
     def showEvent(self, event) -> None:
         parent = self.parentWidget()
@@ -122,8 +135,18 @@ class LoadingScreen(QDialog):
     def _hold_welcome(self) -> None:
         QTimer.singleShot(850, self._start_reveal)
 
+    def dismiss(self) -> None:
+        """Прибрати екран плавно: картка стискається, вікно програми розтискається з її місця."""
+        if self._mode != "loading" or not self.isVisible():
+            self.finish()
+            return
+        self._on_welcome_finished = self.finish
+        self._timer.stop()
+        self._reveal_animation.setDuration(520)
+        self._start_reveal()
+
     def _start_reveal(self) -> None:
-        self._mode = "reveal"
+        self._card_mode, self._mode = self._mode, "reveal"
         self._transition_progress = 0.0
         self._reveal_animation.start()
         self.update()
@@ -146,12 +169,22 @@ class LoadingScreen(QDialog):
             self._paint_reveal(painter)
             return
 
+        # перша поява: картка розтискається
+        shown = ease_out(clamp01((time.perf_counter() - self._start_time) / _APPEAR_S)) if self._mode == "loading" else 1.0
+        self._paint_card(painter, self._mode, self._transition_progress, 0.88 + 0.12 * shown, shown)
+
+    def _paint_card(self, painter: QPainter, mode: str, p: float, scale: float, opacity: float) -> None:
+        """Картка з умістом режиму mode, стиснута до scale навколо середини вікна."""
+        painter.save()
+        painter.setOpacity(opacity)
+        painter.translate(self.width() / 2, self.height() / 2)
+        painter.scale(scale, scale)
+        painter.translate(-self.width() / 2, -self.height() / 2)
         card_width = min(560, self.width() - 64)
         card_height = 180 if self._minimal else 280
-        if self._mode == "welcome":
-            p = self._transition_progress
-            card_width = int(card_width + (min(760, self.width() - 48) - card_width) * p)
-            card_height = int(card_height + (380 - card_height) * p)
+        if mode == "welcome":
+            card_width += (min(760, self.width() - 48) - card_width) * p
+            card_height += (380 - card_height) * p
         card = QRectF(
             (self.width() - card_width) / 2,
             (self.height() - card_height) / 2,
@@ -162,10 +195,25 @@ class LoadingScreen(QDialog):
         painter.setBrush(QColor(Colors.SURFACE_RAISED))
         painter.drawRoundedRect(card, 16, 16)
 
-        if self._mode == "loading":
+        if mode == "loading":
             self._paint_loading_card(painter, card)
-        else:
-            self._paint_welcome_card(painter, card)
+        else:                             # вміст завантаження стискається, привітання розтискається на його місці
+            leaving, coming = clamp01(p / 0.45), clamp01((p - 0.3) / 0.7)
+            self._paint_squeezed(painter, card, 1.0 - 0.25 * leaving, opacity * (1.0 - leaving), self._paint_loading_card)
+            self._paint_squeezed(painter, card, 0.7 + 0.3 * coming, opacity * coming, self._paint_welcome_card)
+        painter.restore()
+
+    @staticmethod
+    def _paint_squeezed(painter: QPainter, card: QRectF, scale: float, opacity: float, paint) -> None:
+        if opacity <= 0.0:
+            return
+        painter.save()
+        painter.setOpacity(opacity)
+        painter.translate(card.center())
+        painter.scale(scale, scale)
+        painter.translate(-card.center())
+        paint(painter, card)
+        painter.restore()
 
     def finish(self) -> None:
         """Immediately stop and close the overlay (e.g. for on-demand reloads)."""
@@ -241,12 +289,11 @@ class LoadingScreen(QDialog):
         painter.drawText(QRectF(card.left() + 24, status_top, card.width() - 48, 48), Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, self._status)
 
     def _paint_welcome_card(self, painter: QPainter, card: QRectF) -> None:
-        p = self._transition_progress
         title = _("WELCOME")
         title_rect = QRectF(card.left() + 32, card.center().y() - 62, card.width() - 64, 88)
         painter.setPen(QColor(Colors.ACCENT))
         painter.setFont(fitted_font(Fonts.DISPLAY, QFont.Weight.ExtraBold, title,
-                                    int(30 + 34 * p), title_rect.width(), title_rect.height()))
+                                    64, title_rect.width(), title_rect.height()))
         painter.drawText(title_rect, Qt.AlignmentFlag.AlignCenter, title)
         subtitle = f"DEAD ZONE · {_('NETWORK MONITOR')}"
         sub_rect = QRectF(card.left() + 24, card.center().y() + 36, card.width() - 48, 34)
@@ -256,7 +303,11 @@ class LoadingScreen(QDialog):
         painter.drawText(sub_rect, Qt.AlignmentFlag.AlignCenter, subtitle)
 
     def _paint_reveal(self, painter: QPainter) -> None:
-        p = self._transition_progress
+        squeezed = clamp01(self._transition_progress / _CARD_GONE)       # спершу картка стискається в точку
+        if squeezed < 1.0:
+            self._paint_card(painter, self._card_mode, 1.0, 1.0 - 0.75 * squeezed, 1.0 - smoothstep(squeezed))
+            return
+        p = (self._transition_progress - _CARD_GONE) / (1.0 - _CARD_GONE)       # далі з неї розтискається програма
         width = 18 + (self.width() * 1.7 - 18) * p
         height = 18 + (self.height() * 1.7 - 18) * p
         opening = QRectF(

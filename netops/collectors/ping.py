@@ -33,6 +33,13 @@ logger = logging.getLogger(__name__)
 _DEFAULT_COUNT = 4
 
 
+# Рядок справжньої відповіді IPv4 будь-якою мовою Windows: «time=14ms TTL=118», «Zeit<1ms TTL=64».
+# «Destination host unreachable» теж починається з «Reply from», і ping рахує його отриманим, але TTL там немає.
+_REPLY_V4 = re.compile(r"[=<]\s*(\d+)\s*[^\s=<\d]{0,6}\s+TTL=", re.IGNORECASE)
+# У відповідях IPv6 TTL не друкується - лише час (англійська, українська, російська Windows)
+_REPLY_V6 = re.compile(r"(?:time|час|время)\s*[<=]\s*(\d+)\s*(?:ms|мс)", re.IGNORECASE)
+
+
 @dataclass
 class _TargetState:
     """Внутрішній стан для розрахунку джитеру за RFC 3550."""
@@ -67,6 +74,7 @@ class PingCollector(BaseCollector):
         """
         super().__init__(interval_s=interval_s, parent=parent)
         self.count = count
+        self.timeout_ms = 2000                    # очікування відповіді на один пакет
         self._targets: Dict[str, str] = targets or {}
         self._states: Dict[str, _TargetState] = {}
 
@@ -100,6 +108,8 @@ class PingCollector(BaseCollector):
         """Один цикл збору: пінг кожної цілі по черзі."""
         for label, ip in list(self._targets.items()):
             rtt_ms, loss_pct, individual_rtts = self._ping(ip)
+            if self._targets.get(label) != ip:
+                continue                          # поки тривав ping, ціль змінили: вимір стосується старої адреси
             # Справжні ICMP-пакети цього циклу: усі запити та стільки відповідей, скільки отримано
             for _ in range(self.count):
                 emit_packet(SELF, ip, "icmp", 74)
@@ -170,22 +180,16 @@ class PingCollector(BaseCollector):
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
         try:
             result = subprocess.run(
-                ["ping", "-n", str(self.count), "-w", "2000", target],
+                ["ping", "-n", str(self.count), "-w", str(self.timeout_ms), target],
                 capture_output=True, text=True, timeout=15,
                 encoding="cp866", errors="ignore",
                 creationflags=flags,
             )
             output = result.stdout + result.stderr
 
-            # --- Парсинг індивідуальних RTT ---
-            # Windows localizes ping output (English, Ukrainian).
-            individual_rtts: List[float] = []
-            for m in re.finditer(
-                r"(?:time|час|время)\s*[<=]\s*(\d+)\s*(?:ms|мс)",
-                output,
-                re.IGNORECASE,
-            ):
-                individual_rtts.append(float(m.group(1)))
+            # --- Індивідуальні RTT: лише справжні відповіді цілі ---
+            found = _REPLY_V4.findall(output) or (_REPLY_V6.findall(output) if ":" in target else [])
+            individual_rtts: List[float] = [float(value) for value in found][:self.count]
 
             # --- Парсинг середнього RTT ---
             rtt_match = re.search(
@@ -194,7 +198,7 @@ class PingCollector(BaseCollector):
                 re.IGNORECASE,
             )
             rtt_ms: Optional[float] = None
-            if rtt_match:
+            if rtt_match and individual_rtts:
                 for grp in rtt_match.groups():
                     if grp is not None:
                         rtt_ms = float(grp)
@@ -204,15 +208,8 @@ class PingCollector(BaseCollector):
             if rtt_ms is None and individual_rtts:
                 rtt_ms = sum(individual_rtts) / len(individual_rtts)
 
-            # --- Парсинг Loss ---
-            loss_match = re.search(
-                r"(\d+(?:[.,]\d+)?)%\s*(?:втрат\w*|потер\w*|loss)",
-                output,
-                re.IGNORECASE,
-            )
-            loss_pct = float(loss_match.group(1).replace(",", ".")) if loss_match else (
-                0.0 if rtt_ms is not None else 100.0
-            )
+            # Втрати - за справжніми відповідями, а не за підсумком ping: у ньому «вузол недосяжний» - отримано
+            loss_pct = round(100.0 * (1 - len(individual_rtts) / max(1, self.count)), 1)
 
             return rtt_ms, loss_pct, individual_rtts
 

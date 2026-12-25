@@ -57,12 +57,13 @@ def test_device_popups_follow_mode_and_trust(win):
     calls = win._tray.calls
     discovered = Event(level=EventLevel.INFO, event_type=EventType.NODE_DISCOVERED, obj_id=MAC, description="x")
 
-    # 1) Типово «новий пристрій» - лише журнал
+    # 1) Режим «Лише журнал» - не спливає
+    _modes(win, device_new="log")
     win._notify_tray(discovered)
     assert calls == []
 
-    # 2) Режим «Сповіщення» + «лише незнайомі», пристрій не свій - спливає
-    _modes(win, device_new="popup")
+    # 2) Типово (з 0.7.0 - «Сповіщення») + «лише незнайомі», пристрій не свій - спливає
+    win._settings.set("notifications", None)
     win._settings.set("notify_only_unknown_devices", True)
     win._notify_tray(discovered)
     assert len(calls) == 1 and calls[0][2] == QSystemTrayIcon.MessageIcon.Information

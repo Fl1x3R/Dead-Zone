@@ -36,7 +36,7 @@ SOUND_OFF = "off"
 SOUNDS = (SOUND_DEADZONE, SOUND_WINDOWS, SOUND_OFF)
 
 # Категорії в порядку показу в налаштуваннях
-CATEGORIES = ("device_new", "device_online", "device_offline", "link_load", "latency", "loss",
+CATEGORIES = ("device_new", "device_online", "device_offline", "device_watch", "link_load", "latency", "loss",
               "data_usage", "anomaly", "speedtest", "system")
 _DEVICE_CATEGORIES = {"device_new", "device_online"}
 
@@ -45,6 +45,7 @@ CATEGORY_TITLES = {
     "device_new":     N_("New device"),
     "device_online":  N_("Device back online"),
     "device_offline": N_("Device lost"),
+    "device_watch":   N_("Watched device"),
     "link_load":      N_("Links and failures"),
     "latency":        N_("High latency"),
     "loss":           N_("Packet loss"),
@@ -58,6 +59,7 @@ _CATEGORY_OF_TYPE: Dict[EventType, str] = {
     EventType.NODE_DISCOVERED: "device_new",
     EventType.NODE_ONLINE:     "device_online",
     EventType.NODE_OFFLINE:    "device_offline",
+    EventType.WATCH:           "device_watch",
     EventType.LINK_UP:         "link_load",
     EventType.LINK_DOWN:       "link_load",
     EventType.LINK_WARNING:    "link_load",
@@ -72,12 +74,13 @@ _CATEGORY_OF_TYPE: Dict[EventType, str] = {
     EventType.SYSTEM:          "system",
 }
 
-# Типові значення відтворюють поведінку до 0.4.4: про пристрої - лише журнал, проблеми - сповіщення
+# Проблеми й нові незнайомі пристрої - сповіщення, решта - лише журнал (новий пристрій спливає з 0.7.0)
 DEFAULT_NOTIFICATIONS: Dict[str, Any] = {
     "modes": {
-        "device_new":     MODE_LOG,
+        "device_new":     MODE_POPUP,
         "device_online":  MODE_LOG,
         "device_offline": MODE_POPUP,
+        "device_watch":   MODE_POPUP,
         "link_load":      MODE_POPUP,
         "latency":        MODE_POPUP,
         "loss":           MODE_POPUP,
@@ -93,6 +96,22 @@ DEFAULT_NOTIFICATIONS: Dict[str, Any] = {
     "loss_warn_pct": 3,
     "loss_crit_pct": 15,
 }
+
+
+def upgrade_modes(modes: Dict[str, str]) -> Dict[str, str]:
+    """
+    Режими, збережені до 0.7.0 (без "device_watch"). Якщо всі збережені режими
+    збігаються з типовими, це означає, що користувач нічого не вибирав: він отримує нове типове значення
+    для нових пристроїв. Якщо змінено хоч щось - вибір лишається як є.
+    """
+    if "device_watch" in modes:
+        return modes
+    before = {**DEFAULT_NOTIFICATIONS["modes"], "device_new": MODE_LOG}
+    del before["device_watch"]
+    upgraded = {**modes, "device_watch": MODE_POPUP}
+    if all(before.get(key) == mode for key, mode in modes.items()):   # у файлах до 0.5.0 немає "anomaly"
+        upgraded["device_new"] = MODE_POPUP
+    return upgraded
 
 
 def category_of(event: Event) -> str:
@@ -167,6 +186,8 @@ class NotificationPolicy:
             return False
         if in_quiet_hours(self.config, now or datetime.now()):
             return False
+        if category == "device_watch":
+            return True                    # і «зник», і «знову відповідає»: за ним просили стежити
         if category in _DEVICE_CATEGORIES:
             return not (self.only_unknown_devices and trusted)
         return event.level in (EventLevel.WARNING, EventLevel.CRITICAL)

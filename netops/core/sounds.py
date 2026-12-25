@@ -1,7 +1,7 @@
 """
 core/sounds.py
 ==============
-Власні звуки сповіщень: попередження і критична подія (assets/sounds/*.wav).
+Власні звуки: попередження, критична подія і запитання про незбережені зміни (assets/sounds/*.wav).
 
 Звук грає winsound зі стандартної бібліотеки, асинхронно. Кілька подій поспіль дають один сигнал,
 але критична подія чутна й одразу після попередження. Подія рівня INFO звуку не має.
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ctypes
 import logging
+import os
 import time
 from pathlib import Path
 from typing import Callable, Optional
@@ -23,6 +24,9 @@ SOUND_FILES = {
     EventLevel.WARNING:  SOUNDS_DIR / "warning.wav",
     EventLevel.CRITICAL: SOUNDS_DIR / "critical.wav",
 }
+QUESTION_FILE = SOUNDS_DIR / "question.wav"
+# Звук, який Windows бере для звичайного сповіщення, - у схемі звуків користувача
+_WINDOWS_SOUND_KEY = r"AppEvents\Schemes\Apps\.Default\Notification.Default\.Current"
 _RANK = {EventLevel.WARNING: 1, EventLevel.CRITICAL: 2}
 MIN_INTERVAL_S = 5.0
 
@@ -46,9 +50,33 @@ def _user_state() -> Optional[int]:
     return None
 
 
+def _windows_sound_path() -> Optional[Path]:
+    """Файл стандартного звуку сповіщень Windows; None - у схемі звуків вибрано «(Немає)»."""
+    try:
+        import winreg
+        value = winreg.QueryValue(winreg.HKEY_CURRENT_USER, _WINDOWS_SOUND_KEY)
+    except (ImportError, OSError):
+        return None
+    path = Path(os.path.expandvars(value)) if value else None
+    return path if path is not None and path.is_file() else None
+
+
 def preview(level: EventLevel) -> bool:
     """Програти звук рівня одразу (кнопки в налаштуваннях)."""
-    path = SOUND_FILES.get(level)
+    return _play(SOUND_FILES.get(level))
+
+
+def preview_windows() -> bool:
+    """Програти стандартний звук сповіщень Windows (кнопки в налаштуваннях)."""
+    return _play(_windows_sound_path())
+
+
+def play_question() -> bool:
+    """Звук меню «Незбережені зміни»."""
+    return _play(QUESTION_FILE)
+
+
+def _play(path: Optional[Path]) -> bool:
     if path is None:
         return False
     try:

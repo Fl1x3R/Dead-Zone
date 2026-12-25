@@ -1,29 +1,31 @@
 """
 gui/recommendations.py
 ======================
-Вкладка «Рекомендації» — реальні поради щодо оптимізації мережі
-(джерело: Google networking best practices) + промо власного
-аналізатора Dead Zone Optimizer.
+Вкладка «Рекомендації»: показники мережі, поради за її аналізом (кожна - окрема картка), Dead Zone Optimizer
+і загальні поради з галузевих настанов. Картки - у стилі дашборду (gui/cards.py).
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QBoxLayout, QDialog, QFileDialog, QFrame, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton,
-    QScrollArea, QSizePolicy, QVBoxLayout, QWidget, QGraphicsDropShadowEffect,
+    QBoxLayout, QDialog, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QInputDialog, QLabel, QMenu, QMessageBox,
+    QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
-from netops.analysis.graph import NetworkGraph
-from netops.analysis.recommendations import RecommendationEngine
+from netops.analysis.graph import _INTERNET_NODE_ID, NetworkGraph
+from netops.analysis.recommendations import Advice, RecommendationEngine, _mbps
 from netops.analysis.report import (
     build_period_report, export_csv, export_html, export_pdf_from_html, export_period_csv, export_period_html,
 )
 from netops.gui import hints
+from netops.gui.animations import squeeze_change
+from netops.gui.cards import NAME_STYLE, NOTE_STYLE, TITLE_STYLE, Card, card_style
+from netops.gui.dashboard import _KpiCard
 from netops.gui.flow_layout import FlowLayout
+from netops.gui.theme import Colors, Icons
 from netops.i18n import N_, _
 
 
@@ -120,75 +122,93 @@ _ANALYSIS_HINT = N_(
 )
 
 
+_WIDE_PX = 900          # від цієї ширини загальні поради йдуть у два стовпці, а показники - в один рядок
+_ADVICE_TITLES = {
+    "overload":  N_("Overloaded link"),
+    "bandwidth": N_("Internet bandwidth"),
+    "failure":   N_("Single point of failure"),
+    "backup":    N_("No backup uplink"),
+    "transit":   N_("Busiest node"),
+    "insight":   N_("Wi-Fi, DNS and forecast"),
+}
+_LEVEL_COLORS = {"info": Colors.BORDER, "warning": Colors.WARNING, "critical": Colors.CRITICAL}
+
+_BTN_STYLE = """
+    QPushButton { background: %s; color: #CAC9C9; border: 1px solid %s; border-radius: 6px;
+                  font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 12px; padding: 0 16px; }
+    QPushButton:hover { background: #a62121; border-color: #a62121; }
+    QPushButton:pressed { background: #5c0a0a; }
+"""
+_BTN_PRIMARY, _BTN_PLAIN = _BTN_STYLE % ("#8A0F0F", "#8A0F0F"), _BTN_STYLE % (Colors.APP_BG, Colors.BORDER)
+
+
+class _AdviceCard(QFrame):
+    """Одна порада за аналізом мережі: смужка кольору важливості, тема й текст."""
+
+    def __init__(self, advice: Advice, parent=None) -> None:
+        super().__init__(parent)
+        color = _LEVEL_COLORS[advice.level]
+        self.setObjectName("adviceCard")
+        self.setStyleSheet(f"QFrame#adviceCard {{ background-color: {Colors.APP_BG}; border: 1px solid #3a3b3d; "
+                           f"border-left: 4px solid {color}; border-radius: 6px; }}")
+        lyt = QVBoxLayout(self)
+        lyt.setContentsMargins(12, 8, 12, 9)
+        lyt.setSpacing(3)
+        title = QLabel(_(_ADVICE_TITLES[advice.kind]))
+        title.setStyleSheet(NOTE_STYLE + f"color: {color}; font-weight: 700;")
+        lyt.addWidget(title)
+        text = QLabel(advice.text)
+        text.setTextFormat(Qt.TextFormat.PlainText)     # імена пристроїв і мереж Wi-Fi задають не ми
+        text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        text.setWordWrap(True)
+        text.setStyleSheet(NAME_STYLE + "font-size: 12px;")
+        lyt.addWidget(text)
+
+
 class _RecommendationCard(QFrame):
-    """Картка однієї рекомендації у стилі дашборду."""
+    """Картка однієї загальної рекомендації у стилі дашборду."""
 
     def __init__(self, icon: str, color: str, title: str, body: str, source: str, parent=None) -> None:
         """title і body - англійські msgid (перекладаються під час показу), source - назва джерела."""
         super().__init__(parent)
         self._title, self._body, self._source = title, body, source
         self.setObjectName("recCard")
-        self.setStyleSheet(f"""
-            QFrame#recCard {{
-                background-color: #252627;
-                border: 1px solid #969696;
-                border-left: 4px solid {color};
-                border-radius: 8px;
-            }}
-        """)
+        self.setStyleSheet(card_style("recCard", color))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        shadow = QGraphicsDropShadowEffect(self)
-        shadow.setBlurRadius(12)
-        shadow.setOffset(0, 2)
-        shadow.setColor(QColor(0, 0, 0, 80))
-        self.setGraphicsEffect(shadow)
-
         lyt = QVBoxLayout(self)
-        lyt.setContentsMargins(14, 10, 14, 10)
-        lyt.setSpacing(6)
+        lyt.setContentsMargins(12, 9, 12, 9)
+        lyt.setSpacing(5)
 
-        # Заголовок
         title_row = QHBoxLayout()
         title_row.setSpacing(8)
-        # Бейдж з абревіатурою: ширина за текстом (раніше фіксовані 26 px обрізали «RTT» до «RT»)
+        # Бейдж з абревіатурою: ширина за текстом; колір теми - лише в рамці, бо темні тони на фоні не читаються
         icon_lbl = QLabel(icon)
         icon_lbl.setObjectName("recBadge")
         icon_lbl.setStyleSheet(
-            f"QLabel#recBadge {{ color: {color}; font-size: 10px; font-weight: 800; "
+            f"QLabel#recBadge {{ color: {Colors.TEXT}; font-size: 10px; font-weight: 800; "
             f"font-family: 'Montserrat', sans-serif; background: transparent; "
             f"border: 1px solid {color}; border-radius: 4px; padding: 1px 5px; }}"
         )
         icon_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         icon_lbl.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         title_row.addWidget(icon_lbl, alignment=Qt.AlignmentFlag.AlignTop)
-        self._title_lbl = title_lbl = QLabel(_(title))
-        title_lbl.setStyleSheet(
-            "color: #CAC9C9; font-size: 13px; font-weight: 800; "
-            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-        )
-        title_lbl.setWordWrap(True)
-        title_row.addWidget(title_lbl, stretch=1)
+        self._title_lbl = QLabel(_(title))
+        self._title_lbl.setStyleSheet(NAME_STYLE + "font-weight: 800;")
+        self._title_lbl.setWordWrap(True)
+        title_row.addWidget(self._title_lbl, stretch=1)
         lyt.addLayout(title_row)
 
-        # Тіло
-        self._body_lbl = body_lbl = QLabel(_(body))
-        body_lbl.setStyleSheet(
-            "color: #CAC9C9; font-size: 12px; font-weight: 500; "
-            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-        )
-        body_lbl.setWordWrap(True)
-        body_lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
-        lyt.addWidget(body_lbl)
+        self._body_lbl = QLabel(_(body))
+        self._body_lbl.setStyleSheet(NAME_STYLE + "font-size: 12px; font-weight: 500;")
+        self._body_lbl.setWordWrap(True)
+        self._body_lbl.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        lyt.addWidget(self._body_lbl, stretch=1)
 
-        # Джерело
-        self._src_lbl = src_lbl = QLabel(_("Source: {source}").format(source=source))
-        src_lbl.setStyleSheet(
-            "color: #737373; font-size: 10px; font-weight: 600; "
-            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-        )
-        src_lbl.setWordWrap(True)
-        lyt.addWidget(src_lbl)
+        self._src_lbl = QLabel(_("Source: {source}").format(source=source))
+        self._src_lbl.setStyleSheet(NOTE_STYLE + f"color: {Colors.TEXT_MUTED}; font-size: 10px;")
+        self._src_lbl.setWordWrap(True)
+        lyt.addWidget(self._src_lbl)
 
     def retranslate(self) -> None:
         """Підставити тексти картки активною мовою."""
@@ -206,34 +226,22 @@ class _OptimizerPromoCard(QFrame):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("promoCard")
-        self.setStyleSheet("""
-            QFrame#promoCard {
-                background-color: #252627;
-                border: 1px solid #8A0F0F;
-                border-radius: 12px;
-            }
-        """)
-
-        shadow = QGraphicsDropShadowEffect(self)
-        shadow.setBlurRadius(24)
-        shadow.setOffset(0, 4)
-        shadow.setColor(QColor(138, 15, 15, 60))
-        self.setGraphicsEffect(shadow)
+        self.setStyleSheet(card_style("promoCard", "#8A0F0F"))
 
         lyt = QBoxLayout(QBoxLayout.Direction.LeftToRight, self)
         self._row = lyt
         self.setMinimumWidth(1)            # на вузькому вікні кнопка переходить під текст (resizeEvent)
-        lyt.setContentsMargins(20, 16, 20, 16)
+        lyt.setContentsMargins(16, 10, 16, 10)
         lyt.setSpacing(16)
 
         # Ліва частина — текст
         text_lyt = QVBoxLayout()
-        text_lyt.setSpacing(6)
+        text_lyt.setSpacing(3)
 
         badge = QLabel("DEAD ZONE OPTIMIZER")
         badge.setWordWrap(True)
         badge.setStyleSheet(
-            "color: #8A0F0F; font-size: 11px; font-weight: 800; "
+            "color: #c01414; font-size: 10px; font-weight: 800; "
             "letter-spacing: 2px; font-family: 'Montserrat', sans-serif; "
             "background: transparent; border: none;"
         )
@@ -241,7 +249,7 @@ class _OptimizerPromoCard(QFrame):
 
         self._promo_title = title = QLabel(_("Automatic network analyzer and optimizer"))
         title.setStyleSheet(
-            "color: #CAC9C9; font-size: 15px; font-weight: 800; "
+            "color: #CAC9C9; font-size: 13px; font-weight: 800; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         title.setWordWrap(True)
@@ -249,7 +257,7 @@ class _OptimizerPromoCard(QFrame):
 
         self._promo_desc = desc = QLabel(_("Deep topology analysis, detection of bottlenecks and single points of failure, automatic QoS setup and personal recommendations based on your real network data."))
         desc.setStyleSheet(
-            "color: #737373; font-size: 12px; font-weight: 500; "
+            "color: #969696; font-size: 11px; font-weight: 500; "
             "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
         )
         desc.setWordWrap(True)
@@ -273,16 +281,16 @@ class _OptimizerPromoCard(QFrame):
         self._btn_download = QPushButton(_("Download\nOptimizer"))
         self._btn_download.setObjectName("btnDownloadOptimizer")
         self._btn_download.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_download.setFixedSize(160, 60)
+        self._btn_download.setFixedSize(150, 46)
         self._btn_download.setStyleSheet("""
             QPushButton#btnDownloadOptimizer {
                 background: #8A0F0F;
                 color: #CAC9C9;
-                border: 1px solid #969696;
-                border-radius: 10px;
+                border: none;
+                border-radius: 6px;
                 font-family: 'Montserrat', sans-serif;
-                font-size: 13px;
-                font-weight: 800;
+                font-size: 12px;
+                font-weight: 700;
             }
             QPushButton#btnDownloadOptimizer:hover {
                 background: #a62121;
@@ -370,47 +378,30 @@ class RecommendationsTab(QWidget):
         scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
-        content = QWidget()
+        self._content = content = QWidget()
         content.setStyleSheet("background: transparent;")
         lyt = QVBoxLayout(content)
-        lyt.setContentsMargins(20, 16, 20, 20)
-        lyt.setSpacing(14)
+        lyt.setContentsMargins(12, 12, 12, 16)
+        lyt.setSpacing(10)
 
         # ── Заголовок ───────────────────────────────────────────────────
         header_row = FlowLayout(spacing=8)
         # Кнопки переносяться на новий рядок, якщо вікно вузьке (FlowLayout)
 
         self._btn_analyze = QPushButton(_("Analyze Network"))
-        self._btn_analyze.setObjectName("btnAnalyzeNetwork")
-        self._btn_analyze.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_analyze.setFixedHeight(34)
-        self._btn_analyze.setStyleSheet("""
-            QPushButton#btnAnalyzeNetwork {
-                background: rgba(138, 15, 15, 64);
-                color: #CAC9C9;
-                border: 1px solid #969696;
-                border-radius: 8px;
-                font-family: 'Montserrat', sans-serif;
-                font-weight: 700;
-                font-size: 12px;
-                padding: 0 16px;
-            }
-            QPushButton#btnAnalyzeNetwork:hover {
-                background: #8A0F0F;
-            }
-        """)
-        self._btn_analyze.clicked.connect(self._run_analysis)
+        self._btn_analyze.setStyleSheet(_BTN_PRIMARY)
+        self._btn_analyze.clicked.connect(lambda: self._squeeze(self._run_analysis))
         header_row.addWidget(self._btn_analyze)
 
-        btn_style = (
-            "QPushButton { background: rgba(138, 15, 15, 64); color: #CAC9C9; border: 1px solid #969696; "
-            "border-radius: 8px; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 12px; "
-            "padding: 0 14px; } QPushButton:hover { background: #8A0F0F; }"
-        )
         self._btn_what_if = QPushButton(_("Test"))
-        self._btn_what_if.setFixedHeight(34)
-        self._btn_what_if.setStyleSheet(btn_style)
+        self._btn_what_if.setStyleSheet(_BTN_PLAIN)
         self._what_if_menu = QMenu(self._btn_what_if)
+        self._what_if_menu.setStyleSheet(f"""
+            QMenu {{ background: {Colors.APP_BG}; color: {Colors.TEXT_PRIMARY}; border: 1px solid {Colors.BORDER}; }}
+            QMenu::item {{ padding: 6px 28px 6px 10px; }}
+            QMenu::item:selected {{ background: #8A0F0F; }}
+            QMenu::item:disabled {{ color: {Colors.TEXT_MUTED}; background: transparent; }}
+        """)
         self._act_link = self._what_if_menu.addAction("", self._run_what_if)
         self._act_node = self._what_if_menu.addAction("", self._run_what_if_node)
         self._what_if_menu.addSeparator()
@@ -422,41 +413,41 @@ class RecommendationsTab(QWidget):
         header_row.addWidget(self._btn_what_if)
 
         self._btn_export = QPushButton(_("Export report"))
-        self._btn_export.setFixedHeight(34)
-        self._btn_export.setStyleSheet(btn_style)
+        self._btn_export.setStyleSheet(_BTN_PLAIN)
         self._btn_export.clicked.connect(self._export_report)
         header_row.addWidget(self._btn_export)
         for btn in (self._btn_analyze, self._btn_what_if, self._btn_export):
+            btn.setFixedHeight(34)
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.setMinimumWidth(1)         # дуже вузьке вікно: кнопка вужчає, а не вилазить за край
         lyt.addLayout(header_row)
 
-        # Результат авто-аналізу (з нашого движка)
-        self._analysis_frame = QFrame()
-        self._analysis_frame.setObjectName("analysisFrame")
-        self._analysis_frame.setStyleSheet("""
-            QFrame#analysisFrame {
-                background: #252627;
-                border: 1px solid #969696;
-                border-radius: 8px;
-            }
-        """)
-        analysis_lyt = QVBoxLayout(self._analysis_frame)
-        analysis_lyt.setContentsMargins(14, 10, 14, 10)
-        self._lbl_analysis_title = QLabel(_("Your network analysis"))
-        self._lbl_analysis_title.setStyleSheet(
-            "color: #969696; font-size: 12px; font-weight: 800; "
-            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-        )
-        analysis_lyt.addWidget(self._lbl_analysis_title)
-        self._analysis_state = "hint"   # hint | ok | custom
+        # ── Показники мережі ────────────────────────────────────────────
+        self._kpi_flow = _KpiCard("", Colors.RX, Icons.INTERNET)
+        self._kpi_routes = _KpiCard("", Colors.BORDER, Icons.TOPOLOGY)
+        self._kpi_spof = _KpiCard("", Colors.CRITICAL, Icons.LOSS)
+        self._kpi_advice = _KpiCard("", Colors.WARNING, Icons.UTILIZATION)
+        self._kpis = (self._kpi_flow, self._kpi_routes, self._kpi_spof, self._kpi_advice)
+        self._kpi_grid = QGridLayout()
+        self._kpi_grid.setSpacing(8)
+        for card in self._kpis:
+            card.setMinimumWidth(1)        # на вузькому вікні картка вужчає, а не розпирає сторінку
+        lyt.addLayout(self._kpi_grid)
+
+        # ── Аналіз мережі: підказка чи результат «що, якби» текстом, поради - картками ───────────
+        self._analysis_frame = Card(Icons.TOPOLOGY)
+        self._lbl_analysis_title = self._analysis_frame.title
+        self._analysis_state = "hint"   # hint | ok | advice | custom
         self._analysis_render = None    # для custom: функція () -> текст (перераховується при зміні мови)
         self._lbl_analysis_body = QLabel(_(_ANALYSIS_HINT))
-        self._lbl_analysis_body.setStyleSheet(
-            "color: #737373; font-size: 11px; font-weight: 500; "
-            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-        )
+        self._lbl_analysis_body.setTextFormat(Qt.TextFormat.PlainText)
+        self._lbl_analysis_body.setStyleSheet(NOTE_STYLE)
         self._lbl_analysis_body.setWordWrap(True)
-        analysis_lyt.addWidget(self._lbl_analysis_body)
+        self._analysis_frame.body.addWidget(self._lbl_analysis_body)
+        self._advice_lyt = QVBoxLayout()
+        self._advice_lyt.setSpacing(6)
+        self._analysis_frame.body.addLayout(self._advice_lyt)
+        self._advice_cards: list = []
         lyt.addWidget(self._analysis_frame)
 
         hints.attach(self._btn_analyze, N_("Analyze network\nCheck links, bottlenecks, Wi-Fi, DNS and the forecast and list advice."))
@@ -467,11 +458,7 @@ class RecommendationsTab(QWidget):
         # ── Промо-картка Optimizer ──────────────────────────────────────
         self._sep_tools = sep_lbl2 = QLabel(_("DEAD ZONE TOOLS"))
         sep_lbl2.setWordWrap(True)
-        sep_lbl2.setStyleSheet(
-            "color: #737373; font-size: 10px; font-weight: 800; "
-            "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
-            "background: transparent; border: none;"
-        )
+        sep_lbl2.setStyleSheet(TITLE_STYLE + "font-size: 11px; letter-spacing: 1px;")
         lyt.addWidget(sep_lbl2)
         self._promo = _OptimizerPromoCard()
         hints.attach(self._promo, N_("Dead Zone Optimizer\nA separate program with extra tools, downloaded only when you ask."))
@@ -480,15 +467,13 @@ class RecommendationsTab(QWidget):
         # ── Розділювач ───────────────────────────────────────────────────
         self._sep_best = sep_lbl = QLabel(_("GENERAL RECOMMENDATIONS (BEST PRACTICES)"))
         sep_lbl.setWordWrap(True)
-        sep_lbl.setStyleSheet(
-            "color: #737373; font-size: 10px; font-weight: 800; "
-            "letter-spacing: 1px; font-family: 'Montserrat', sans-serif; "
-            "background: transparent; border: none;"
-        )
+        sep_lbl.setStyleSheet(TITLE_STYLE + "font-size: 11px; letter-spacing: 1px;")
         lyt.addWidget(sep_lbl)
 
         # ── Картки рекомендацій ─────────────────────────────────────────
         self._cards = []
+        self._cards_grid = QGridLayout()
+        self._cards_grid.setSpacing(8)
         for rec in _RECOMMENDATIONS:
             card = _RecommendationCard(
                 icon=rec["icon"],
@@ -499,11 +484,58 @@ class RecommendationsTab(QWidget):
             )
             hints.attach(card, N_("Best practice\nGeneral advice from industry guidance; it does not depend on your network."))
             self._cards.append(card)
-            lyt.addWidget(card)
+        lyt.addLayout(self._cards_grid)
+        self._wide = None
+        self._arrange(False)
+        self._retranslate_analysis()
 
         lyt.addStretch()
         scroll.setWidget(content)
         root.addWidget(scroll)
+
+    def _arrange(self, wide: bool) -> None:
+        """Розкласти картки: широко - загальні поради у два стовпці, вузько - в один."""
+        if wide == self._wide:
+            return
+        self._wide = wide
+        kpi_cols, cols, last = (4, 2, len(self._cards) - 1) if wide else (2, 1, -1)
+        for grid, cards, count in ((self._kpi_grid, self._kpis, kpi_cols), (self._cards_grid, self._cards, cols)):
+            for card in cards:
+                grid.removeWidget(card)
+            for col in range(4):
+                grid.setColumnStretch(col, 1 if col < count else 0)
+            for i, card in enumerate(cards):
+                alone = cards is self._cards and i == last and i % 2 == 0      # непарна остання - на всю ширину
+                grid.addWidget(card, i // count, i % count, 1, 2 if alone else 1)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._arrange(event.size().width() >= _WIDE_PX)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._refresh_kpis()
+
+    def _refresh_kpis(self) -> None:
+        """Показники поточного графа; чого програма ще не знає - «—», а не нуль."""
+        gateway = self._graph.gateway_id and self._graph.get_node(self._graph.gateway_id)
+        internet = gateway and self._graph.get_node(_INTERNET_NODE_ID)
+        data = self._graph.network_summary() if gateway else {}
+        flow = data.get("flow_bps") if internet else None
+        extra = ", ".join(f"+ {node.display_name()}" for node in self._graph.virtual_nodes())   # уявні вузли враховано
+        self._kpi_flow.set_value("—" if flow is None else _mbps(flow), extra)
+        self._kpi_routes.set_value(str(data["routes"]) if internet else "—", extra)
+        self._kpi_spof.set_value(str(data["spof"]) if gateway else "—", extra)
+        self._kpi_spof.set_color(Colors.CRITICAL if data.get("spof") else Colors.BORDER)      # нуль - це добре
+        known = self._analysis_state in ("ok", "advice")
+        self._kpi_advice.set_value(str(len(self._advice_cards)) if known else "—")
+
+    def _retranslate_analysis(self) -> None:
+        self._kpi_flow.set_title(_("Internet bandwidth"))
+        self._kpi_routes.set_title(_("Routes to the internet"))
+        self._kpi_spof.set_title(_("Points of failure"))
+        self._kpi_advice.set_title(_("Advice"))
+        self._lbl_analysis_title.setText(_("Your network analysis"))
 
     def retranslate_ui(self) -> None:
         """Перекласти текстові елементи вкладки рекомендацій."""
@@ -511,36 +543,52 @@ class RecommendationsTab(QWidget):
         self._btn_what_if.setText(_("Test"))
         self._retranslate_what_if()
         self._btn_export.setText(_("Export report"))
-        self._lbl_analysis_title.setText(_("Your network analysis"))
-        if self._analysis_state == "hint":
+        self._retranslate_analysis()
+        if self._analysis_state in ("ok", "advice"):
+            self._run_analysis()                       # тексти порад складаються мовою інтерфейсу
+        elif self._analysis_state == "hint":
             self._lbl_analysis_body.setText(_(_ANALYSIS_HINT))
-        elif self._analysis_state == "ok":
-            self._lbl_analysis_body.setText(_("No problems found. The network is operating normally."))
-        elif self._analysis_render is not None:
-            self._lbl_analysis_body.setText(self._analysis_render())   # аналіз або «що, якби» активною мовою
+        else:
+            self._lbl_analysis_body.setText(self._analysis_render())
+        self._refresh_kpis()
         self._sep_best.setText(_("GENERAL RECOMMENDATIONS (BEST PRACTICES)"))
         self._sep_tools.setText(_("DEAD ZONE TOOLS"))
         for card in self._cards:
             card.retranslate()
         self._promo.retranslate()
 
-    def _show_analysis(self, color: str) -> None:
+    def _show_text(self, state: str, text: str, color: str = "", render=None) -> None:
+        """Показати в блоці аналізу текст (підказка, «проблем немає», результат «що, якби») замість карток порад."""
+        self._analysis_state, self._analysis_render = state, render
+        self._set_advice([])
+        self._lbl_analysis_body.setText(text)
         self._lbl_analysis_body.setStyleSheet(
-            f"color: {color}; font-size: 11px; font-weight: 600; "
-            "font-family: 'Montserrat', sans-serif; background: transparent; border: none;"
-        )
+            NAME_STYLE + f"color: {color}; font-size: 12px;" if color else NOTE_STYLE)
+        self._refresh_kpis()
+
+    def _set_advice(self, advice: list) -> None:
+        for card in self._advice_cards:
+            self._advice_lyt.removeWidget(card)
+            card.hide()
+            card.deleteLater()
+        self._advice_cards = [_AdviceCard(item) for item in advice]
+        for card in self._advice_cards:
+            self._advice_lyt.addWidget(card)
+        self._lbl_analysis_body.setVisible(not advice)
+
+    def _squeeze(self, change) -> None:
+        """Новий результат змінює висоту блоку й зсуває все під ним - уся сторінка переходить плавно."""
+        squeeze_change(self, change, depth=0.04)
 
     def _run_analysis(self) -> None:
-        """Запустити власний аналізатор і показати результат."""
-        if self._engine.get_recommendations():
-            self._analysis_state = "custom"
-            self._analysis_render = lambda: "\n".join(f"• {r}" for r in self._engine.get_recommendations())
-            self._lbl_analysis_body.setText(self._analysis_render())
-            self._show_analysis("#e0c00e")
-        else:
-            self._analysis_state = "ok"
-            self._lbl_analysis_body.setText(_("No problems found. The network is operating normally."))
-            self._show_analysis("#00cd0e")
+        """Запустити власний аналізатор і показати поради картками."""
+        advice = self._engine.get_advice()
+        if not advice:
+            self._show_text("ok", _("No problems found. The network is operating normally."), Colors.SUCCESS)
+            return
+        self._analysis_state, self._analysis_render = "advice", None
+        self._set_advice(advice)
+        self._refresh_kpis()
 
     def _run_what_if(self) -> None:
         """Режим «що, якби»: ємність додаткового каналу на найслабшому місці (F-2.6, T-8)."""
@@ -562,10 +610,10 @@ class RecommendationsTab(QWidget):
         if not ok:
             return
         extra_bps = mbps * 1e6
-        self._analysis_state = "custom"
-        self._analysis_render = lambda: self._engine.what_if_text(src, dst, extra_bps)
-        self._lbl_analysis_body.setText(self._analysis_render())
-        self._show_analysis("#e0c00e")
+        self._show_what_if(lambda: self._engine.what_if_text(src, dst, extra_bps))
+
+    def _show_what_if(self, render) -> None:
+        self._squeeze(lambda: self._show_text("custom", render(), Colors.TEXT, render))
 
     def set_insights(self, providers: list) -> None:
         """Поради від головного вікна: Wi-Fi, DNS, прогноз заповнення каналу (0.5.0)."""
@@ -610,17 +658,12 @@ class RecommendationsTab(QWidget):
             return
         after = self._graph.network_summary()
         name = self._graph.get_node(node_id).display_name()
-        self._analysis_state = "custom"
-        self._analysis_render = lambda: self._engine.what_if_node_text(name, before, after)
-        self._lbl_analysis_body.setText(self._analysis_render())
-        self._show_analysis("#e0c00e")
+        self._show_what_if(lambda: self._engine.what_if_node_text(name, before, after))
         self.graph_changed.emit()
 
     def _clear_what_if(self) -> None:
         if self._graph.clear_virtual():
-            self._analysis_state = "hint"
-            self._lbl_analysis_body.setText(_(_ANALYSIS_HINT))
-            self._show_analysis("#737373")
+            self._show_text("hint", _(_ANALYSIS_HINT))
             self.graph_changed.emit()
 
     def _ask_export_format(self) -> str:

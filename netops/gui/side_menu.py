@@ -1,7 +1,6 @@
 """
-Animated slide drawer menu with elastic boundary, blur-fade staggered reveal,
-and morphing burger/close button.
-Ported from rer.py for Deadzone GUI.
+Виїзне бокове меню: панель із пружним краєм, пункти якого розтискаються один за одним,
+і кнопка, риски якої складаються в хрестик.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from netops.gui.animations import BlurFadeEffect, tween
+from netops.gui.animations import clamp01, ease_out, tween
 
 
 class BurgerButton(QPushButton):
@@ -80,7 +79,7 @@ class BurgerButton(QPushButton):
         p.setPen(pen)
 
         cx, cy = self.width() / 2, self.height() / 2
-        half = self.LINE_W / 2
+        half = self.LINE_W / 2 * (1 - 0.3 * math.sin(math.pi * k))   # посеред морфу риски стиснуті
 
         # верхня риска: з'їжджає в центр і повертається на +45°
         p.save()
@@ -107,12 +106,12 @@ class BurgerButton(QPushButton):
 
 
 class MenuItem(QPushButton):
-    """Пункт меню: hover-збільшення + розмиття, коли наведено на інший пункт."""
+    """Пункт меню: під мишкою розтискається, а решта пунктів тим часом трохи стискається."""
 
-    HOVER_SCALE = 0.18     # на скільки збільшується текст (0.18 = +18%)
+    HOVER_SCALE = 0.10     # на скільки розтискається текст під мишкою
+    DIM_SCALE = 0.05       # на скільки стискається, коли наведено на інший пункт
+    HIDDEN_SCALE = 0.30    # на скільки стиснутий до появи
     HOVER_MS = 220         # швидкість hover-анімації
-    MAX_BLUR = 12          # розмиття при появі меню, px
-    DIM_BLUR = 5           # розмиття, коли наведено на інший пункт, px
     DIM_OPACITY = 0.45     # наскільки тьмяніє (0.45 = -45%)
 
     def __init__(self, text: str, index: int = 0, accent: str = "#8A0F0F") -> None:
@@ -130,21 +129,13 @@ class MenuItem(QPushButton):
 
         self._font = QFont("Montserrat", 11, QFont.Weight.Bold)
 
-        self._fx = BlurFadeEffect()
-        self.setGraphicsEffect(self._fx)
+        self._hover_anim = self._make_anim("_hover")
+        self._dim_anim = self._make_anim("_dim")
 
-        self._hover_anim = self._make_anim("_hover", repaint=True)
-        self._dim_anim = self._make_anim("_dim", repaint=False)
-        self._update_effect()
-
-
-
-    def _make_anim(self, attr: str, repaint: bool) -> QVariantAnimation:
+    def _make_anim(self, attr: str) -> QVariantAnimation:
         def on_value(v: float) -> None:
             setattr(self, attr, v)
-            self._update_effect()
-            if repaint:
-                self.update()
+            self.update()
         return tween(self, self.HOVER_MS, on_value, QEasingCurve.Type.OutCubic)
 
     @staticmethod
@@ -163,12 +154,7 @@ class MenuItem(QPushButton):
 
     def set_reveal(self, p: float) -> None:
         self._reveal = p
-        self._update_effect()
-
-    def _update_effect(self) -> None:
-        radius = self.MAX_BLUR * (1 - self._reveal) + self.DIM_BLUR * self._dim
-        opacity = self._reveal * (1 - self.DIM_OPACITY * self._dim)
-        self._fx.set_state(radius, opacity)
+        self.update()
 
     # --- малювання ---
     def paintEvent(self, _) -> None:
@@ -176,6 +162,10 @@ class MenuItem(QPushButton):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         w, h, t = self.width(), self.height(), self._hover
+        opacity = self._reveal * (1 - self.DIM_OPACITY * self._dim)
+        if opacity <= 0:
+            return
+        p.setOpacity(opacity)
 
         if t > 0:
             bg = QColor("#2e2f33")
@@ -191,9 +181,9 @@ class MenuItem(QPushButton):
         p.setPen(QColor(int(c), int(c), int(c)))
         p.setFont(self._font)
 
-        s = 1 + self.HOVER_SCALE * t
-        p.translate(18, h / 2)       # збільшуємо від лівого краю тексту
-        p.scale(s, s)
+        s = 1 + self.HOVER_SCALE * t - self.DIM_SCALE * self._dim
+        p.translate(18, h / 2)       # масштаб - від лівого краю тексту
+        p.scale(s * (1 - self.HIDDEN_SCALE * (1 - self._reveal)), s)
         p.drawText(QRectF(0, -h / 2, w, h), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
                    | Qt.AlignmentFlag.AlignAbsolute, self._text)   # AlignAbsolute: у RTL не дзеркалиться
 
@@ -207,15 +197,16 @@ class SideMenu(QWidget):
 
     # --- шухляда ---
     PANEL_W = 270       # ширина меню
-    EXTRA = 110         # запас справа під випинання межі
-    MAX_BULGE = 70      # наскільки сильно випинається край
-    CLOSE_MS = 620      # закривання (раніше 420)
+    EXTRA = 60          # запас справа під випинання межі
+    MAX_BULGE = 40      # наскільки сильно випинається край посеред дороги
+    OPEN_MS = 620
+    CLOSE_MS = 620
     EDGE_COLOR = "#969696"
 
     # --- поява пунктів ---
-    STAGGER = 110       # мс затримки між пунктами
-    ITEM_DUR = 450      # мс на появу одного пункту
-    START_DELAY = 250   # мс після початку виїзду меню
+    STAGGER = 50        # мс затримки між пунктами
+    ITEM_DUR = 420      # мс на появу одного пункту
+    START_DELAY = 120   # мс після початку виїзду меню
 
     def __init__(
         self,
@@ -252,14 +243,7 @@ class SideMenu(QWidget):
             self._items.append(it)
         lay.addStretch()
 
-        # криві плавності
-        self._out_cubic = QEasingCurve(QEasingCurve.Type.OutCubic)
-        self._inout_cubic = QEasingCurve(QEasingCurve.Type.InOutCubic)
-        self._elastic = QEasingCurve(QEasingCurve.Type.OutElastic)
-        self._elastic.setPeriod(0.5)       # менше/більше пружинних коливань
-        self._elastic.setAmplitude(1.0)
-
-        # анімація шухляди (тривалість і межі задає _run)
+        # анімація шухляди (тривалість, криву й межі задає _run)
         self._anim = tween(self, 1, self._apply, on_finished=self._on_finished)
 
         # анімація появи пунктів: час у мс, від 0 до total
@@ -291,19 +275,20 @@ class SideMenu(QWidget):
     def open_menu(self) -> None:
         self._open = True
         self.open_changed.emit(True)
-        self._reveal.stop()
-        self._apply_reveal(0.0)      # усі пункти знову розмиті й прозорі
         self._hover_item(None)
+        if self._t <= 0.0:           # перервали закриття - пункти вже на місці, їх не ховати
+            self._reveal.stop()
+            self._apply_reveal(0.0)
+            self._reveal.start()
         self._set_visible(True)
-        self._run(1.0, 1000)
-        self._reveal.start()
+        self._run(1.0, self.OPEN_MS, QEasingCurve.Type.OutQuart)
 
     def close_menu(self) -> None:
         if not self._open:
             return
         self._open = False
         self.open_changed.emit(False)
-        self._run(0.0, self.CLOSE_MS)
+        self._run(0.0, self.CLOSE_MS, QEasingCurve.Type.InOutCubic)
 
     def _set_visible(self, on: bool) -> None:
         self.setVisible(on)
@@ -313,24 +298,21 @@ class SideMenu(QWidget):
             self._content.raise_()
 
     # --- анімація шухляди ---
-    def _run(self, end: float, ms: int) -> None:
+    def _run(self, end: float, ms: int, curve: QEasingCurve.Type) -> None:
+        start = self._t                  # нова крива одразу перераховує значення - запам'ятати до неї
         self._anim.stop()
-        self._anim.setStartValue(self._t)
+        self._anim.setEasingCurve(curve)
+        self._anim.setStartValue(start)
         self._anim.setEndValue(end)
         self._anim.setDuration(ms)
         self._anim.start()
 
     def _apply(self, v) -> None:
-        v = float(v)
-        self._t = v
+        # Положення залежить лише від v, тому напрямок можна змінити посеред дороги без стрибка
+        self._t = v = float(v)
         full = self.PANEL_W + self.EXTRA
-        if self._open:   # виїзд: пружна межа
-            slide = self._out_cubic.valueForProgress(v)
-            self._bulge = self.MAX_BULGE * (1 - self._elastic.valueForProgress(v))
-        else:            # заїзд: межа трохи «тягнеться»
-            slide = self._inout_cubic.valueForProgress(v)
-            self._bulge = 35 * math.sin(math.pi * v)
-        x = int(-full + slide * full)
+        self._bulge = self.MAX_BULGE * 4 * v * (1 - v) / 2
+        x = round((v - 1) * full)
         self.move(x, self._top)
         self._content.move(x, self._top)
         self.update()
@@ -344,10 +326,9 @@ class SideMenu(QWidget):
         ms = float(ms)
         for i, it in enumerate(self._items):
             p = (ms - self.START_DELAY - i * self.STAGGER) / self.ITEM_DUR
-            p = max(0.0, min(1.0, p))
-            it.set_reveal(self._out_cubic.valueForProgress(p))
+            it.set_reveal(ease_out(clamp01(p)))
 
-    # --- hover: збільшити один, розмити інші ---
+    # --- hover: розтиснути один, стиснути інші ---
     def _hover_item(self, hovered: Optional[MenuItem]) -> None:
         for it in self._items:
             if hovered is None:

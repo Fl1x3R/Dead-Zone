@@ -9,6 +9,7 @@ analysis/recommendations.py
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import List, Optional
 
 import networkx as nx
@@ -29,6 +30,14 @@ def _pct(value: Optional[float]) -> str:
     return "—" if value is None else f"{value:.0f}%"
 
 
+@dataclass(frozen=True)
+class Advice:
+    """Одна порада: kind - про що вона (заголовок картки), level - info / warning / critical, text - готовий текст."""
+    kind: str
+    level: str
+    text: str
+
+
 class RecommendationEngine:
     """Формує рекомендації з поясненням причини та очікуваним ефектом."""
 
@@ -47,7 +56,14 @@ class RecommendationEngine:
 
     def get_recommendations(self) -> List[str]:
         """Список рекомендацій (рядків) для поточного стану мережі активною мовою."""
-        recs: List[str] = []
+        return [advice.text for advice in self.get_advice()]
+
+    def get_advice(self) -> List[Advice]:
+        """Ті самі рекомендації в тому самому порядку, але з темою й важливістю - для карток сторінки."""
+        recs: List[Advice] = []
+
+        def add(kind: str, level: str, text: str) -> None:
+            recs.append(Advice(kind, level, text))
 
         # 1. Перевантажені канали + оцінка ефекту від паралельного каналу тієї ж ємності (F-5.7)
         for u, v, util in self.graph.overloaded_links(self.warn_pct):
@@ -56,7 +72,7 @@ class RecommendationEngine:
             if not cap:
                 continue
             eff = self.graph.what_if_add_parallel(u, v, cap)
-            recs.append(_(
+            add("overload", "critical" if util >= self.crit_pct else "warning", _(
                 "Link {src} → {dst}: utilization {util}% of {cap}. Adding a second link of the same "
                 "capacity would lower utilization to about {after}. "
                 "Option: move some devices to a wired connection or another Wi-Fi band."
@@ -67,13 +83,13 @@ class RecommendationEngine:
         value, cut = self.graph.min_cut_to_internet()
         if value is not None:
             if value == 0:
-                recs.append(_(
+                add("bandwidth", "critical", _(
                     "No known path from the gateway to the internet: check the connection to the router "
                     "and the provider."
                 ))
             else:
                 edges = ", ".join(f"{self._label(u)} → {self._label(v)}" for u, v in cut[:3])
-                recs.append(_(
+                add("bandwidth", "info", _(
                     "Internet bandwidth is limited to {value} (bottleneck: {edges}). "
                     "The total outgoing traffic of the network cannot exceed this value."
                 ).format(value=_mbps(value), edges=edges))
@@ -82,8 +98,9 @@ class RecommendationEngine:
                     link = self.graph.find_link(u, v)
                     if link and link.capacity_bps:
                         eff = self.graph.what_if_add_parallel(u, v, link.capacity_bps)
-                        if eff["flow_after_bps"] is not None:
-                            recs.append(_(
+                        # Інша ділянка з такою самою ємністю лишиться вузьким місцем - тоді порада нічого не дає
+                        if (eff["flow_after_bps"] or 0) > value * 1.01:
+                            add("bandwidth", "info", _(
                                 "A second link {src} → {dst} of the same capacity would raise internet "
                                 "bandwidth from {before} to {after}."
                             ).format(src=self._label(u), dst=self._label(v), before=_mbps(value),
@@ -101,7 +118,7 @@ class RecommendationEngine:
             H.remove_node(node_id)
             lost = G.number_of_nodes() - 1 - len(nx.node_connected_component(H, gw))
             if lost > 0:
-                recs.append(ngettext(
+                add("failure", "warning", ngettext(
                     "Single point of failure: {name}. Its failure cuts {lost} node off from the gateway. "
                     "A backup link or a separate router would help this segment.",
                     "Single point of failure: {name}. Its failure cuts {lost} nodes off from the gateway. "
@@ -113,7 +130,7 @@ class RecommendationEngine:
         if gw and _INTERNET_NODE_ID in G:
             routes = self.graph.alternative_paths(gw, _INTERNET_NODE_ID)
             if len(routes) == 1:
-                recs.append(_(
+                add("backup", "warning", _(
                     "There is only one route from the gateway to the internet ({hops} hops). If the provider "
                     "fails, the whole network goes offline. A backup uplink (a second provider or an LTE "
                     "modem with automatic failover) would remove this point of failure."
@@ -123,16 +140,19 @@ class RecommendationEngine:
         for node_id in self.graph.bottlenecks(top_n=2):
             if node_id in (gw, _INTERNET_NODE_ID):
                 continue
-            recs.append(_(
+            add("transit", "info", _(
                 "Node {name} carries the largest share of transit traffic between network devices. "
                 "It is overloaded first, so it is better to offload it."
             ).format(name=self._label(node_id)))
 
         for provider in self.insight_providers:
             try:
-                recs += list(provider())
+                texts = list(provider())
             except Exception:      # noqa: BLE001  (одна порада не має ламати аналіз)
                 logger.exception("Insight provider failed")
+                continue
+            for text in texts:
+                add("insight", "info", text)
 
         return recs
 

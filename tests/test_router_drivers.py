@@ -224,7 +224,8 @@ def _serve_tenda_modern(httpserver, password="secret", sign="0123456789abcdef"):
 
     payload = {"deviceList": [{"nodeName": "Кухня", "devModel": "RX2ProV1.0",
         "onlineList": [
-            {"mac": "02:00:00:00:00:a1", "ip": "192.168.0.161", "hostname": "мама", "connectType": "2.4G", "rssi": "0"},
+            {"mac": "02:00:00:00:00:a1", "ip": "192.168.0.161", "hostname": "мама", "connectType": "2.4G", "rssi": "0",
+             "downSpeed": "170", "upSpeed": "5"},
             {"mac": "2c:f0:5d:00:00:01", "ip": "192.168.0.162", "hostname": "PC", "connectType": "wire", "rssi": "0"},
             {"mac": "02:00:00:00:00:05", "ip": "192.168.0.170", "hostname": "Tab", "connectType": "5G", "rssi": "-61"}],
         "offlineList": [
@@ -256,6 +257,9 @@ def test_tenda_modern_firmware_decrypts_device_list(httpserver):
     assert clients["02:00:00:00:00:05"].signal_dbm == -61
     offline = clients["02:00:00:00:00:B2"]
     assert (offline.active, offline.hostname, offline.ip) == (False, "", "")     # MAC замість імені відкинуто
+    speed = clients["02:00:00:00:00:A1"].as_dict()                                # КБ/с -> біт/с
+    assert (speed["rx_bps"], speed["tx_bps"], speed["rx_bytes"]) == (170 * 8192, 5 * 8192, None)
+    assert clients["2C:F0:5D:00:00:01"].rx_bps is None and offline.rx_bps is None
 
 
 def test_tenda_modern_wrong_password_and_missing_password(httpserver):

@@ -64,13 +64,17 @@ class ClientInfo:
     # tx - вивантажено. None - роутер цього не дає. Лічильник може скидатися (перепідключення клієнта).
     rx_bytes: Optional[int] = None
     tx_bytes: Optional[int] = None
+    # Швидкість клієнта зараз, біт/с - для роутерів, які дають її замість лічильників (Tenda)
+    rx_bps: Optional[float] = None
+    tx_bps: Optional[float] = None
     extra: Dict[str, Any] = field(default_factory=dict)
 
     def as_dict(self) -> Dict[str, Any]:
         """Формат, який розуміє NetworkGraph.apply_router_clients."""
         return {"mac": normalize_mac(self.mac), "ip": self.ip, "hostname": self.hostname,
                 "port_name": self.port_name, "medium": self.medium, "active": self.active,
-                "signal_dbm": self.signal_dbm, "rx_bytes": self.rx_bytes, "tx_bytes": self.tx_bytes}
+                "signal_dbm": self.signal_dbm, "rx_bytes": self.rx_bytes, "tx_bytes": self.tx_bytes,
+                "rx_bps": self.rx_bps, "tx_bps": self.tx_bps}
 
 
 def to_bytes(value: Any) -> Optional[int]:

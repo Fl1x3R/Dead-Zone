@@ -17,15 +17,16 @@ import html
 import ipaddress
 import json
 import logging
+import math
 import time
 from collections import deque
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from PySide6.QtCore import Qt, Signal, Slot, QTimer, QSize
+from PySide6.QtCore import QEasingCurve, QPointF, Qt, Signal, Slot, QTimer, QSize
 from PySide6.QtGui import (
     QKeySequence, QShortcut,
-    QBrush, QColor, QFont, QPainter, QPen, QWheelEvent,
+    QBrush, QColor, QFont, QPainter, QPen, QWheelEvent, QTransform,
 )
 from PySide6.QtWidgets import (
     QMessageBox,
@@ -42,8 +43,10 @@ from netops.core.labels import (
     device_caption, is_private_vendor, node_name_label, node_state_label, node_type_label, vendor_label,
 )
 from netops.gui import hints
+from netops.gui.animations import spring, tween
 from netops.gui.loading_screen import LoadingScreen
 from netops.gui.theme import Colors, Fonts, Icons, NODE_ICONS, themed_pixmap, themed_icon
+from netops.gui.wheel_guard import WheelGuard
 from netops.i18n import N_, _, pgettext
 
 logger = logging.getLogger(__name__)
@@ -511,7 +514,17 @@ class TopologyScene(QGraphicsScene):
 # TopologyView
 # ---------------------------------------------------------------------------
 
+_CAMERA_MS = 520
 _CANVAS = 100_000      # половина сторони «нескінченного» полотна
+_ZOOM_MS = 360
+_ZOOM_SPRING = (0.22, 0.999)     # період, с; згасання (без перельоту)
+
+
+def _same_view(first: tuple, second: tuple) -> bool:
+    """Чи однаковий це вигляд (масштаб, центр) на око: до 1 % і 3 пікселів."""
+    (scale_a, a), (scale_b, b) = first, second
+    shift = (a - b) * scale_b
+    return abs(scale_a / scale_b - 1.0) < 0.01 and math.hypot(shift.x(), shift.y()) < 3.0
 
 
 class TopologyView(QGraphicsView):
@@ -521,7 +534,7 @@ class TopologyView(QGraphicsView):
         super().__init__(scene, parent)
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
-        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorUnderMouse)
+        self.setTransformationAnchor(QGraphicsView.ViewportAnchor.NoAnchor)      # місце задає _place()
         self.setBackgroundBrush(QBrush(_BG_COLOR))
         self.setStyleSheet("border: none;")
         # Умовно нескінченне полотно: схему можна тягнути мишкою в будь-який бік, смуг прокрутки немає
@@ -530,6 +543,13 @@ class TopologyView(QGraphicsView):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._centered = False
         self._zoom = 1.0
+        self._camera = tween(self, _CAMERA_MS, self._move_camera, QEasingCurve.Type.InOutCubic)
+        self._camera_path = None                  # (масштаб і центр на початку, у кінці)
+        self._zoom_anim = tween(self, _ZOOM_MS, self._zoom_step)
+        self._zoom_from = (0.0, 0.0)              # логарифм масштабу і його швидкість на початку руху
+        self._zoom_speed = 0.0
+        self._zoom_pin = (QPointF(), QPointF())   # точка схеми і місце курсора, під яким вона лишається
+        self._zoom_target = 1.0
         self._overlay: Optional[QWidget] = None   # панель поверх сцени (лічильник пакетів і слайдер)
         self.frames = 0                           # кадрів намальовано з моменту останнього скидання (для «Авто»)
 
@@ -564,21 +584,73 @@ class TopologyView(QGraphicsView):
         super().paintEvent(event)
 
     def wheelEvent(self, event: QWheelEvent) -> None:
-        factor = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
-        new_zoom = self._zoom * factor
-        if 0.1 <= new_zoom <= 10.0:
-            self.scale(factor, factor)
-            self._zoom = new_zoom
+        self._camera.stop()
+        if self._zoom_anim.state() != self._zoom_anim.State.Running:
+            self._zoom_target, self._zoom_speed = self._zoom, 0.0
+        target = self._zoom_target * (1.15 if event.angleDelta().y() > 0 else 1 / 1.15)
+        if 0.1 <= target <= 10.0:
+            self._zoom_target = target            # кілька клацань поспіль складаються в один рух
+            self._zoom_anim.stop()
+            self._zoom_from = (math.log(self._zoom), self._zoom_speed)      # швидкість зберігається: без ривка
+            self._zoom_pin = (self._scene_at(event.position()), event.position())
+            self._zoom_anim.start()
+
+    def _zoom_step(self, t: float) -> None:
+        value, self._zoom_speed = spring(*self._zoom_from, math.log(self._zoom_target), t * _ZOOM_MS / 1000,
+                                         *_ZOOM_SPRING)
+        zoom = self._zoom_target if t >= 1.0 else math.exp(value)
+        self._place(*self._zoom_pin, self.transform().m11() * zoom / self._zoom)
+        self._zoom = zoom
+
+    def _scene_at(self, position: QPointF) -> QPointF:
+        """Точка схеми під місцем вікна (mapToScene округлює місце до цілого пікселя)."""
+        return self.viewportTransform().inverted()[0].map(position)
+
+    def _middle(self) -> QPointF:
+        return QPointF(self.viewport().width() / 2, self.viewport().height() / 2)
+
+    def _place(self, point: QPointF, position: QPointF, scale: float) -> None:
+        """Масштаб scale, за якого point схеми видно точно в position. Прокрутка буває лише на цілий піксель,
+        тож дробова частина йде в зсув перетворення - інакше схема дрижить під час руху."""
+        x, y = point.x() * scale - position.x(), point.y() * scale - position.y()
+        left, top = math.floor(x), math.floor(y)
+        self.setTransform(QTransform(scale, 0, 0, scale, left - x, top - y))
+        bar = self.horizontalScrollBar()
+        bar.setValue(bar.minimum() + bar.maximum() - left if self.isRightToLeft() else left)
+        self.verticalScrollBar().setValue(top)
+
+    def fly_to(self, center: QPointF, scale: Optional[float] = None) -> None:
+        """Плавно пересунути (і за потреби змінити масштаб), щоб center опинився посередині."""
+        self._zoom_anim.stop()
+        start = (self.transform().m11(), self._scene_at(self._middle()))
+        end = (scale or start[0], center)
+        flying = self._camera.state() == self._camera.State.Running
+        if _same_view(self._camera_path[1] if flying else start, end):
+            return                                # уже там або вже туди летить (F кілька разів поспіль)
+        self._camera_path = (start, end)
+        self._camera.stop()
+        if self.isVisible():
+            self._camera.start()
+        else:
+            self._move_camera(1.0)
+
+    def _move_camera(self, t: float) -> None:
+        (scale_a, a), (scale_b, b) = self._camera_path
+        self._place(a + (b - a) * t, self._middle(), scale_a * (scale_b / scale_a) ** t)
+
+    def mousePressEvent(self, event) -> None:
+        self._camera.stop()                       # користувач узявся за полотно - рух поступається
+        self._zoom_anim.stop()
+        super().mousePressEvent(event)
 
     def fit_view(self) -> None:
         bounds = self.scene().itemsBoundingRect()
         if bounds.isEmpty():
             return
-        self.resetTransform()
-        self.fitInView(bounds.adjusted(-30, -30, 30, 30), Qt.AspectRatioMode.KeepAspectRatio)
-        self.centerOn(bounds.center())
+        box, port = bounds.adjusted(-30, -30, 30, 30), self.viewport().rect()
+        self.fly_to(bounds.center(), max(0.01, min(port.width() / box.width(), port.height() / box.height())))
         self._centered = True
-        self._zoom = 1.0
+        self._zoom = self._zoom_target = 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -737,6 +809,8 @@ class TopologyTab(QWidget):
         super().__init__(parent)
         self._graph = graph
         self._loading_overlay: Optional[LoadingScreen] = None
+        self._moving: dict = {}                      # вузол -> (звідки, куди) під час зміни розміщення
+        self._nodes_anim = tween(self, _CAMERA_MS, self._move_nodes, QEasingCurve.Type.InOutCubic)
         self._placed_ids: set = set()   # вузли, уже розміщені на сцені (не перескакують)
         self._pkt_queue: deque = deque(maxlen=600)   # події пакетів; черга згладжує сплески
         self._pkt_count = 0                          # випущено крапок за поточну секунду
@@ -967,6 +1041,8 @@ class TopologyTab(QWidget):
         row.addWidget(self._btn_auto)
         lyt.addLayout(row)
         self._apply_auto_state()
+        self._wheel_guard = WheelGuard(self)       # коліщатко не змінює частку пакетів
+        self._wheel_guard.protect(panel)
         return panel
 
     def _on_divisor_slider(self, value: int) -> None:
@@ -1103,7 +1179,7 @@ class TopologyTab(QWidget):
     def hide_loading_overlay(self) -> None:
         """Приховати та закрити екран завантаження."""
         if self._loading_overlay is not None:
-            self._loading_overlay.finish()
+            self._loading_overlay.dismiss()
             self._loading_overlay = None
 
     # ------------------------------------------------------------------
@@ -1284,7 +1360,31 @@ class TopologyTab(QWidget):
 
     @Slot(object)
     def _on_layout_chosen(self, *_args) -> None:
+        self._finish_moving()
+        items = self._scene._node_items
+        before = {nid: item.pos() for nid, item in items.items()}
         self._apply_layout_key(self._cmb_layout.currentData())
+        if not self.isVisible():
+            return
+        self._moving = {nid: (before[nid], item.pos()) for nid, item in items.items()
+                        if nid in before and before[nid] != item.pos()}
+        if self._moving:
+            self._move_nodes(0.0)
+            self._nodes_anim.start()
+
+    def _move_nodes(self, t: float) -> None:
+        """Кадр переїзду вузлів між двома розміщеннями."""
+        for nid, (a, b) in self._moving.items():
+            item = self._scene._node_items.get(nid)
+            if item is not None:
+                item.setPos(a + (b - a) * t)
+        self._scene.update_all_edges()
+
+    def _finish_moving(self) -> None:
+        """Поставити вузли на кінцеві місця (перед збереженням чи новим розміщенням)."""
+        self._nodes_anim.stop()
+        self._move_nodes(1.0)
+        self._moving = {}
 
     def _save_current_layout(self) -> None:
         """Зберегти поточні координати вузлів під назвою (відновлюються після перезапуску)."""
@@ -1292,6 +1392,7 @@ class TopologyTab(QWidget):
         name = name.strip()
         if not ok or not name or name.startswith("_"):
             return
+        self._finish_moving()
         data = self._read_layouts()
         data[name] = {nid: [it.pos().x(), it.pos().y()] for nid, it in self._scene._node_items.items()}
         data["_default"] = data[name]  # застосовується при запуску програми
@@ -1430,16 +1531,9 @@ class TopologyTab(QWidget):
         if reason:
             self.show_edit_blocked(reason)
             return
-        from netops.gui.device_edit_dialog import DeviceEditDialog
+        from netops.gui.device_edit_dialog import edit_device
 
-        current = self._graph.get_node(node.id)
-        dlg = DeviceEditDialog(current, self._graph.get_override(node.id), self)
-        if dlg.exec() != QDialog.DialogCode.Accepted:
-            return
-        values = dlg.values()
-        updated = self._graph.set_overrides(
-            node.id, name=values["name"], node_type=values["node_type"],
-            notes=values["notes"], trusted=values["trusted"])
+        updated = edit_device(self._graph, node.id, self)
         if updated is None:
             return
         item = self._scene._node_items.get(updated.id)
@@ -1473,7 +1567,7 @@ class TopologyTab(QWidget):
         item = self._scene._node_items.get(node_id)
         if item is None:
             return
-        self._view.centerOn(item)
+        self._view.fly_to(item.scenePos())
         node = self._graph.get_node(node_id)
         if node is not None:
             self._scene.node_selected(node)

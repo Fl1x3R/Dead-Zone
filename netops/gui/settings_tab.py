@@ -2,26 +2,24 @@
 gui/settings_tab.py
 ===================
 Сторінка налаштувань Dead Zone (вбудована в головне вікно, як Дашборд чи Топологія; не окреме вікно).
-Містить:
-  - Вибір мови інтерфейсу (Українська / English)
-  - Зондування роутера (перевірка зв'язку, статус методу HTTP/UPnP/SNMP)
-  - Інтервали збору даних
-  - Пороги сповіщень, ємність WAN, speedtest, захоплення пакетів, SNMP community
+Ліворуч - меню розділів (загальні, роутер, інтернет, спостереження, сповіщення, дані й допомога), праворуч -
+одна сторінка з картками: у рядку назва, пояснення під нею і саме значення. Меню гортає сторінку до розділу
+й показує, який розділ зараз на екрані.
 
 Відкривається кнопкою ⚙ у верхній смузі. Зміни (зокрема мова) записуються лише кнопкою «Зберегти»:
 поки є незбережені, вона пульсує, а вихід зі сторінки чи закриття вікна питає, що з ними робити
-(confirm_leave). Коліщатко мишки гортає сторінку й ніколи не змінює значень (_WheelGuard).
+(confirm_leave). Коліщатко мишки гортає сторінку й ніколи не змінює значень (gui/wheel_guard.py).
 """
 
 from __future__ import annotations
 
+from ipaddress import IPv4Address
 from typing import Any, Dict
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTime, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtCore import QSize, Qt, QTime, Signal
 from PySide6.QtWidgets import (
-    QAbstractSlider, QAbstractSpinBox, QCheckBox, QComboBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-    QPushButton, QScrollArea, QScrollBar, QSlider, QSpinBox, QTimeEdit, QVBoxLayout, QWidget,
+    QButtonGroup, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
+    QPushButton, QScrollArea, QSlider, QSpinBox, QStyle, QTimeEdit, QVBoxLayout, QWidget,
 )
 
 from netops.config.settings import Settings
@@ -30,18 +28,34 @@ from netops.core.models import EventLevel
 from netops.core.notify_policy import (
     CATEGORIES, MODE_LOG, MODE_OFF, MODE_POPUP, SOUND_DEADZONE, SOUND_OFF, SOUND_WINDOWS, merged_config,
 )
-from netops.gui.animations import LiquidToggle, PulseButton
+from netops.gui.animations import LiquidToggle, PulseButton, glide_scroll, squeeze_change
+from netops.gui.cards import NAME_STYLE, NOTE_STYLE, Card, SlidingNav, ToggleSwitch
 from netops.gui.setup_screen import PRIMARY_LANGUAGES, OtherLanguagesCombo
-from netops.gui.theme import ICONS_DIR, Fonts
+from netops.gui.theme import ICONS_DIR, Icons, themed_icon
+from netops.gui.wheel_guard import WheelGuard
 from netops.i18n import N_, _, current_language, set_language
 
-_MAX_CONTENT_WIDTH = 760   # на широких вікнах форма не розтягується на весь екран
+_MAX_CONTENT_WIDTH = 860   # на широких вікнах форма не розтягується на весь екран
+_NAV_WIDTH = 216
+_FIELD_WIDTH = 400         # текстові поля й списки, що займають половину рядка
+_NAV_MIN_PAGE = 760        # вужча сторінка - без меню розділів, щоб полям вистачило місця
+
+# Розділи сторінки в порядку показу
+_SECTIONS = (
+    ("general", N_("General"), Icons.SETTINGS),
+    ("router", N_("Router"), ICONS_DIR / "ROUTER.png"),
+    ("internet", N_("Internet"), Icons.INTERNET),
+    ("monitoring", N_("Monitoring"), Icons.TRAFFIC),
+    ("notifications", N_("Notifications"), Icons.JITTER),
+    ("data", N_("Data and help"), Icons.DOWNLOAD),
+)
 
 # Типи подій у блоці «Сповіщення» (ключі - категорії core/notify_policy.py)
 _CATEGORY_LABELS = {
     "device_new":     N_("New device:"),
     "device_online":  N_("Device back online:"),
     "device_offline": N_("Device lost:"),
+    "device_watch":   N_("Watched device:"),
     "link_load":      N_("Link load:"),
     "latency":        N_("High latency:"),
     "loss":           N_("Packet loss:"),
@@ -83,30 +97,71 @@ def _spin_buttons_style() -> str:
     )
 
 
-class _WheelGuard(QObject):
-    """Коліщатко над полем не змінює значення, а йде далі до сторінки й гортає її."""
+class _Name(QLabel):
+    """Назва рядка: двокрапка в кінці, потрібна в старому вигляді «Назва: поле», тут зайва."""
 
-    def protect(self, root: QWidget) -> None:
-        for cls in (QAbstractSpinBox, QComboBox, QAbstractSlider):
-            for widget in root.findChildren(cls):
-                if isinstance(widget, QScrollBar):
-                    continue                                    # смуги прокрутки гортаються як завжди
-                widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)   # без фокусу від коліщатка
-                widget.installEventFilter(self)
+    def setText(self, text: str) -> None:
+        super().setText(text.rstrip(" :\u00a0\u202f\uff1a"))
 
-    def eventFilter(self, watched, event) -> bool:
-        if event.type() == QEvent.Type.Wheel:
-            event.ignore()             # не прийнято - Qt передає подію батьківському віджету
-            return True
-        return False
+
+class _Note(QLabel):
+    """Приглушене пояснення; порожнє не займає місця в картці."""
+
+    def __init__(self, text: str = "") -> None:
+        super().__init__()
+        self.setWordWrap(True)
+        self.setStyleSheet(NOTE_STYLE)
+        self.setText(text)
+
+    def setText(self, text: str) -> None:
+        super().setText(text)
+        if not text:
+            self.hide()
+        elif self.parentWidget() is not None:      # без батька show() відкрив би мітку окремим вікном
+            self.show()
+
+
+class _Row(QWidget):
+    """Рядок картки: ліворуч назва й пояснення, праворуч - поля. Клік по рядку перемикає його перемикач."""
+
+    def __init__(self, name: QLabel, note, controls, stretch: bool) -> None:
+        super().__init__()
+        lyt = QHBoxLayout(self)
+        lyt.setContentsMargins(0, 2, 0, 2)
+        lyt.setSpacing(10)
+        texts = QVBoxLayout()
+        texts.setSpacing(2)
+        texts.addWidget(name)
+        if note is not None:
+            texts.addWidget(note)
+        lyt.addLayout(texts, stretch=1)
+        if stretch:                                # поля різних рядків починаються на одній вертикалі
+            box = QWidget()
+            box.setFixedWidth(_FIELD_WIDTH)
+            fields = QHBoxLayout(box)
+            fields.setContentsMargins(0, 0, 0, 0)
+            fields.setSpacing(10)
+            for control in controls:
+                fields.addWidget(control, stretch=0 if isinstance(control, (QPushButton, QLabel)) else 1)
+            lyt.addWidget(box)
+        else:
+            for control in controls:
+                lyt.addWidget(control, alignment=Qt.AlignmentFlag.AlignVCenter)
+        self._switch = next((c for c in controls if isinstance(c, ToggleSwitch)), None)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if self._switch is not None and self._switch.isEnabled() and self.rect().contains(event.position().toPoint()):
+            self._switch.toggle()
 
 
 class SettingsTab(QWidget):
     """Сторінка налаштувань програми."""
 
     language_changed = Signal(str)
-    probe_requested = Signal()
+    probe_requested = Signal(str)   # вписана адреса роутера; порожня - визначає програма
     update_check_requested = Signal()
+    backup_requested = Signal()
+    restore_requested = Signal()
     saved = Signal()            # значення збережено й мають бути застосовані (пороги, ємність, захоплення)
 
     def __init__(self, gateway_ip: str = "", parent=None) -> None:
@@ -116,13 +171,15 @@ class SettingsTab(QWidget):
         self._gateway_ip = gateway_ip
 
         self._tr_widgets: list = []   # (віджет, msgid тексту, msgid підказки) для перемикання мови
+        self._accessible: list = []   # (поле, msgid назви) - назви для диктора екрана
         self._probe_method = str(self._settings.get("router_method", "") or "")
         self._probe_busy = False
+        self._probe_bad_ip = False    # вписано не IPv4-адресу: зонд не запускався
         self._reset_done = False      # показано повідомлення про скидання (для перекладу)
         self._setup_ui()
         self._apply_style()
         self._load_values()
-        self._wheel_guard = _WheelGuard(self)
+        self._wheel_guard = WheelGuard(self)
         self._wheel_guard.protect(self._content)
         self._watch_edits()
 
@@ -138,16 +195,16 @@ class SettingsTab(QWidget):
 
     @staticmethod
     def _apply_text(widget, text: str, tip: str = "") -> None:
-        if isinstance(widget, QGroupBox):
-            widget.setTitle(_(text))
-        else:
-            widget.setText(_(text))
+        widget.setText(_(text))
         if tip:
             widget.setToolTip(_(tip))
 
     def retranslate_ui(self) -> None:
         for widget, text, tip in self._tr_widgets:
             self._apply_text(widget, text, tip)
+        for control, name in self._accessible:
+            control.setAccessibleName(_(name).rstrip(" :"))
+        self._retranslate_units()
         self._refresh_probe_status()
         self._update_lang_buttons()
         self._fill_mode_combos()
@@ -157,6 +214,7 @@ class SettingsTab(QWidget):
         self._retranslate_autostart()
         self._refresh_secrets_label()
         self._lbl_updates.setText("")
+        self._lbl_backup.setText("")
         if self._lbl_saved.text():
             self._lbl_saved.setText(
                 _("Settings were reset. The language menu will appear at the next start.")
@@ -165,45 +223,6 @@ class SettingsTab(QWidget):
     # ------------------------------------------------------------------
     # Драйвер роутера (0.4.4)
     # ------------------------------------------------------------------
-
-    def _build_driver_controls(self, lyt) -> None:
-        """Логін роутера, вибір драйвера, дозвіл експериментальних драйверів і стан драйвера."""
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(8)
-        grid.addWidget(self._reg(QLabel(), N_("Router login:"),
-                                 N_("Used only to read the client list from the router. "
-                                    "Stored in Windows Credential Manager.")), 0, 0)
-        self._txt_router_user = QLineEdit()
-        self._txt_router_user.setPlaceholderText("admin")
-        grid.addWidget(self._txt_router_user, 0, 1)
-        grid.addWidget(self._reg(QLabel(), N_("Password:")), 1, 0)
-        self._txt_router_pass = QLineEdit()
-        self._txt_router_pass.setEchoMode(QLineEdit.EchoMode.Password)
-        grid.addWidget(self._txt_router_pass, 1, 1)
-        grid.addWidget(self._reg(QLabel(), N_("Router driver:")), 2, 0)
-        self._cmb_driver = QComboBox()
-        grid.addWidget(self._cmb_driver, 2, 1)
-        grid.setColumnStretch(1, 1)
-        lyt.addLayout(grid)
-        self._fill_driver_combo()
-
-        self._chk_experimental = self._reg(
-            QCheckBox(), N_("Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"),
-            N_("These drivers use unofficial web interfaces. They only read data and turn themselves off "
-               "after the first error."))
-        lyt.addWidget(self._chk_experimental)
-        self._chk_dhcp = self._reg(
-            QCheckBox(), N_("Learn device names from DHCP requests (requires Npcap)"),
-            N_("Devices announce their name when they join the network. Dead Zone only listens; "
-               "it works with any router."))
-        lyt.addWidget(self._chk_dhcp)
-
-        self._lbl_driver_status = QLabel()
-        self._lbl_driver_status.setWordWrap(True)
-        self._lbl_driver_status.setStyleSheet("color: #737373; font-size: 11px;")
-        lyt.addWidget(self._lbl_driver_status)
-        self._driver_statuses = []        # None - перевіряється, [] - ще не перевірявся
-        self._refresh_driver_status()
 
     def _fill_driver_combo(self) -> None:
         from netops.collectors.router.drivers.registry import DRIVER_CLASSES
@@ -251,6 +270,8 @@ class SettingsTab(QWidget):
     def _refresh_probe_status(self) -> None:
         if self._probe_busy:
             self._lbl_probe_status.setText(_("⟳ Probing…"))
+        elif self._probe_bad_ip:
+            self._lbl_probe_status.setText(_("Enter a valid IPv4 address of the router."))
         else:
             method = self._probe_method or _("not detected")
             self._lbl_probe_status.setText(_("Method: {method}").format(method=method))
@@ -263,20 +284,23 @@ class SettingsTab(QWidget):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
+        middle = QHBoxLayout()
+        middle.setSpacing(0)
+        outer.addLayout(middle, stretch=1)
+        middle.addWidget(self._build_nav())
 
-        scroll = QScrollArea()
+        scroll = self._scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        outer.addWidget(scroll, stretch=1)
+        middle.addWidget(scroll, stretch=1)
 
         page = QWidget()
         page.setObjectName("settingsScrollContent")
         scroll.setWidget(page)
         page_lyt = QHBoxLayout(page)
-        page_lyt.setContentsMargins(24, 20, 24, 20)
+        page_lyt.setContentsMargins(24, 16, 24, 20)
         page_lyt.addStretch(1)
-
         content = self._content = QWidget()
         content.setMaximumWidth(_MAX_CONTENT_WIDTH)
         page_lyt.addWidget(content, stretch=100)
@@ -284,361 +308,385 @@ class SettingsTab(QWidget):
 
         layout = QVBoxLayout(content)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(16)
-
-        # Заголовок сторінки
-        title_lbl = self._reg(QLabel(), N_("SYSTEM SETTINGS"))
-        title_lbl.setFont(QFont(Fonts.BODY, 14, QFont.Weight.Bold))
-        title_lbl.setStyleSheet("color: #969696; letter-spacing: 1px;")
-        layout.addWidget(title_lbl)
-
-        # ── Розділ: Мова інтерфейсу ───────────────────────────────────────
-        grp_lang = self._reg(QGroupBox(), N_("Interface language"))
-        grp_lang.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt_lang = QHBoxLayout(grp_lang)
-
-        self._lang_toggle = LiquidToggle(PRIMARY_LANGUAGES, current_language())
-        self._lang_toggle.selected.connect(self._select_lang)
-        lyt_lang.addWidget(self._lang_toggle, stretch=3)
-        self._cmb_lang = OtherLanguagesCombo()
-        self._cmb_lang.language_chosen.connect(self._select_lang)
-        lyt_lang.addWidget(self._cmb_lang, stretch=1)
-        layout.addWidget(grp_lang)
-
-        # ── Розділ: Зондування роутера ────────────────────────────────────
-        grp_router = self._reg(QGroupBox(), N_("Gateway / Router"))
-        grp_router.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt_router = QVBoxLayout(grp_router)
-        lyt_router.setSpacing(8)
-
-        row_gw = QHBoxLayout()
-        lbl_gw = self._reg(QLabel(), N_("Router IP:"))
-        lbl_gw.setMinimumWidth(90)
-        row_gw.addWidget(lbl_gw)
-        self._txt_gw = QLineEdit()
-        self._txt_gw.setPlaceholderText("192.168.1.1")
-        self._txt_gw.setMinimumWidth(180)
-        self._txt_gw.setFixedHeight(36)
-        row_gw.addWidget(self._txt_gw, stretch=1)
-        lyt_router.addLayout(row_gw)
-
-        # Статус методу + кнопка — у двох окремих рядках для запобігання врізання
-        self._lbl_probe_status = QLabel()
-        self._refresh_probe_status()
-        self._lbl_probe_status.setStyleSheet("color: #737373; font-size: 11px;")
-        self._lbl_probe_status.setWordWrap(True)
-        lyt_router.addWidget(self._lbl_probe_status)
-
-        row_probe = QHBoxLayout()
-        row_probe.addStretch()
-        self._btn_probe = self._reg(QPushButton(), N_("Probe now"))
-        self._btn_probe.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._btn_probe.setObjectName("btnProbeAction")
-        self._btn_probe.setMinimumWidth(190)
-        self._btn_probe.setMinimumHeight(36)
-        self._btn_probe.clicked.connect(self._on_probe_click)
-        row_probe.addWidget(self._btn_probe)
-        lyt_router.addLayout(row_probe)
-        self._build_driver_controls(lyt_router)
-
-        layout.addWidget(grp_router)
-
-        # ── Розділ: Інтервали опитування ─────────────────────────────────
-        grp_intervals = self._reg(QGroupBox(), N_("Polling intervals (seconds)"))
-        grp_intervals.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt_intervals = QHBoxLayout(grp_intervals)
-
-        lyt_intervals.addWidget(self._reg(QLabel(), N_("Traffic:")))
-        self._spn_traffic = QSpinBox()
-        self._spn_traffic.setRange(1, 60)
-        lyt_intervals.addWidget(self._spn_traffic)
-
-        lyt_intervals.addWidget(self._reg(QLabel(), N_("Ping:")))
-        self._spn_ping = QSpinBox()
-        self._spn_ping.setRange(1, 60)
-        lyt_intervals.addWidget(self._spn_ping)
-
-        # LAN-скан і маршрут (F-1.7, версія 0.4.5)
-        lyt_intervals.addWidget(self._reg(QLabel(), N_("LAN scan:")))
-        self._spn_lan = QSpinBox()
-        self._spn_lan.setRange(30, 600)
-        self._spn_lan.setSingleStep(10)
-        lyt_intervals.addWidget(self._spn_lan)
-
-        lyt_intervals.addWidget(self._reg(QLabel(), N_("Route:"),
-                                          N_("Route tracing to the internet. On a metered connection it runs "
-                                             "less often.")))
-        self._spn_route = QSpinBox()
-        self._spn_route.setRange(60, 3600)
-        self._spn_route.setSingleStep(60)
-        lyt_intervals.addWidget(self._spn_route)
-        lyt_intervals.addStretch()
-
-        layout.addWidget(grp_intervals)
-
-        # ── Розділ: Сповіщення та канали (F-4.8, F-1.6) ──────────────────
-        grp_alerts = self._reg(QGroupBox(), N_("Alerts and links"))
-        grp_alerts.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt_alerts = QVBoxLayout(grp_alerts)
-        lyt_alerts.setSpacing(8)
-
-        row_thr = QHBoxLayout()
-        row_thr.addWidget(self._reg(QLabel(), N_("Warning, %:")))
-        self._spn_warn = QSpinBox()
-        self._spn_warn.setRange(1, 99)
-        row_thr.addWidget(self._spn_warn)
-        row_thr.addWidget(self._reg(QLabel(), N_("Critical, %:")))
-        self._spn_crit = QSpinBox()
-        self._spn_crit.setRange(2, 100)
-        row_thr.addWidget(self._spn_crit)
-        row_thr.addWidget(self._reg(QLabel(), N_("After N samples:")))
-        self._spn_debounce = QSpinBox()
-        self._spn_debounce.setRange(1, 10)
-        row_thr.addWidget(self._spn_debounce)
-        row_thr.addStretch()
-        lyt_alerts.addLayout(row_thr)
-
-        row_wan = QHBoxLayout()
-        row_wan.addWidget(self._reg(QLabel(), N_("WAN capacity, Mbps (0 = measure):")))
-        self._spn_wan = QSpinBox()
-        self._spn_wan.setRange(0, 100000)
-        row_wan.addWidget(self._spn_wan)
-        row_wan.addStretch()
-        lyt_alerts.addLayout(row_wan)
-
-        self._chk_speedtest = self._reg(QCheckBox(), N_("Measure link capacity (test download once an hour)"))
-        lyt_alerts.addWidget(self._chk_speedtest)
-
-        self._chk_anomaly = self._reg(
-            QCheckBox(), N_("Warn about unusual latency, loss and traffic for this hour"),
-            N_("Compared with the same hours of the last four weeks; needs a few days of history."))
-        lyt_alerts.addWidget(self._chk_anomaly)
-        self._chk_wifi = self._reg(
-            QCheckBox(), N_("Check Wi-Fi channels around and the signal of this PC"),
-            N_("Uses netsh. Windows 11 may require location access for the scan."))
-        lyt_alerts.addWidget(self._chk_wifi)
-        self._chk_dns = self._reg(
-            QCheckBox(), N_("Compare the router DNS with public DNS servers"),
-            N_("Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."))
-        lyt_alerts.addWidget(self._chk_dns)
-
-        row_iperf = QHBoxLayout()
-        row_iperf.addWidget(self._reg(
-            QLabel(), N_("iperf3 server (optional):"),
-            N_("If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: "
-               "download and upload. Format: host or host:port.")))
-        self._txt_iperf = QLineEdit()
-        self._txt_iperf.setPlaceholderText("iperf.example.net:5201")
-        row_iperf.addWidget(self._txt_iperf, stretch=1)
-        lyt_alerts.addLayout(row_iperf)
-
-        self._chk_capture = self._reg(
-            QCheckBox(),
-            N_("Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"),
-            N_("Only packet headers of this PC are read (addresses, protocol, size); content is never read.\n"
-               "Requires scapy and the Npcap driver; running as administrator may be needed."),
-        )
-        lyt_alerts.addWidget(self._chk_capture)
-
-        row_div = QHBoxLayout()
-        row_div.addWidget(self._reg(QLabel(), N_("Packets shown on the topology:"),
-                                    N_("Share of packets shown in the topology animation. "
-                                       "Lower the value when the network is busy and the diagram lags.")))
-        self._sld_divisor = QSlider(Qt.Orientation.Horizontal)
-        self._sld_divisor.setRange(1, 100)
-        self._sld_divisor.setMinimumWidth(180)
-        self._sld_divisor.valueChanged.connect(self._on_divisor_changed)
-        row_div.addWidget(self._sld_divisor, stretch=1)
-        self._lbl_div_value = QLabel()
-        self._lbl_div_value.setMinimumWidth(40)
-        row_div.addWidget(self._lbl_div_value)
-        self._btn_auto = self._reg(
-            QPushButton(), N_("Auto"),
-            N_("Automatically choose the share of packets so the diagram runs at 45 fps"))
-        self._btn_auto.setCheckable(True)
-        self._btn_auto.setFixedHeight(28)
-        self._btn_auto.setMinimumWidth(70)
-        self._btn_auto.toggled.connect(self._on_auto_toggled)
-        row_div.addWidget(self._btn_auto)
-        lyt_alerts.addLayout(row_div)
-
-        row_snmp = QHBoxLayout()
-        row_snmp.addWidget(self._reg(QLabel(), N_("Router SNMP community:")))
-        self._txt_snmp = QLineEdit()
-        self._txt_snmp.setMinimumWidth(160)
-        row_snmp.addWidget(self._txt_snmp, stretch=1)
-        lyt_alerts.addLayout(row_snmp)
-
-        self._lbl_secrets = QLabel()
-        self._lbl_secrets.setWordWrap(True)
-        self._lbl_secrets.setStyleSheet("color: #737373; font-size: 11px;")
-        lyt_alerts.addWidget(self._lbl_secrets)
-
-        layout.addWidget(grp_alerts)
-        layout.addWidget(self._build_metered_group())
-        layout.addWidget(self._build_notifications_group())
-        layout.addWidget(self._build_background_group())
-        layout.addWidget(self._build_updates_group())
-        layout.addWidget(self._build_contact_group())
+        layout.setSpacing(12)
+        builders = {
+            "general": (self._build_language_card, self._build_background_card),
+            "router": (self._build_router_card,),
+            "internet": (self._build_capacity_card, self._build_metered_card),
+            "monitoring": (self._build_intervals_card, self._build_checks_card),
+            "notifications": (self._build_notifications_card, self._build_thresholds_card),
+            "data": (self._build_backup_card, self._build_updates_card, self._build_contact_card),
+        }
+        self._gliding = ""                            # розділ, до якого зараз прокручується сторінка
+        self._section_heads: Dict[str, QLabel] = {}
+        for key, title, _icon in _SECTIONS:
+            head = self._reg(QLabel(), title)
+            head.setObjectName("settingsSection")
+            self._section_heads[key] = head
+            layout.addWidget(head)
+            for build in builders[key]:
+                layout.addWidget(build())
         layout.addStretch()
+        scroll.verticalScrollBar().valueChanged.connect(self._mark_visible_section)
 
-        # ── Нижня панель: повідомлення про збереження + кнопка «Зберегти» ───
+        outer.addWidget(self._build_footer())
+        self._retranslate_units()
+
+    def _build_nav(self) -> QFrame:
+        nav = self._nav = SlidingNav()
+        nav.setObjectName("settingsNav")
+        nav.setFixedWidth(_NAV_WIDTH)
+        lyt = QVBoxLayout(nav)
+        lyt.setContentsMargins(12, 16, 12, 12)
+        lyt.setSpacing(4)
+        group = QButtonGroup(self)
+        self._nav_buttons: Dict[str, QPushButton] = {}
+        for key, title, icon in _SECTIONS:
+            button = self._reg(QPushButton(), title)
+            button.setObjectName("settingsNavItem")
+            button.setCheckable(True)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setIcon(themed_icon(icon))
+            button.setIconSize(QSize(16, 16))
+            button.clicked.connect(lambda _checked=False, k=key: self.show_section(k))
+            group.addButton(button)
+            nav.follow(button)
+            self._nav_buttons[key] = button
+            lyt.addWidget(button)
+        self._nav_buttons["general"].setChecked(True)
+        lyt.addStretch()
+        return nav
+
+    def show_section(self, key: str) -> None:
+        """Прогорнути сторінку до розділу."""
+        head = self._section_heads[key]
+        top = head.mapTo(self._scroll.widget(), head.rect().topLeft()).y() - 10
+        self._gliding = key                          # позначка їде одразу до вибраного, а не через усі розділи
+        glide_scroll(self._scroll.verticalScrollBar(), top, on_finished=lambda: self._end_glide(key))
+        self._nav_buttons[key].setChecked(True)      # останній розділ може не діставати до верху сторінки
+
+    def _end_glide(self, key: str) -> None:
+        if self._gliding == key:
+            self._gliding = ""
+
+    def _mark_visible_section(self, value: int) -> None:
+        if self._gliding:
+            return
+        bar, page = self._scroll.verticalScrollBar(), self._scroll.widget()
+        current = _SECTIONS[0][0]
+        for key, head in self._section_heads.items():
+            if head.mapTo(page, head.rect().topLeft()).y() - 60 <= value:
+                current = key
+        if value >= bar.maximum() > 0:
+            current = _SECTIONS[-1][0]
+        self._nav_buttons[current].setChecked(True)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._nav.setVisible(self.width() >= _NAV_MIN_PAGE)
+
+    def _build_footer(self) -> QFrame:
+        """Нижня панель: скидання, повідомлення про збереження, кнопка «Зберегти»."""
         footer = QFrame()
         footer.setObjectName("settingsFooter")
         footer_lyt = QHBoxLayout(footer)
         footer_lyt.setContentsMargins(24, 10, 24, 10)
         self._lbl_saved = QLabel("")
         self._lbl_saved.setStyleSheet("color: #00cd0e; font-size: 12px;")
-
-        self._btn_reset = self._reg(
-            QPushButton(), N_("×  Reset settings"),   # «×» є в Montserrat, «✕» - ні
+        self._btn_reset = self._button(
+            N_("×  Reset settings"),   # «×» є в Montserrat, «✕» - ні
             N_("Restore the default settings. The language menu appears again at the next start."))
-        self._btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_reset.clicked.connect(self._on_reset_clicked)
         footer_lyt.addWidget(self._btn_reset)
         footer_lyt.addStretch()
         footer_lyt.addWidget(self._lbl_saved)
-
         btn_save = self._btn_save = self._reg(PulseButton(), N_("Save"))
         btn_save.setObjectName("btnProbeAction")
         btn_save.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_save.setMinimumWidth(140)
         btn_save.clicked.connect(self._on_save_clicked)
         footer_lyt.addWidget(btn_save)
-        outer.addWidget(footer)
+        return footer
 
-    def _build_notifications_group(self) -> QGroupBox:
-        """Сповіщення (0.4.4): режим кожного типу подій, пороги затримки й втрат, тихі години."""
-        grp = self._reg(QGroupBox(), N_("Notifications"))
-        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt = QVBoxLayout(grp)
-        lyt.setSpacing(8)
+    # --- Деталі карток ---------------------------------------------------
 
-        hint = self._reg(QLabel(), N_("Notification - journal and a system notification; "
-                                      "Journal only - no notification; Off - the event is ignored."))
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #737373; font-size: 11px;")
-        lyt.addWidget(hint)
+    def _card(self, title: str, icon=None) -> Card:
+        card = Card(icon)
+        self._reg(card.title, title)
+        return card
 
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(12)
-        self._cmb_modes: Dict[str, QComboBox] = {}
-        for row, category in enumerate(CATEGORIES):
-            grid.addWidget(self._reg(QLabel(), _CATEGORY_LABELS[category]), row // 2, (row % 2) * 2)
-            combo = QComboBox()
-            combo.setMinimumWidth(150)
-            self._cmb_modes[category] = combo
-            grid.addWidget(combo, row // 2, (row % 2) * 2 + 1)
-        lyt.addLayout(grid)
+    @staticmethod
+    def _note(text: str = "") -> QLabel:
+        """Приглушене пояснення (перекладне - через _hint, змінне - напряму)."""
+        return _Note(text)
 
-        row_sound = QHBoxLayout()
-        row_sound.addWidget(self._reg(QLabel(), N_("Notification sound:")))
-        self._cmb_sound = QComboBox()
-        self._cmb_sound.setMinimumWidth(150)
-        row_sound.addWidget(self._cmb_sound)
-        row_sound.addSpacing(12)
-        row_sound.addWidget(self._reg(QLabel(), N_("Listen:")))
-        self._btn_sounds = []
-        for level, text in ((EventLevel.WARNING, N_("Warning")), (EventLevel.CRITICAL, N_("Critical"))):
-            button = self._reg(QPushButton(), text, N_("Dead Zone sounds play for warnings and critical events. "
-                                                       "Other notifications are silent."))
-            button.clicked.connect(lambda _checked=False, lv=level: sounds.preview(lv))
-            self._btn_sounds.append(button)
-            row_sound.addWidget(button)
-        row_sound.addStretch()
-        lyt.addLayout(row_sound)
-        self._fill_mode_combos()
+    def _hint(self, text: str) -> QLabel:
+        return self._reg(self._note(), text)
 
-        self._chk_notify_unknown = self._reg(
-            QCheckBox(), N_("Notify only about unknown (untrusted) devices"),
-            N_("Notifications about new or returning devices appear only for devices that are not marked "
-               "as your own on the Devices page. All devices are still logged either way."),
-        )
-        lyt.addWidget(self._chk_notify_unknown)
+    def _button(self, text: str, tip: str = "") -> QPushButton:
+        button = self._reg(QPushButton(), text, tip)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        return button
 
-        row_rtt = QHBoxLayout()
-        row_rtt.addWidget(self._reg(QLabel(), N_("Latency, ms - warning:")))
-        self._spn_rtt_warn = QSpinBox()
-        self._spn_rtt_warn.setRange(5, 5000)
-        row_rtt.addWidget(self._spn_rtt_warn)
-        row_rtt.addWidget(self._reg(QLabel(), N_("critical:")))
-        self._spn_rtt_crit = QSpinBox()
-        self._spn_rtt_crit.setRange(10, 10000)
-        row_rtt.addWidget(self._spn_rtt_crit)
-        row_rtt.addStretch()
-        lyt.addLayout(row_rtt)
+    @staticmethod
+    def _spin(low: int, high: int, step: int = 1) -> QSpinBox:
+        spin = QSpinBox()
+        spin.setRange(low, high)
+        spin.setSingleStep(step)
+        spin.setFixedWidth(136)
+        return spin
 
-        row_loss = QHBoxLayout()
-        row_loss.addWidget(self._reg(QLabel(), N_("Packet loss, % - warning:")))
-        self._spn_loss_warn = QSpinBox()
-        self._spn_loss_warn.setRange(1, 99)
-        row_loss.addWidget(self._spn_loss_warn)
-        row_loss.addWidget(self._reg(QLabel(), N_("critical:")))
-        self._spn_loss_crit = QSpinBox()
-        self._spn_loss_crit.setRange(2, 100)
-        row_loss.addWidget(self._spn_loss_crit)
-        row_loss.addStretch()
-        lyt.addLayout(row_loss)
+    def _row(self, card: Card, name: str, *controls, note=None, stretch: bool = False) -> None:
+        """Рядок картки. note - msgid пояснення або готова мітка; stretch - поля на всю ширину _FIELD_WIDTH."""
+        label = _Name()
+        label.setWordWrap(True)
+        label.setStyleSheet(NAME_STYLE)
+        self._reg(label, name)
+        for control in controls:
+            if not isinstance(control, (QPushButton, QLabel)):
+                self._accessible.append((control, name))
+                control.setAccessibleName(_(name).rstrip(" :"))
+        card.body.addWidget(_Row(label, self._hint(note) if isinstance(note, str) else note, controls, stretch))
 
-        row_quiet = QHBoxLayout()
-        self._chk_quiet = self._reg(QCheckBox(), N_("Quiet hours from"),
-                                    N_("No system notifications during these hours; events are still logged."))
-        row_quiet.addWidget(self._chk_quiet)
-        self._tm_quiet_start = QTimeEdit()
-        self._tm_quiet_start.setDisplayFormat("HH:mm")
-        row_quiet.addWidget(self._tm_quiet_start)
-        row_quiet.addWidget(self._reg(QLabel(), N_("to")))
-        self._tm_quiet_end = QTimeEdit()
-        self._tm_quiet_end.setDisplayFormat("HH:mm")
-        row_quiet.addWidget(self._tm_quiet_end)
-        row_quiet.addStretch()
-        self._chk_quiet.toggled.connect(self._tm_quiet_start.setEnabled)
-        self._chk_quiet.toggled.connect(self._tm_quiet_end.setEnabled)
-        lyt.addLayout(row_quiet)
-        return grp
+    def _switch(self, card: Card, name: str, note=None) -> ToggleSwitch:
+        switch = self._reg(ToggleSwitch(), name)       # текст самого перемикача не малюється: його читає диктор
+        self._row(card, name, switch, note=note)
+        return switch
 
-    def _build_metered_group(self) -> QGroupBox:
+    def _retranslate_units(self) -> None:
+        for spin in (self._spn_warn, self._spn_crit, self._spn_loss_warn, self._spn_loss_crit):
+            spin.setSuffix(" %")
+        for spin in (self._spn_rtt_warn, self._spn_rtt_crit):
+            spin.setSuffix(" " + _("ms"))
+        for spin in (self._spn_traffic, self._spn_ping, self._spn_lan, self._spn_route):
+            spin.setSuffix(" " + _("s"))
+
+    # --- Загальні --------------------------------------------------------
+
+    def _build_language_card(self) -> Card:
+        card = self._card(N_("Interface language"))
+        row = QHBoxLayout()
+        row.setSpacing(16)
+        self._lang_toggle = LiquidToggle(PRIMARY_LANGUAGES, current_language())
+        self._lang_toggle.selected.connect(self._select_lang)
+        row.addWidget(self._lang_toggle, stretch=3)
+        self._cmb_lang = OtherLanguagesCombo()
+        self._cmb_lang.setObjectName("otherLanguages")
+        self._cmb_lang.language_chosen.connect(self._select_lang)
+        row.addWidget(self._cmb_lang, stretch=1)
+        card.body.addLayout(row)
+        return card
+
+    def _build_background_card(self) -> Card:
+        """Робота у фоні (0.4.4): закриття в трей і автозапуск з Windows."""
+        card = self._card(N_("Background work"))
+        self._chk_close_tray = self._switch(
+            card, N_("Closing the window keeps Dead Zone running in the tray"),
+            N_("Monitoring and notifications continue. Quit from the tray icon menu."))
+        self._lbl_autostart = self._note()
+        self._chk_autostart = self._switch(card, N_("Start with Windows (minimized to the tray)"), self._lbl_autostart)
+        self._retranslate_autostart()
+        return card
+
+    # --- Роутер ----------------------------------------------------------
+
+    def _build_router_card(self) -> Card:
+        """Адреса й зонд, логін, драйвер (0.4.4), SNMP."""
+        card = self._card(N_("Gateway / Router"))
+        self._txt_gw = QLineEdit()
+        self._txt_gw.setPlaceholderText("192.168.1.1")
+        self._btn_probe = self._button(N_("Probe now"))
+        self._btn_probe.setObjectName("btnProbeAction")
+        self._btn_probe.clicked.connect(self._on_probe_click)
+        self._lbl_probe_status = self._note()
+        self._refresh_probe_status()
+        self._row(card, N_("Router IP:"), self._txt_gw, self._btn_probe, note=self._lbl_probe_status, stretch=True)
+
+        self._txt_router_user = QLineEdit()
+        self._txt_router_user.setPlaceholderText("admin")
+        self._row(card, N_("Router login:"), self._txt_router_user, stretch=True,
+                  note=N_("Used only to read the client list from the router. Stored in Windows Credential Manager."))
+        self._txt_router_pass = QLineEdit()
+        self._txt_router_pass.setEchoMode(QLineEdit.EchoMode.Password)
+        self._row(card, N_("Password:"), self._txt_router_pass, stretch=True)
+
+        self._cmb_driver = QComboBox()
+        self._lbl_driver_status = self._note()
+        self._driver_statuses = []        # None - перевіряється, [] - ще не перевірявся
+        self._fill_driver_combo()
+        self._row(card, N_("Router driver:"), self._cmb_driver, stretch=True)
+        card.body.addWidget(self._lbl_driver_status)
+        self._refresh_driver_status()
+        self._chk_experimental = self._switch(
+            card, N_("Allow experimental drivers (TP-Link, Mercusys, Xiaomi, D-Link, Cudy, Huawei, ZTE, ASUS, NETGEAR, Tenda)"),
+            N_("These drivers use unofficial web interfaces. They only read data and turn themselves off "
+               "after the first error."))
+        self._txt_snmp = QLineEdit()
+        self._row(card, N_("Router SNMP community:"), self._txt_snmp, stretch=True)
+        self._lbl_secrets = self._note()
+        card.body.addWidget(self._lbl_secrets)
+        return card
+
+    # --- Інтернет --------------------------------------------------------
+
+    def _build_capacity_card(self) -> Card:
+        card = self._card(N_("Link capacity"))
+        self._spn_wan = self._spin(0, 100000)
+        self._row(card, N_("WAN capacity, Mbps (0 = measure):"), self._spn_wan)
+        self._chk_speedtest = self._switch(card, N_("Measure link capacity (test download once an hour)"))
+        self._txt_iperf = QLineEdit()
+        self._txt_iperf.setPlaceholderText("iperf.example.net:5201")
+        self._row(card, N_("iperf3 server (optional):"), self._txt_iperf, stretch=True,
+                  note=N_("If iperf3.exe is installed (in PATH) and a server is set, capacity is measured with iperf3: "
+                          "download and upload. Format: host or host:port."))
+        return card
+
+    def _build_metered_card(self) -> Card:
         """Мобільне / лімітне з'єднання (0.4.4): режим, економія трафіку, місячний ліміт мобільних даних."""
-        grp = self._reg(QGroupBox(), N_("Mobile and metered connection"))
-        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt = QVBoxLayout(grp)
-        lyt.setSpacing(8)
-
-        self._lbl_connection = QLabel()
-        self._lbl_connection.setWordWrap(True)
-        self._lbl_connection.setStyleSheet("color: #737373; font-size: 11px;")
-        lyt.addWidget(self._lbl_connection)
-
-        row_mode = QHBoxLayout()
-        row_mode.addWidget(self._reg(
-            QLabel(), N_("Metered connection:"),
-            N_("Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered "
-               "when Windows does not know.")))
+        card = self._card(N_("Mobile and metered connection"))
+        self._lbl_connection = self._note()
+        card.body.addWidget(self._lbl_connection)
         self._cmb_metered = QComboBox()
         self._cmb_metered.setMinimumWidth(200)
-        row_mode.addWidget(self._cmb_metered)
-        row_mode.addStretch()
-        lyt.addLayout(row_mode)
+        self._row(card, N_("Metered connection:"), self._cmb_metered,
+                  note=N_("Automatic - as Windows reports it; a phone hotspot or a mobile modem counts as metered "
+                          "when Windows does not know."))
         self._fill_metered_combo()
+        self._chk_save_traffic = self._switch(
+            card, N_("On a metered connection, pause the speed test and trace the route less often"))
+        self._spn_data_limit = self._spin(0, 10_000_000, 500)
+        self._row(card, N_("Monthly mobile data limit, MB (0 = none):"), self._spn_data_limit,
+                  note=N_("Traffic of this PC is counted only while the connection is metered."))
+        self._spn_data_warn = self._spin(10, 99)
+        self._row(card, N_("Warn when this share of the limit is used, %"), self._spn_data_warn)
+        return card
 
-        self._chk_save_traffic = self._reg(
-            QCheckBox(), N_("On a metered connection, pause the speed test and trace the route less often"))
-        lyt.addWidget(self._chk_save_traffic)
+    # --- Спостереження ---------------------------------------------------
 
-        row_limit = QHBoxLayout()
-        row_limit.addWidget(self._reg(QLabel(), N_("Monthly mobile data limit, MB (0 = none):"),
-                                      N_("Traffic of this PC is counted only while the connection is metered.")))
-        self._spn_data_limit = QSpinBox()
-        self._spn_data_limit.setRange(0, 10_000_000)
-        self._spn_data_limit.setSingleStep(500)
-        row_limit.addWidget(self._spn_data_limit)
-        row_limit.addWidget(self._reg(QLabel(), N_("warn at, %:")))
-        self._spn_data_warn = QSpinBox()
-        self._spn_data_warn.setRange(10, 99)
-        row_limit.addWidget(self._spn_data_warn)
-        row_limit.addStretch()
-        lyt.addLayout(row_limit)
-        return grp
+    def _build_intervals_card(self) -> Card:
+        """Інтервали опитування: трафік, ping, LAN-скан і маршрут (F-1.7, версія 0.4.5)."""
+        card = self._card(N_("Polling intervals (seconds)"))
+        self._spn_traffic, self._spn_ping = self._spin(1, 60), self._spin(1, 60)
+        self._spn_lan, self._spn_route = self._spin(30, 600, 10), self._spin(60, 3600, 60)
+        self._row(card, N_("Traffic:"), self._spn_traffic)
+        self._row(card, N_("Ping:"), self._spn_ping)
+        self._row(card, N_("LAN scan:"), self._spn_lan)
+        self._row(card, N_("Route:"), self._spn_route,
+                  note=N_("Route tracing to the internet. On a metered connection it runs less often."))
+        return card
+
+    def _build_checks_card(self) -> Card:
+        card = self._card(N_("Checks"))
+        self._chk_wifi = self._switch(
+            card, N_("Check Wi-Fi channels around and the signal of this PC"),
+            N_("Uses netsh. Windows 11 may require location access for the scan."))
+        self._chk_dns = self._switch(
+            card, N_("Compare the router DNS with public DNS servers"),
+            N_("Once an hour, a few DNS requests to the router, 1.1.1.1 and 8.8.8.8."))
+        self._chk_dhcp = self._switch(
+            card, N_("Learn device names from DHCP requests (requires Npcap)"),
+            N_("Devices announce their name when they join the network. Dead Zone only listens; "
+               "it works with any router."))
+        self._chk_capture = self._switch(
+            card, N_("Real packet capture on this PC for the animation and the protocol breakdown (requires Npcap)"),
+            N_("Only packet headers of this PC are read (addresses, protocol, size); content is never read.\n"
+               "Requires scapy and the Npcap driver; running as administrator may be needed."))
+        self._sld_divisor = QSlider(Qt.Orientation.Horizontal)
+        self._sld_divisor.setRange(1, 100)
+        self._sld_divisor.valueChanged.connect(self._on_divisor_changed)
+        self._lbl_div_value = QLabel()
+        self._lbl_div_value.setMinimumWidth(40)
+        self._btn_auto = self._button(
+            N_("Auto"), N_("Automatically choose the share of packets so the diagram runs at 45 fps"))
+        self._btn_auto.setCheckable(True)
+        self._btn_auto.toggled.connect(self._on_auto_toggled)
+        self._row(card, N_("Packets shown on the topology:"), self._sld_divisor, self._lbl_div_value, self._btn_auto,
+                  stretch=True, note=N_("Share of packets shown in the topology animation. "
+                                        "Lower the value when the network is busy and the diagram lags."))
+        return card
+
+    # --- Сповіщення ------------------------------------------------------
+
+    def _build_notifications_card(self) -> Card:
+        """Сповіщення (0.4.4): режим кожного типу подій, звук, тихі години."""
+        card = self._card(N_("Events"))
+        card.body.addWidget(self._hint(N_("Notification - journal and a system notification; "
+                                          "Journal only - no notification; Off - the event is ignored.")))
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(12)
+        grid.setVerticalSpacing(8)
+        grid.setColumnMinimumWidth(2, 12)
+        self._cmb_modes: Dict[str, QComboBox] = {}
+        for i, category in enumerate(CATEGORIES):
+            name = self._reg(_Name(), _CATEGORY_LABELS[category])
+            name.setWordWrap(True)
+            name.setStyleSheet(NAME_STYLE)
+            combo = self._cmb_modes[category] = QComboBox()
+            combo.setMinimumWidth(150)
+            row, col = divmod(i, 2)
+            grid.addWidget(name, row, col * 3)
+            grid.addWidget(combo, row, col * 3 + 1)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(3, 1)
+        card.body.addLayout(grid)
+
+        self._chk_notify_unknown = self._switch(
+            card, N_("Notify only about unknown (untrusted) devices"),
+            N_("Notifications about new or returning devices appear only for devices that are not marked "
+               "as your own on the Devices page. All devices are still logged either way."))
+        self._cmb_sound = QComboBox()
+        self._cmb_sound.setMinimumWidth(170)
+        self._row(card, N_("Notification sound:"), self._cmb_sound,
+                  note=N_("Dead Zone sounds play for warnings and critical events. Other notifications are silent."))
+        self._btn_sounds = []
+        for level, text in ((EventLevel.WARNING, N_("Warning")), (EventLevel.CRITICAL, N_("Critical"))):
+            button = self._button(text)
+            button.clicked.connect(lambda _checked=False, lv=level: self._preview_sound(lv))
+            self._btn_sounds.append(button)
+        self._row(card, N_("Listen:"), *self._btn_sounds)
+        self._cmb_sound.currentIndexChanged.connect(self._update_sound_buttons)
+        self._fill_mode_combos()
+
+        self._chk_quiet = self._reg(ToggleSwitch(), N_("Quiet hours from"))
+        self._tm_quiet_start, self._tm_quiet_end = QTimeEdit(), QTimeEdit()
+        for edit in (self._tm_quiet_start, self._tm_quiet_end):
+            edit.setDisplayFormat("HH:mm")
+            edit.setFixedWidth(122)
+            self._chk_quiet.toggled.connect(edit.setEnabled)
+        self._row(card, N_("Quiet hours from"), self._tm_quiet_start, self._reg(QLabel(), N_("to")),
+                  self._tm_quiet_end, self._chk_quiet,
+                  note=N_("No system notifications during these hours; events are still logged."))
+        return card
+
+    def _build_thresholds_card(self) -> Card:
+        """Пороги навантаження (F-4.8), затримки й втрат однією таблицею: попередження і критично."""
+        card = self._card(N_("Thresholds"))
+        self._spn_warn, self._spn_crit = self._spin(1, 99), self._spin(2, 100)
+        self._spn_rtt_warn, self._spn_rtt_crit = self._spin(5, 5000), self._spin(10, 10000)
+        self._spn_loss_warn, self._spn_loss_crit = self._spin(1, 99), self._spin(2, 100)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(8)
+        grid.setColumnStretch(0, 1)
+        for col, text in ((1, N_("Warning")), (2, N_("Critical"))):
+            grid.addWidget(self._hint(text), 0, col)
+        rows = ((_CATEGORY_LABELS["link_load"], self._spn_warn, self._spn_crit),
+                (_CATEGORY_LABELS["latency"], self._spn_rtt_warn, self._spn_rtt_crit),
+                (_CATEGORY_LABELS["loss"], self._spn_loss_warn, self._spn_loss_crit))
+        for row, (text, *spins) in enumerate(rows, start=1):
+            name = self._reg(_Name(), text)
+            name.setStyleSheet(NAME_STYLE)
+            grid.addWidget(name, row, 0)
+            for col, spin in enumerate(spins, start=1):
+                grid.addWidget(spin, row, col)
+        card.body.addLayout(grid)
+        self._spn_debounce = self._spin(1, 10)
+        self._row(card, N_("After N samples:"), self._spn_debounce,
+                  note=N_("How many measurements in a row must exceed the threshold before an alert."))
+        self._chk_anomaly = self._switch(
+            card, N_("Warn about unusual latency, loss and traffic for this hour"),
+            N_("Compared with the same hours of the last four weeks; needs a few days of history."))
+        return card
 
     def _fill_metered_combo(self) -> None:
         current = self._cmb_metered.currentData() or self._settings.get("metered_mode", "auto")
@@ -653,66 +701,63 @@ class SettingsTab(QWidget):
         """Поточне підключення від головного вікна (тип, лімітне, IPv6, хотспот телефону)."""
         self._lbl_connection.setText(text)
 
-    def _build_background_group(self) -> QGroupBox:
-        """Робота у фоні (0.4.4): закриття в трей і автозапуск з Windows."""
-        grp = self._reg(QGroupBox(), N_("Background work"))
-        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt = QVBoxLayout(grp)
-        lyt.setSpacing(8)
-        self._chk_close_tray = self._reg(
-            QCheckBox(), N_("Closing the window keeps Dead Zone running in the tray"),
-            N_("Monitoring and notifications continue. Quit from the tray icon menu."))
-        lyt.addWidget(self._chk_close_tray)
-        self._chk_autostart = QCheckBox()
-        lyt.addWidget(self._chk_autostart)
-        self._retranslate_autostart()
-        return grp
+    # --- Дані й допомога -------------------------------------------------
 
-    def _build_updates_group(self) -> QGroupBox:
-        """Перевірка оновлень на GitHub: вимикач і перевірка вручну; результат показує головне вікно."""
-        grp = self._reg(QGroupBox(), N_("Updates"))
-        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt = QVBoxLayout(grp)
-        lyt.setSpacing(8)
-        self._chk_updates = self._reg(
-            QCheckBox(), N_("Check for updates once a day"),
-            N_("Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."))
-        lyt.addWidget(self._chk_updates)
+    def _build_backup_card(self) -> Card:
+        """Резервна копія (0.7.0): створення й відновлення виконує головне вікно."""
+        card = self._card(N_("Backup"))
+        card.body.addWidget(self._hint(N_("Settings, device names and history in one file. The router login and password "
+                                          "are not saved in it.")))
         row = QHBoxLayout()
-        self._btn_updates = self._reg(QPushButton(), N_("Check now"))
-        self._btn_updates.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_backup = self._button(N_("Create a backup"))
+        self._btn_backup.clicked.connect(self.backup_requested.emit)
+        self._btn_restore = self._button(N_("Restore from a backup"))
+        self._btn_restore.clicked.connect(self.restore_requested.emit)
+        row.addWidget(self._btn_backup)
+        row.addWidget(self._btn_restore)
+        row.addStretch()
+        card.body.addLayout(row)
+        self._lbl_backup = self._note()
+        self._lbl_backup.setTextFormat(Qt.TextFormat.PlainText)
+        card.body.addWidget(self._lbl_backup)
+        return card
+
+    def set_backup_status(self, text: str, busy: bool = False) -> None:
+        self._lbl_backup.setText(text)
+        for button in (self._btn_backup, self._btn_restore):
+            button.setEnabled(not busy)
+
+    def _build_updates_card(self) -> Card:
+        """Перевірка оновлень на GitHub: вимикач і перевірка вручну; результат показує головне вікно."""
+        card = self._card(N_("Updates"))
+        self._chk_updates = self._switch(
+            card, N_("Check for updates once a day"),
+            N_("Dead Zone asks GitHub for the latest version. Nothing is downloaded without your consent."))
+        row = QHBoxLayout()
+        self._btn_updates = self._button(N_("Check now"))
         self._btn_updates.clicked.connect(self.update_check_requested.emit)
         row.addWidget(self._btn_updates)
-        self._lbl_updates = QLabel("")
-        self._lbl_updates.setWordWrap(True)
-        self._lbl_updates.setStyleSheet("color: #737373; font-size: 11px;")
+        self._lbl_updates = self._note()
         row.addWidget(self._lbl_updates, stretch=1)
-        lyt.addLayout(row)
-        return grp
+        card.body.addLayout(row)
+        return card
 
     def set_update_status(self, text: str, busy: bool = False) -> None:
         self._lbl_updates.setText(text)
         self._btn_updates.setEnabled(not busy)
 
-    def _build_contact_group(self) -> QGroupBox:
+    def _build_contact_card(self) -> Card:
         """Зв'язок з розробником (0.6.0 beta): лист у поштовій програмі користувача, нічого не надсилається само."""
-        grp = self._reg(QGroupBox(), N_("Contact the developer"))
-        grp.setFont(QFont(Fonts.BODY, 10, QFont.Weight.Bold))
-        lyt = QVBoxLayout(grp)
-        lyt.setSpacing(8)
-        hint = self._reg(QLabel(), N_("Found a problem or have an idea? Write to the developer: the letter opens in "
-                                      "your mail app, and you see the whole text before sending."))
-        hint.setWordWrap(True)
-        hint.setStyleSheet("color: #737373; font-size: 11px;")
-        lyt.addWidget(hint)
+        card = self._card(N_("Contact the developer"))
+        card.body.addWidget(self._hint(N_("Found a problem or have an idea? Write to the developer: the letter opens in "
+                                          "your mail app, and you see the whole text before sending.")))
         row = QHBoxLayout()
-        self._btn_contact = self._reg(QPushButton(), N_("Report a problem or idea…"))
-        self._btn_contact.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_contact = self._button(N_("Report a problem or idea…"))
         self._btn_contact.clicked.connect(self.open_feedback)
         row.addWidget(self._btn_contact)
         row.addStretch()
-        lyt.addLayout(row)
-        return grp
+        card.body.addLayout(row)
+        return card
 
     def set_device_count(self, count: int) -> None:
         """Кількість пристроїв онлайн - для технічних відомостей звіту."""
@@ -733,15 +778,11 @@ class SettingsTab(QWidget):
         FeedbackDialog(self.feedback_diagnostics(), self).exec()
 
     def _retranslate_autostart(self) -> None:
-        self._chk_autostart.setText(_("Start with Windows (minimized to the tray)"))
-        if autostart.is_supported():
-            self._chk_autostart.setEnabled(True)
-            self._chk_autostart.setToolTip(_("Adds Dead Zone to your Windows startup apps. "
-                                             "No administrator rights are needed."))
-        else:
-            self._chk_autostart.setEnabled(False)
-            self._chk_autostart.setToolTip(_("Available only in the installed program (Dead Zone.exe), "
-                                             "not when running from the source code."))
+        supported = autostart.is_supported()
+        self._chk_autostart.setEnabled(supported)
+        self._lbl_autostart.setText(
+            _("Adds Dead Zone to your Windows startup apps. No administrator rights are needed.") if supported
+            else _("Available only in the installed program (Dead Zone.exe), not when running from the source code."))
 
     def _fill_mode_combos(self) -> None:
         """Пункти режимів поточною мовою; вибране значення зберігається."""
@@ -779,6 +820,17 @@ class SettingsTab(QWidget):
         if ip:
             self._loaded["router_ip"] = ip
         self._refresh_dirty()
+
+    def _preview_sound(self, level: EventLevel) -> None:
+        """Прослухати те, що вибрано у списку (навіть ще не збережене)."""
+        if self._cmb_sound.currentData() == SOUND_WINDOWS:
+            sounds.preview_windows()               # сповіщення Windows звучить однаково для обох рівнів
+        else:
+            sounds.preview(level)
+
+    def _update_sound_buttons(self) -> None:
+        for button in self._btn_sounds:
+            button.setEnabled(self._cmb_sound.currentData() != SOUND_OFF)
 
     def _on_divisor_changed(self, value: int) -> None:
         self._lbl_div_value.setText(f"{value}%")
@@ -937,6 +989,13 @@ class SettingsTab(QWidget):
                 and self._spn_rtt_crit.value() > self._spn_rtt_warn.value()
                 and self._spn_loss_crit.value() > self._spn_loss_warn.value())
 
+    def _router_ip_valid(self) -> bool:
+        try:
+            IPv4Address(self._txt_gw.text().strip())
+        except ValueError:
+            return False
+        return True
+
     def _commit(self, show_errors: bool) -> bool:
         """Зберегти значення. False, якщо вони некоректні (пороги); show_errors - показати попередження."""
         if not self._thresholds_valid():
@@ -946,6 +1005,10 @@ class SettingsTab(QWidget):
             return False
         if not self.has_unsaved_changes():
             return True
+        if "router_ip" in self._changed_values() and not self._router_ip_valid():
+            if show_errors:
+                QMessageBox.warning(self, _("Gateway / Router"), _("Enter a valid IPv4 address of the router."))
+            return False
         if self._chk_autostart.isChecked() != self._loaded_autostart:
             if not autostart.set_enabled(self._chk_autostart.isChecked()):
                 self._chk_autostart.setChecked(autostart.is_enabled())
@@ -983,7 +1046,13 @@ class SettingsTab(QWidget):
     def _ask_unsaved(self) -> str:
         """Меню попередження: "save", "discard" або "cancel" (також Esc і хрестик меню)."""
         box = QMessageBox(self)
-        box.setIcon(QMessageBox.Icon.Warning)
+        sound = merged_config(self._settings.get("notifications"))["sound"]
+        if sound == SOUND_WINDOWS:
+            box.setIcon(QMessageBox.Icon.Warning)  # з цим значком Qt сам грає звук Windows
+        else:                                      # той самий трикутник картинкою - без звуку Windows
+            size = self.style().pixelMetric(QStyle.PixelMetric.PM_MessageBoxIconSize)
+            icon = self.style().standardIcon(QStyle.StandardPixmap.SP_MessageBoxWarning)
+            box.setIconPixmap(icon.pixmap(size, size))
         box.setWindowTitle(_("Unsaved changes"))
         box.setText(_("You changed the settings but did not save them. Save the changes?"))
         save_btn = box.addButton(_("Save"), QMessageBox.ButtonRole.AcceptRole)
@@ -991,6 +1060,8 @@ class SettingsTab(QWidget):
         cancel_btn = box.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(save_btn)
         box.setEscapeButton(cancel_btn)
+        if sound == SOUND_DEADZONE:
+            sounds.play_question()
         box.exec()
         return {save_btn: "save", discard_btn: "discard"}.get(box.clickedButton(), "cancel")
 
@@ -1029,7 +1100,6 @@ class SettingsTab(QWidget):
             self._lbl_saved.setText("")
             self._load_values()
         self._update_lang_buttons()
-        self._lang_toggle.play_in()          # морф при відкритті сторінки
 
     # ------------------------------------------------------------------
     # Мова та зондування
@@ -1037,7 +1107,8 @@ class SettingsTab(QWidget):
 
     def _select_lang(self, lang: str) -> None:
         """Мова перемикається одразу, щоб її було видно, але записується кнопкою «Зберегти»."""
-        self._apply_language(lang)
+        # Перемикач має власний рух, тому видимий наживо; усе інше вікно переходить на нову мову разом із ним
+        squeeze_change(self.window(), lambda: self._apply_language(lang), depth=0.03, hole=self._lang_toggle)
         self._refresh_dirty()
 
     def _apply_language(self, lang: str) -> None:
@@ -1048,17 +1119,26 @@ class SettingsTab(QWidget):
         self.language_changed.emit(lang)
 
     def _update_lang_buttons(self) -> None:
-        """Перемикач показує активну мову без анімації; морф при відкритті сторінки - у showEvent."""
+        """Перемикач показує активну мову без анімації."""
         self._lang_toggle.select(current_language(), animate=False)
         self._cmb_lang.sync()
 
     def _on_probe_click(self) -> None:
-        self._probe_busy = True
+        """Зондувати вписану адресу (зберігати її не потрібно); порожнє поле - адресу визначає програма."""
+        address = self._txt_gw.text().strip()
+        try:
+            self._probe_bad_ip = False
+            if address:
+                IPv4Address(address)
+        except ValueError:
+            self._probe_bad_ip = True
+        self._probe_busy = not self._probe_bad_ip
         self._refresh_probe_status()
-        self.probe_requested.emit()
+        if self._probe_busy:
+            self.probe_requested.emit(address)
 
     def set_probe_result(self, method: str) -> None:
-        self._probe_busy = False
+        self._probe_busy = self._probe_bad_ip = False
         self._probe_method = method
         self._refresh_probe_status()
 
@@ -1068,60 +1148,49 @@ class SettingsTab(QWidget):
 
     def _apply_style(self) -> None:
         self.setStyleSheet("""
-            QWidget#settingsPage, QWidget#settingsScrollContent {
-                background-color: #252627;
-                color: #CAC9C9;
-                font-family: 'Montserrat', sans-serif;
-            }
+            QWidget#settingsPage, QWidget#settingsScrollContent { background-color: #252627; }
+            QWidget { background: transparent; color: #CAC9C9; font-family: 'Montserrat', sans-serif; }
+            QDialog, QMenu { background-color: #252627; }
             QScrollArea { background: transparent; border: none; }
-            QFrame#settingsFooter {
-                background-color: #1d1e1f;
-                border-top: 1px solid #969696;
+            QFrame#settingsNav { background-color: #252627; border-right: 1px solid #555759; }
+            QPushButton#settingsNavItem {
+                background: transparent; color: #969696; border: none;
+                border-radius: 6px; padding: 9px 13px; text-align: left; font-size: 13px; font-weight: 700;
             }
-            QGroupBox {
-                color: #969696;
-                border: 1px solid #969696;
-                border-radius: 8px;
-                margin-top: 10px;
-                padding-top: 14px;
-                font-weight: bold;
-            }
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                left: 10px;
-                padding: 0 4px;
-            }
-            QLabel {
+            QPushButton#settingsNavItem:hover { color: #CAC9C9; }
+            QPushButton#settingsNavItem:checked {
                 color: #CAC9C9;
-                background: transparent;
-                font-family: 'Montserrat', sans-serif;
             }
-            QCheckBox {
-                color: #CAC9C9;
-                background: transparent;
-                font-family: 'Montserrat', sans-serif;
+            QLabel#settingsSection {
+                color: #CAC9C9; font-size: 15px; font-weight: 800; padding: 8px 0 0 2px;
             }
+            QFrame#settingsFooter { background-color: #1d1e1f; border-top: 1px solid #969696; }
             QLineEdit, QSpinBox, QComboBox, QTimeEdit {
                 background-color: #252627;
                 color: #CAC9C9;
-                border: 1px solid #969696;
+                border: 1px solid #737373;
                 border-radius: 6px;
-                padding: 2px 8px;
-                font-family: 'Montserrat', sans-serif;
+                padding: 4px 8px;
+                min-height: 18px;
             }
-            QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QTimeEdit:focus {
-                border-color: #8A0F0F;
+            QLineEdit:focus, QSpinBox:focus, QComboBox:focus, QTimeEdit:focus { border-color: #8A0F0F; }
+            QSpinBox:disabled, QTimeEdit:disabled, QComboBox:disabled { color: #737373; border-color: #555759; }
+            QComboBox QAbstractItemView {
+                background-color: #252627; color: #CAC9C9; selection-background-color: #8A0F0F;
             }
         """ + _spin_buttons_style() + """
+            QComboBox#otherLanguages::down-arrow { image: none; width: 0; height: 0; }
             QPushButton {
                 background-color: #252627;
                 color: #CAC9C9;
                 border: 1px solid #969696;
                 border-radius: 6px;
                 padding: 6px 14px;
-                font-family: 'Montserrat', sans-serif;
+                font-size: 12px;
                 font-weight: 600;
             }
+            QPushButton:disabled { color: #737373; border-color: #555759; }
+            QPushButton:checked { background-color: #8A0F0F; border-color: #8A0F0F; }
             QPushButton:hover {
                 background-color: rgba(138, 15, 15, 51);
                 border-color: #8A0F0F;

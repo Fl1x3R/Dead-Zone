@@ -8,6 +8,7 @@ import sys
 import pytest
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QKeySequence
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from netops.analysis.graph import NetworkGraph
@@ -89,6 +90,7 @@ def test_f_key_fits_the_diagram(topo, qapp):
     assert topo._fit_shortcut.key() == QKeySequence("F")
     topo._view.centerOn(QPointF(50_000, 50_000))
     topo._fit_shortcut.activated.emit()
+    QTest.qWait(900)                                    # схема під'їжджає плавно
     visible = topo._view.mapToScene(topo._view.viewport().rect()).boundingRect()
     assert visible.contains(topo._scene.itemsBoundingRect().center())
 

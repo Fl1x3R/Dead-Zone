@@ -110,6 +110,20 @@ def test_tracker_deltas_resets_and_hours(db):
     assert tr.available and "AA:BB:CC:DD:EE:02" not in tr._last
 
 
+def test_tracker_estimates_volume_from_speed(db):
+    """Роутер дає лише швидкість (Tenda): обсяг = швидкість на час між опитуваннями; довга перерва не рахується."""
+    tr, t0, mac = ClientTrafficTracker(db), 1_800_000_000.0, "AA:BB:CC:DD:EE:03"
+
+    def poll(at, rx, tx):
+        return tr.update([{"mac": mac, "rx_bytes": None, "tx_bytes": None, "rx_bps": rx, "tx_bps": tx}], now=t0 + at)
+
+    assert poll(0, 8000.0, 800.0) == {} and tr.available and tr.rate(mac, t0) == (8000.0, 800.0)
+    assert poll(60, 16000.0, 0.0) == {mac: (120_000, 0)}
+    assert poll(120, 0.0, 8000.0) == {mac: (0, 60_000)} and tr.rate(mac, t0 + 120) == (0.0, 8000.0)
+    assert poll(3600 * 5, 1e9, 1e9) == {mac: (0, 0)}                  # ПК спав п'ять годин
+    assert db.client_traffic_totals(t0, t0 + 86400)[mac] == (120_000, 60_000)
+
+
 def test_tracker_top(db):
     tr = ClientTrafficTracker(db)
     now = time.time()

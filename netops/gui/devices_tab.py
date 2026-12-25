@@ -15,8 +15,8 @@ from typing import Dict, List, Optional
 from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QSortFilterProxyModel, Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu,
-    QPushButton, QTableView, QVBoxLayout, QWidget,
+    QAbstractItemView, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
+    QMenu, QPushButton, QScrollArea, QTableView, QVBoxLayout, QWidget,
 )
 
 from netops.analysis.graph import NetworkGraph
@@ -25,6 +25,7 @@ from netops.core.database import Database
 from netops.core.labels import is_private_vendor, node_state_label, node_type_label, vendor_label
 from netops.core.models import Node, NodeType
 from netops.gui import hints
+from netops.gui.animations import SqueezeStack
 from netops.gui.theme import ICONS_DIR, SEARCH_STYLE, Colors
 from netops.i18n import N_, _
 
@@ -222,10 +223,78 @@ class _DevicesFilter(QSortFilterProxyModel):
         return True
 
 
-class DevicesTab(QWidget):
-    """Таблиця всіх пристроїв мережі: пошук, фільтри, редагування, масове «позначити своїми»."""
+class UnknownList(QScrollArea):
+    """Пристрої, не позначені своїми (0.7.0): по рядку на пристрій з кнопками «Мій» і «Перейменувати»."""
 
-    node_activated = Signal(str)   # подвійний клік по рядку -> показати вузол на топології (node_id)
+    mine = Signal(str)
+    rename = Signal(str)
+    opened = Signal(str)
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._shown: Optional[list] = None
+        self.rows: Dict[str, QFrame] = {}
+
+    def set_nodes(self, nodes: List[Node], force: bool = False) -> None:
+        """Перебудувати рядки, лише якщо щось змінилось: кнопка не зникає під мишкою щотри секунди."""
+        shown = [(n.id, n.display_name(), n.ip, n.vendor, n.state.value, (n.extra or {}).get("model")) for n in nodes]
+        if shown == self._shown and not force:
+            return
+        self._shown = shown
+        scroll = self.verticalScrollBar().value()
+        body = QWidget()
+        lyt = QVBoxLayout(body)
+        lyt.setContentsMargins(0, 0, 6, 0)
+        lyt.setSpacing(6)
+        self.rows = {}
+        for node in nodes:
+            self.rows[node.id] = self._row(node)
+            lyt.addWidget(self.rows[node.id])
+        if not nodes:
+            empty = QLabel(_("No unknown devices: everything on the network is marked as yours."))
+            empty.setStyleSheet(f"color: {Colors.TEXT_MUTED};")
+            lyt.addWidget(empty)
+        lyt.addStretch()
+        self.setWidget(body)              # попередній вміст видаляє сам QScrollArea
+        self.verticalScrollBar().setValue(scroll)
+
+    def _row(self, node: Node) -> QFrame:
+        row = QFrame()
+        row.setObjectName("unknownRow")
+        row.setStyleSheet("QFrame#unknownRow { border: 1px solid #555759; border-radius: 6px; }")
+        lyt = QHBoxLayout(row)
+        texts = QVBoxLayout()
+        name = QLabel(node.display_name())
+        name.setStyleSheet("font-weight: 700;")
+        details = [node_state_label(node.state), vendor_label(node.vendor), (node.extra or {}).get("model"), node.ip,
+                   node.mac]
+        about = QLabel(" · ".join(str(d) for d in details if d))
+        about.setStyleSheet(f"color: {Colors.TEXT_MUTED}; font-size: 11px;")
+        for label in (name, about):
+            label.setTextFormat(Qt.TextFormat.PlainText)      # ім'я задає сам пристрій у мережі
+            texts.addWidget(label)
+        lyt.addLayout(texts, stretch=1)
+        for text, signal, key in ((_("Mine"), self.mine, "btnMine"), (_("Rename"), self.rename, "btnRename"),
+                                  (_("Details"), self.opened, "btnOpen")):
+            button = QPushButton(text)
+            button.setObjectName(key)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda _checked=False, s=signal, i=node.id: s.emit(i))
+            lyt.addWidget(button)
+        return row
+
+
+class DevicesTab(QWidget):
+    """
+    Таблиця всіх пристроїв мережі: пошук, фільтри, редагування, масове «позначити своїми».
+    Замість таблиці може показуватись список незнайомих пристроїв або сторінка одного пристрою (0.7.0).
+    """
+
+    node_activated = Signal(str)        # подвійний клік по рядку -> відкрити сторінку пристрою (node_id)
+    topology_requested = Signal(str)    # показати вузол на топології
+    dashboard_requested = Signal(str)   # показати пристрій на дашборді
 
     def __init__(self, graph: NetworkGraph, db: Optional[Database] = None, parent=None) -> None:
         super().__init__(parent)
@@ -263,7 +332,15 @@ class DevicesTab(QWidget):
     # ------------------------------------------------------------------
 
     def _setup_ui(self) -> None:
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self._pages = SqueezeStack()          # список пристроїв / сторінка одного пристрою
+        outer.addWidget(self._pages)
+        self._list_page = QWidget()
+        self._pages.addWidget(self._list_page)
+        self._device_page = None                # створюється, коли її вперше відкриють
+
+        root = QVBoxLayout(self._list_page)
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(8)
 
@@ -292,6 +369,15 @@ class DevicesTab(QWidget):
         self._chk_private = QCheckBox()
         self._chk_private.toggled.connect(self._proxy.set_private_only)
         toolbar.addWidget(self._chk_private)
+
+        self._btn_unknown = QPushButton()
+        self._btn_unknown.setCheckable(True)
+        self._btn_unknown.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._btn_unknown.setStyleSheet("QPushButton:checked { background: #8A0F0F; }")
+        self._btn_unknown.toggled.connect(self._show_unknown)
+        hints.attach(self._btn_unknown, N_("Unknown devices\nDevices you have not marked as yours. Check them: "
+                                           "a stranger may be using your network."))
+        toolbar.addWidget(self._btn_unknown)
 
         self._btn_trust_all = QPushButton()
         self._btn_trust_all.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -329,7 +415,14 @@ class DevicesTab(QWidget):
         self._table.doubleClicked.connect(self._on_row_activated)
         self._table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self._table.customContextMenuRequested.connect(self._on_context_menu)
-        root.addWidget(self._table, stretch=1)
+        self._unknown = UnknownList()
+        self._unknown.mine.connect(lambda node_id: self._toggle_trust(node_id, True))
+        self._unknown.rename.connect(self.rename_node)
+        self._unknown.opened.connect(self.node_activated.emit)
+        self._views = SqueezeStack()
+        self._views.addWidget(self._table)
+        self._views.addWidget(self._unknown)
+        root.addWidget(self._views, stretch=1)
 
         self._lbl_count = QLabel()
         hints.attach(self._lbl_count, N_("Devices\nHow many devices are shown with the current filters."))
@@ -369,6 +462,9 @@ class DevicesTab(QWidget):
         self._fill_combo(self._cmb_trust, [(None, _("Own and unknown")), (True, _("Own only")), (False, _("Unknown only"))])
         self._chk_private.setText(_("Private MAC only"))
         self._btn_trust_all.setText(_("Mark all as own"))
+        self._update_unknown(force=True)
+        if self._device_page is not None:
+            self._device_page.retranslate_ui()
         self._update_count()
 
     @staticmethod
@@ -399,14 +495,75 @@ class DevicesTab(QWidget):
             self._reselect(selected_id)
         self._table.verticalScrollBar().setValue(scroll)
         self._fit_columns()
+        self._update_unknown()
         self._update_count()
+
+    # ------------------------------------------------------------------
+    # Незнайомі пристрої та сторінка пристрою (0.7.0)
+    # ------------------------------------------------------------------
+
+    def _update_unknown(self, force: bool = False) -> None:
+        nodes = self._graph.unknown_nodes()
+        self._btn_unknown.setText(_("Unknown: {n}").format(n=len(nodes)))
+        if self._btn_unknown.isChecked():
+            self._unknown.set_nodes(nodes, force)
+
+    def _show_unknown(self, on: bool) -> None:
+        self._views.setCurrentWidget(self._unknown if on else self._table)
+        for widget in (self._txt_search, self._cmb_type, self._cmb_state, self._cmb_trust, self._chk_private):
+            widget.setEnabled(not on)            # фільтри стосуються лише таблиці
+        self._update_unknown(force=True)
+        self._update_count()
+
+    def show_unknown(self) -> None:
+        """Відкрити список незнайомих пристроїв (натиснуто сповіщення про новий пристрій)."""
+        self.close_device()
+        self._btn_unknown.setChecked(True)
+
+    def open_device(self, node_id: str) -> None:
+        """Показати сторінку пристрою."""
+        if self._db is None or self._graph.get_node(node_id) is None:
+            return
+        if self._device_page is None:
+            from netops.gui.device_page import DevicePage
+
+            page = self._device_page = DevicePage(self._graph, self._db)
+            page.set_client_traffic(self._client_traffic)
+            page.back_requested.connect(self.close_device)
+            page.edit_requested.connect(self.edit_node)
+            page.topology_requested.connect(self.topology_requested.emit)
+            page.dashboard_requested.connect(self.dashboard_requested.emit)
+            page.changed.connect(self.refresh)
+            self._pages.addWidget(page)
+        self._device_page.show_device(node_id)
+        self._pages.setCurrentWidget(self._device_page)
+
+    def close_device(self) -> None:
+        self._pages.setCurrentWidget(self._list_page)
+
+    def open_device_id(self) -> str:
+        """Пристрій, сторінку якого зараз видно на екрані; "" - жодного."""
+        page = self._device_page
+        return page.node_id if page is not None and page.isVisible() else ""
+
+    def rename_node(self, node_id: str) -> None:
+        node = self._graph.get_node(node_id)
+        if node is None:
+            return
+        name, ok = QInputDialog.getText(self, _("Rename"), _("Device name:"), text=node.display_name())
+        if ok:
+            self._graph.set_custom_name(node_id, name)
+            self.refresh()
 
     def set_client_traffic(self, tracker) -> None:
         """Трекер трафіку клієнтів роутера (колонка «Трафік, 24 год»)."""
         self._client_traffic = tracker
+        if self._device_page is not None:
+            self._device_page.set_client_traffic(tracker)
 
     def _update_count(self, *_args) -> None:
-        self._lbl_count.setText(_("Devices: {n}").format(n=self._proxy.rowCount()))
+        shown = len(self._unknown.rows) if self._btn_unknown.isChecked() else self._proxy.rowCount()
+        self._lbl_count.setText(_("Devices: {n}").format(n=shown))
 
     def _selected_node_id(self) -> Optional[str]:
         sel = self._table.selectionModel()
@@ -455,9 +612,15 @@ class DevicesTab(QWidget):
         if not index.isValid():
             return
         node = self._model.node_at(self._proxy.mapToSource(index).row())
-        if node is None or not self._graph.can_rename(node.id):
+        if node is None:
             return
         menu = QMenu(self)
+        menu.addAction(_("Details"), lambda: self.node_activated.emit(node.id))
+        menu.addAction(_("Show on the topology"), lambda: self.topology_requested.emit(node.id))
+        if not self._graph.can_rename(node.id):
+            menu.exec(self._table.viewport().mapToGlobal(pos))
+            return
+        menu.addSeparator()
         menu.addAction(_("Edit…"), lambda: self.edit_node(node.id))
         trusted_now = self._graph.is_trusted(node.id)
         label = _("Mark as unknown") if trusted_now else _("Mark as own")
@@ -469,16 +632,10 @@ class DevicesTab(QWidget):
         self.refresh()
 
     def edit_node(self, node_id: str) -> None:
-        """Відкрити діалог редагування пристрою (назва/тип/нотатки/довіра)."""
-        node = self._graph.get_node(node_id)
-        if node is None or not self._graph.can_rename(node_id):
-            return
-        from netops.gui.device_edit_dialog import DeviceEditDialog
-        from PySide6.QtWidgets import QDialog
+        """Відкрити діалог редагування пристрою (назва/тип/нотатки/довіра/стеження)."""
+        from netops.gui.device_edit_dialog import edit_device
 
-        dlg = DeviceEditDialog(node, self._graph.get_override(node_id), self)
-        if dlg.exec() == QDialog.DialogCode.Accepted:
-            values = dlg.values()
-            self._graph.set_overrides(node_id, name=values["name"], node_type=values["node_type"],
-                                      notes=values["notes"], trusted=values["trusted"])
+        if edit_device(self._graph, node_id, self) is not None:
             self.refresh()
+            if self._device_page is not None:
+                self._device_page.refresh()

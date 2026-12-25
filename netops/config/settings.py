@@ -20,7 +20,7 @@ import logging
 from typing import Any, Callable, Optional
 
 from netops.config.secret_store import SecretStore, default_store
-from netops.core.notify_policy import DEFAULT_NOTIFICATIONS, MODE_POPUP
+from netops.core.notify_policy import DEFAULT_NOTIFICATIONS, MODE_POPUP, upgrade_modes
 from netops.core.paths import user_root
 
 logger = logging.getLogger(__name__)
@@ -48,6 +48,7 @@ _DEFAULTS: dict[str, Any] = {
     "interval_lan_scan_s": 60.0,
     "interval_tracert_s":  300.0,
     "interval_speedtest_s": 3600.0,
+    "interval_watch_s":    10.0,        # ping пристроїв, за якими стежать (0.7.0)
     # Пороги сповіщень
     "warn_pct":            70.0,
     "crit_pct":            90.0,
@@ -187,6 +188,9 @@ class Settings:
         До 0.4.4 прапорець «лише про незнайомі пристрої» сам вмикав сповіщення про нові/повернені
         пристрої. Тепер це окремі режими - тож для такого користувача вони стають «сповіщення».
         """
+        notif = stored.get("notifications")
+        if isinstance(notif, dict) and isinstance(notif.get("modes"), dict):
+            notif["modes"] = upgrade_modes(notif["modes"])
         if "notifications" in stored or not stored.get("notify_only_unknown_devices"):
             return
         modes = self._data["notifications"]["modes"]

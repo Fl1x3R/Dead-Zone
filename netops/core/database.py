@@ -106,7 +106,22 @@ CREATE TABLE IF NOT EXISTS device_overrides (
     custom_type TEXT,
     notes       TEXT NOT NULL DEFAULT '',
     trusted     INTEGER NOT NULL DEFAULT 0,
-    updated_at  REAL NOT NULL
+    updated_at  REAL NOT NULL,
+    watched        INTEGER NOT NULL DEFAULT 0,    -- стежити за пристроєм (версія 0.7.0)
+    watch_rtt_ms   REAL,                          -- власні пороги; NULL - спільні
+    watch_loss_pct REAL
+);
+
+-- Уявні вузли режиму «Що, якби» (версія 0.7.0): переживають перезапуск, доки їх не приберуть кнопкою.
+-- to_gateway = 1 - приєднано до шлюзу, яким би він не був (id шлюзу змінюється з адреси на MAC)
+CREATE TABLE IF NOT EXISTS virtual_nodes (
+    id           TEXT PRIMARY KEY,
+    name         TEXT NOT NULL,
+    node_type    TEXT NOT NULL,
+    connect_to   TEXT NOT NULL,
+    to_gateway   INTEGER NOT NULL DEFAULT 0,
+    capacity_bps REAL NOT NULL,
+    uplink_bps   REAL NOT NULL DEFAULT 0
 );
 
 -- Інтервали «онлайн» пристроїв LAN (версія 0.4.4): один рядок на безперервний час у мережі,
@@ -156,7 +171,8 @@ CREATE TABLE IF NOT EXISTS data_usage (
 
 # Версія схеми БД (PRAGMA user_version). Кожне підвищення - окрема функція _migrate_to_vN.
 # v4 (0.4.4): таблиці presence і data_usage (створюються DDL, перенесення даних не потрібне)
-_SCHEMA_VERSION = 4
+# v5 (0.7.0): стеження за пристроєм у device_overrides, таблиця virtual_nodes
+_SCHEMA_VERSION = 5
 
 # Політика очищення: зберігаємо метрики не довше 7 діб
 _METRICS_MAX_AGE_S: float = 7 * 24 * 3600
@@ -226,6 +242,8 @@ class Database:
             self._migrate_to_v2()
         if version < 3:
             self._migrate_to_v3()
+        if version < 5:
+            self._migrate_to_v5()
         if version != _SCHEMA_VERSION:
             self._conn.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
             self._conn.commit()
@@ -298,6 +316,16 @@ class Database:
             if had_keys or node_type != row["node_type"]:
                 self._conn.execute("UPDATE nodes SET node_type = ?, extra = ? WHERE id = ?",
                                    (node_type, json.dumps(extra), row["id"]))
+        self._conn.commit()
+
+    def _migrate_to_v5(self) -> None:
+        """Версія 0.7.0: стовпці стеження. Лише відсутні - на свіжій БД їх уже створив DDL."""
+        assert self._conn
+        have = {r["name"] for r in self._conn.execute("PRAGMA table_info(device_overrides)")}
+        for name, kind in (("watched", "INTEGER NOT NULL DEFAULT 0"), ("watch_rtt_ms", "REAL"),
+                           ("watch_loss_pct", "REAL")):
+            if name not in have:
+                self._conn.execute(f"ALTER TABLE device_overrides ADD COLUMN {name} {kind}")
         self._conn.commit()
 
     def close(self) -> None:
@@ -391,14 +419,19 @@ class Database:
         with self._cursor() as cur:
             cur.execute(
                 """
-                INSERT INTO device_overrides (mac, custom_name, custom_type, notes, trusted, updated_at)
-                VALUES (:mac, :custom_name, :custom_type, :notes, :trusted, :updated_at)
+                INSERT INTO device_overrides (mac, custom_name, custom_type, notes, trusted, updated_at,
+                                              watched, watch_rtt_ms, watch_loss_pct)
+                VALUES (:mac, :custom_name, :custom_type, :notes, :trusted, :updated_at,
+                        :watched, :watch_rtt_ms, :watch_loss_pct)
                 ON CONFLICT(mac) DO UPDATE SET
                     custom_name = excluded.custom_name,
                     custom_type = excluded.custom_type,
                     notes       = excluded.notes,
                     trusted     = excluded.trusted,
-                    updated_at  = excluded.updated_at
+                    updated_at  = excluded.updated_at,
+                    watched        = excluded.watched,
+                    watch_rtt_ms   = excluded.watch_rtt_ms,
+                    watch_loss_pct = excluded.watch_loss_pct
                 """,
                 {
                     "mac":         ov.mac,
@@ -407,6 +440,9 @@ class Database:
                     "notes":       ov.notes,
                     "trusted":     int(ov.trusted),
                     "updated_at":  ov.updated_at,
+                    "watched":        int(ov.watched),
+                    "watch_rtt_ms":   ov.watch_rtt_ms,
+                    "watch_loss_pct": ov.watch_loss_pct,
                 },
             )
 
@@ -425,6 +461,26 @@ class Database:
     def delete_device_override(self, mac: str) -> None:
         with self._cursor() as cur:
             cur.execute("DELETE FROM device_overrides WHERE mac = ?", (mac,))
+
+    # ------------------------------------------------------------------
+    # Уявні вузли «Що, якби» (0.7.0)
+    # ------------------------------------------------------------------
+
+    def save_virtual_node(self, record: dict) -> None:
+        with self._cursor() as cur:
+            cur.execute(
+                "INSERT OR REPLACE INTO virtual_nodes (id, name, node_type, connect_to, to_gateway, capacity_bps, "
+                "uplink_bps) VALUES (:id, :name, :node_type, :connect_to, :to_gateway, :capacity_bps, :uplink_bps)",
+                record)
+
+    def get_virtual_nodes(self) -> List[dict]:
+        """Збережені уявні вузли в порядку створення (пізніший може бути приєднаний до ранішого)."""
+        assert self._conn
+        return [dict(r) for r in self._conn.execute("SELECT * FROM virtual_nodes ORDER BY rowid")]
+
+    def clear_virtual_nodes(self) -> None:
+        with self._cursor() as cur:
+            cur.execute("DELETE FROM virtual_nodes")
 
     # ------------------------------------------------------------------
     # Links
@@ -518,6 +574,7 @@ class Database:
         obj_id: str,
         since_ts: float,
         bucket_s: float = 60.0,
+        until_ts: Optional[float] = None,
     ) -> List[dict]:
         """
         Агреговані метрики за bucket_s-секундними інтервалами.
@@ -536,11 +593,11 @@ class Database:
                 MAX(rtt_ms)   AS max_rtt,
                 AVG(loss_pct) AS avg_loss
             FROM metrics
-            WHERE id = :id AND ts >= :since
+            WHERE id = :id AND ts >= :since AND ts <= :until
             GROUP BY bucket
             ORDER BY bucket ASC
             """,
-            {"id": obj_id, "since": since_ts, "bucket": bucket_s},
+            {"id": obj_id, "since": since_ts, "bucket": bucket_s, "until": 9e18 if until_ts is None else until_ts},
         ).fetchall()
         return [dict(r) for r in rows]
 
@@ -555,6 +612,12 @@ class Database:
         ).fetchone()
         return {"rtt": row["rtt"], "loss": row["loss"], "avg_rx": row["rx"], "avg_tx": row["tx"],
                 "count": row["n"], "first_ts": row["first"]}
+
+    def has_replies(self, obj_id: str) -> bool:
+        """Чи є в збережених вимірах хоч одна відповідь на ping (пристрій узагалі відповідає)."""
+        assert self._conn
+        return self._conn.execute("SELECT 1 FROM metrics WHERE id = ? AND rtt_ms IS NOT NULL LIMIT 1",
+                                  (obj_id,)).fetchone() is not None
 
     # ------------------------------------------------------------------
     # Погодинні підсумки (базова лінія, 0.5.0)
@@ -630,6 +693,7 @@ class Database:
         level:     Optional[EventLevel] = None,
         obj_id:    Optional[str] = None,
         limit:     int = 500,
+        until_ts:  Optional[float] = None,
     ) -> List[Event]:
         """Повернути події з фільтрацією."""
         assert self._conn
@@ -641,6 +705,9 @@ class Database:
         if obj_id:
             query += " AND obj_id = ?"
             params.append(obj_id)
+        if until_ts is not None:
+            query += " AND ts <= ?"
+            params.append(until_ts)
         query += " ORDER BY ts DESC LIMIT ?"
         params.append(limit)
         rows = self._conn.execute(query, params).fetchall()
@@ -726,6 +793,24 @@ class Database:
         ).fetchall()
         return [(r["start_ts"], r["end_ts"]) for r in rows]
 
+    def monitored_intervals(self, since_ts: float, until_ts: Optional[float] = None) -> List[tuple]:
+        """
+        Коли програма стежила за мережею: об'єднані інтервали всіх пристроїв (цей ПК онлайн завжди, поки
+        вона працює). Поза ними невідомо, чи був пристрій у мережі, тож це не «офлайн».
+        """
+        assert self._conn
+        until_ts = time.time() if until_ts is None else until_ts
+        merged: List[list] = []
+        for start, end in self._conn.execute(
+                "SELECT MAX(start_ts, ?), MIN(COALESCE(end_ts, ?), ?) FROM presence "
+                "WHERE start_ts < ? AND COALESCE(end_ts, ?) > ? ORDER BY start_ts",
+                (since_ts, until_ts, until_ts, until_ts, until_ts, since_ts)):
+            if merged and start <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], end)
+            else:
+                merged.append([start, end])
+        return [tuple(m) for m in merged]
+
     # ------------------------------------------------------------------
     # Трафік клієнтів роутера (0.4.6)
     # ------------------------------------------------------------------
@@ -751,6 +836,14 @@ class Database:
             (since_ts - 3600, until_ts),
         ).fetchall()
         return {r[0]: (int(r[1] or 0), int(r[2] or 0)) for r in rows}
+
+    def client_traffic_hours(self, mac: str, since_ts: float, until_ts: Optional[float] = None) -> List[tuple]:
+        """[(початок години, rx, tx)] одного пристрою за години, що перетинають проміжок."""
+        assert self._conn
+        until_ts = time.time() if until_ts is None else until_ts
+        return [(r[0], int(r[1]), int(r[2])) for r in self._conn.execute(
+            "SELECT hour, rx, tx FROM client_traffic WHERE mac = ? AND hour > ? AND hour <= ? ORDER BY hour",
+            (mac, since_ts - 3600, until_ts))]
 
     # ------------------------------------------------------------------
     # Data usage (лімітне з'єднання)
@@ -837,6 +930,9 @@ def _row_to_override(row: sqlite3.Row) -> DeviceOverride:
         notes=row["notes"] or "",
         trusted=bool(row["trusted"]),
         updated_at=row["updated_at"],
+        watched=bool(row["watched"]),
+        watch_rtt_ms=row["watch_rtt_ms"],
+        watch_loss_pct=row["watch_loss_pct"],
     )
 
 

@@ -1,3 +1,3 @@
 """netops package init."""
 
-__version__ = "0.6.0b5"
+__version__ = "0.7.0b2"

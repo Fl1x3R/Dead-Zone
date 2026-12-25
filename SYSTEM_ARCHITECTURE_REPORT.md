@@ -1,8 +1,8 @@
-# Архітектура Dead Zone 0.6.0 beta 5
+# Архітектура Dead Zone 0.7.0 beta 2
 
 ## Призначення документа
 
-Короткий опис фактичної реалізації версії 0.6.0 beta 5. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
+Короткий опис фактичної реалізації версії 0.6.0 beta 6. Пояснення для початківців — у [`TECHNICAL_GUIDE_UK.md`](TECHNICAL_GUIDE_UK.md), команди — у [`COMMANDS.md`](COMMANDS.md).
 
 ## Системний контекст
 
@@ -53,7 +53,8 @@ flowchart LR
 | Аналіз | `analysis/graph.py`, `recommendations.py`, `report.py` | Граф, min-cut, рекомендації, CSV/HTML |
 | Конфігурація | `config/settings.py` | Параметри та локальні секрети |
 | Звуки сповіщень | `core/sounds.py`, `gui/tray_notify.py` | Власні звуки попередження й критичної події, сповіщення без звуку Windows |
-| Оновлення | `core/updates.py`, `gui/update_dialog.py` | Перевірка GitHub Releases раз на добу, завантаження інсталятора з SHA256, запуск за згодою |
+| Оновлення | `core/updates.py`, `gui/update_dialog.py` | Перевірка GitHub Releases під час запуску й раз на добу, завантаження інсталятора з SHA256, запуск за згодою |
+| Резервна копія | `core/backup.py` | Один файл без паролів; відновлення новим процесом, який програма запускає сама, до відкриття бази |
 | Тека даних | `core/paths.py` | `%APPDATA%\DeadZone`, портативний режим, копіювання даних старих версій, кеш |
 
 Колектори не звертаються до віджетів: результати передаються Qt-сигналами.
@@ -69,7 +70,7 @@ flowchart LR
 
 ### Анімації
 
-Спільні примітиви анімацій (`tween`, `fade_out`, `BlurFadeEffect`, `MorphText`, `LiquidToggle`, криві) винесені в `netops/gui/animations.py`. Екрани завантаження, першого запуску й бокове меню використовують цей модуль і не містять власних копій аніматорів.
+Спільні примітиви анімацій (`tween`, пружини `SqueezeSpan`, перехід `squeeze_change`, `SqueezeTabs`, `MorphText`, `LiquidToggle`, криві) винесені в `netops/gui/animations.py`. Стиль спільний: стискання й розтискання; перехід малюється зі знімків, тому важкі сторінки його не гальмують. Екрани завантаження, першого запуску й бокове меню використовують цей модуль і не містять власних копій аніматорів.
 
 ## Колектори
 
@@ -77,6 +78,7 @@ flowchart LR
 | --- | --- | --- |
 | `InterfaceCollector` | rx/tx біт/с, швидкість адаптера | `(Δbytes × 8) / Δt`; віртуальні адаптери відсіюються |
 | `PingCollector` | RTT, jitter (RFC 3550), втрати | шлюз, `1.1.1.1`, `8.8.8.8` |
+| `WatchCollector` | затримка, втрати й наявність вибраних пристроїв (0.7.0) | паралельний ping раз на 10 с, для тих, хто мовчить, — ARP; до 10 пристроїв під наглядом |
 | `LanScanCollector` | вузли LAN | SendARP, mDNS, SSDP, NetBIOS, порти, TTL, HTTP/SSH, DNS роутера; виробник за OUI (IEEE `oui.csv` + база `scapy`), модель із mDNS TXT / UPnP `modelName` |
 | `TracerouteCollector` | шляхи до 2 цілей | ASN/країна хопів, подвійний NAT |
 | `RouterProbe` + колектор | WAN-лічильники | збережений метод → UPnP IGD → SNMP → HTTP API (див. «Зонд роутера») |
@@ -110,7 +112,7 @@ flowchart LR
 
 - `base.py` — `RouterDriver` (`detect`, `login`, `clients`, `wan_counters`), можливості (`wan_counters`, `clients`, `client_names`, `ports`, `mobile_signal`), `ClientInfo`, `DriverError` / `DriverAuthError`. Драйвери лише читають; HTTP-клієнти власні, через `requests`.
 - Модулі: `mikrotik` (REST RouterOS 7), `openwrt` (ubus JSON-RPC), `keenetic` (RCI, challenge-response), `unifi` (класичний контролер і UniFi OS), `tr064` (SOAP + Digest, FRITZ!Box), `snmp` (ARP + BRIDGE-MIB); експериментальні `tplink` (LuCI Archer, RSA + AES через `cryptography`, 0.4.6), `mercusys` (той самий протокол, розпізнає бренд), `xiaomi` (MiWiFi: SHA-1/SHA-256 з nonce), `dlink` (HNAP, HMAC-MD5), `cudy` (LuCI: RSA-OAEP / salt+token / пароль), `huawei_wifi` (nonce + PBKDF2-SHA256-доказ, CSRF), оптичні термінали `zte_ont` і `huawei_ont`, `asus`, `netgear`, `tenda` і LTE `huawei`, `zte`, `netgear_lte` (0.6.0 beta).
-- Трафік клієнтів (0.4.6): можливість `CLIENT_TRAFFIC`, поля `ClientInfo.rx_bytes` / `tx_bytes` (з погляду клієнта) — MikroTik, OpenWrt, Keenetic, UniFi, ASUS. `core/client_traffic.ClientTrafficTracker` рахує прирости й пише погодинно в `client_traffic`; дані — у вікні дашборду «Топ пристроїв», колонці «Трафік, 24 год» і звіті за період.
+- Трафік клієнтів (0.4.6): можливість `CLIENT_TRAFFIC`, поля `ClientInfo.rx_bytes` / `tx_bytes` (з погляду клієнта) — MikroTik, OpenWrt, Keenetic, UniFi, ASUS. Нові прошивки Tenda дають лише швидкість зараз (`rx_bps` / `tx_bps`), і обсяг оцінюється як швидкість на час між опитуваннями. `core/client_traffic.ClientTrafficTracker` рахує прирости й пише погодинно в `client_traffic`; дані — у вікні дашборду «Топ пристроїв», колонці «Трафік, 24 год» і звіті за період.
 - `registry.py` — порядок перевірки (офіційні API → стандарти → експериментальні), `select_driver` (збережений `router_driver` першим; `router_driver_mode` = `auto` / `off` / ім'я драйвера; експериментальні — лише з `router_drivers_experimental`), `probe_driver` (ніколи не кидає виняток, повертає `DriverStatus`), `RouterDriverCollector` (експериментальний вимикається після першої помилки, інші — після трьох поспіль; сигнал `driver_failed`).
 - `MainWindow._DriverThread` перебирає драйвери у фоні після старту, після ручного зонду й після зміни логіну/драйвера в налаштуваннях. Стан кожного драйвера з поясненням видно на сторінці налаштувань.
 - `NetworkGraph.apply_router_clients` бере імена з роутера, а підтверджений канал `fdb:` створює лише для клієнтів з відомим портом або Wi-Fi-інтерфейсом. `NetworkGraph.apply_dhcp_hint` додає ім'я й ОС з DHCP і пам'ятає їх для MAC, якого ще немає в графі. Дані роутера й DHCP у `extra` не стираються наступним LAN-скануванням.
@@ -130,7 +132,8 @@ flowchart LR
 
 ## Події та сповіщення
 
-- Результат LAN-скану створює події про новий, зниклий і повернений пристрій. Вузол стає «офлайн» після 3 пропущених сканів.
+- Стеження (0.7.0): `MainWindow._on_watch_result()` → `check_reachability()` і `check_metric()` з власними порогами; події `WATCH`, категорія `device_watch`. Поки мовчить шлюз, пристрої не оцінюються.
+- Результат LAN-скану створює події про новий, зниклий і повернений пристрій (`_announce_devices()`; знайдені швидким сканом чекають на повний). Вузол стає «офлайн» після 3 пропущених сканів.
 - `EventEngine.check_link()` викликається для каналу «шлюз → цей ПК» (за найзайнятішим адаптером) і для WAN (за лічильниками роутера): пороги 70/90 %, debounce `debounce_n`.
 - Відмова каналу (0.4.5): `MainWindow._check_link_failures()` за ping → `EventEngine.check_reachability()` (дебаунсинг, тиха початкова норма) → `NetworkGraph.set_link_down()` (`LinkState.DOWN`, `extra["down"]`). Канал «шлюз → ПК» — за шлюзом; WAN — лише коли шлюз відповідає, а DNS і зовнішній вузол ні. Події `LINK_DOWN` / `LINK_UP`; `check_link()` канал у відмові пропускає.
 - Журнал (0.4.5): `EventsTab` фільтрує події з БД за рівнем, категорією, періодом і текстом; видалення — `Database.delete_events()` після підтвердження.
@@ -147,7 +150,7 @@ flowchart LR
 
 Перевизначення користувача (`DeviceOverride`: назва, тип, нотатки, довіра) зберігаються в таблиці `device_overrides` за MAC. Граф тримає два набори вузлів: «сирі» (`_raw_nodes`, дані сканера) і показані (`_nodes`, з накладеним `_apply_override`). У таблицю `nodes` пишеться лише сирий вузол (`get_node_for_storage()`), тому скасування перевизначення повертає виявлені тип і назву і після перезапуску. Пріоритет: користувач → mDNS/UPnP → `classify_node` → OUI. API: `set_overrides`, `set_custom_name`, `set_custom_type`, `set_notes`, `set_trusted`, `mark_all_known_as_trusted`, `is_trusted`, `possible_match`.
 
-`RecommendationEngine` визначає: перевантажені канали з оцінкою паралельного каналу, вузьке місце до інтернету (max-flow/min-cut), точки відмови (articulation points), найзавантаженіші транзитні вузли; режим «Що, якби» (кнопка «Тест») перераховує ємність і навантаження. `alternative_paths()` (0.4.5) — у панелі деталей вузла й у пораді про резервний канал, коли маршрут від шлюзу до інтернету один. «Що, якби» з вузлами (0.4.5): `add_virtual_node()` / `clear_virtual()` — уявні вузли `whatif:N` і канали `is_virtual` лише в пам'яті (не в БД, таблиці пристроїв і звітах), порівняння `network_summary()` до / після. Функція `bridges()` у графі є, але в рекомендаціях ще не використовується.
+`RecommendationEngine` визначає: перевантажені канали з оцінкою паралельного каналу, вузьке місце до інтернету (max-flow/min-cut), точки відмови (articulation points), найзавантаженіші транзитні вузли; режим «Що, якби» (кнопка «Тест») перераховує ємність і навантаження. `alternative_paths()` (0.4.5) — у панелі деталей вузла й у пораді про резервний канал, коли маршрут від шлюзу до інтернету один. «Що, якби» з вузлами (0.4.5): `add_virtual_node()` / `clear_virtual()` — уявні вузли `whatif:N` і канали `is_virtual`, збережені в таблиці `virtual_nodes` (у таблиці пристроїв і звітах їх немає), порівняння `network_summary()` до / після. Функція `bridges()` у графі є, але в рекомендаціях ще не використовується.
 
 ## Анімація топології
 
@@ -155,16 +158,17 @@ flowchart LR
 
 ## GUI
 
-- `DashboardTab` — KPI, джерело ПК/WAN, період (зокрема довільний), п'ять графіків у вікнах.
+- `gui/cards.py` — спільні картка й перемикач сторінок «Налаштування» та «Рекомендації» (0.7.0).
+- `DashboardTab` — KPI, джерело ПК / WAN / окремий пристрій (0.7.0), період (зокрема довільний), п'ять графіків у вікнах.
 - `TopologyTab` — сцена, деталі вузла, розміщення (зберігаються в `data/layouts.json`), анімація.
-- `DevicesTab` — таблиця пристроїв LAN (`QAbstractTableModel` + `QSortFilterProxyModel`), пошук, фільтри, редагування (`DeviceEditDialog`), масове «Позначити всі як свої» з підтвердженням; оновлюється лише поки видима.
+- `DevicesTab` — таблиця пристроїв LAN (`QAbstractTableModel` + `QSortFilterProxyModel`), пошук, фільтри, редагування (`DeviceEditDialog`), масове «Позначити всі як свої» з підтвердженням; оновлюється лише поки видима. Список незнайомих (`UnknownList`) і сторінка пристрою (`gui/device_page.py`, дані — `analysis/device_stats.py`) показуються замість таблиці (0.7.0).
 - `EventsTab` — журнал за 30 днів.
 - `RecommendationsTab` — аналіз, «Що, якби» (канал на вузькому місці, уявний вузол через `gui/what_if_dialog.py`, прибрати уявні вузли; сигнал `graph_changed` перемальовує топологію), експорт звіту, довідкові поради.
 - `DashboardTab` — вікна графіків «Топ пристроїв за трафіком» (`_TopDevicesChart`) і «Трафік за протоколами» (`_ProtocolChart`) (0.4.6, типово приховані); вікно «Сигнал Wi-Fi цього ПК» (0.5.0).
-- Підказки (0.5.0): `gui/hints.py` — звичайні спливаючі підказки вимкнено, пояснення значень і кнопок показуються лише з затиснутим лівим Ctrl; `gui/scrollbars.py` — єдиний вигляд смуг прокрутки.
+- Підказки (0.5.0): `gui/hints.py` — звичайні спливаючі підказки вимкнено, пояснення значень і кнопок показуються лише з затиснутим лівим Ctrl; `gui/scrollbars.py` — єдиний вигляд смуг прокрутки; `gui/titlebar.py` — колір заголовка вікон; `gui/wheel_guard.py` — коліщатко не змінює полів у всій програмі.
 - Рядка стану внизу вікна немає (0.4.5): `MainWindow._lbl_status` (`_StatusLog`) пише повідомлення програми в журнал як системні події.
 - `SettingsTab` — сторінка налаштувань (кнопка ⚙), зберігає лише змінені значення, має скидання; блок «Зв'язатися з розробником» відкриває `gui/feedback_dialog.py` (0.6.0 beta): лист на `core/feedback.SUPPORT_EMAIL` через mailto: або Gmail, технічні відомості (`Diagnostics`) за згодою і без IP / MAC (`scrub`), програма сама нічого не надсилає.
-- `SetupScreen` — екран першого запуску: мова (морф-перехід), 16 мов-заглушок, пакети на топології.
+- `SetupScreen` — екран першого запуску: мова (перемикач із повзунком), 16 мов-заглушок, пакети на топології.
 - `LoadingScreen` — анімований екран завантаження.
 - Навігація — виїзне меню (`SideMenu`).
 
@@ -178,9 +182,9 @@ flowchart LR
 
 ## Сховище
 
-Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`, `presence`, `data_usage` (байти мобільних даних за добу на лімітному з'єднанні), `client_traffic` (байти кожного клієнта роутера за годину, 0.4.6), `metric_hourly` (погодинні медіана / p95 / максимум метрик для базової лінії, 90 діб, 0.5.0); індекси метрик `(id, ts)` і presence `(node_id, start_ts)`, `(end_ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб, закриті інтервали presence — `presence_retention_days` (90).
+Таблиці `nodes`, `links`, `metrics`, `events`, `device_overrides`, `presence`, `data_usage` (байти мобільних даних за добу на лімітному з'єднанні), `client_traffic` (байти кожного клієнта роутера за годину, 0.4.6), `metric_hourly` (погодинні медіана / p95 / максимум метрик для базової лінії, 90 діб, 0.5.0), `virtual_nodes` (уявні вузли «Що, якби», 0.7.0); індекси метрик `(id, ts)` і presence `(node_id, start_ts)`, `(end_ts)`; WAL, `synchronous=NORMAL`. Метрики зберігаються 7 діб, події — 30 діб, закриті інтервали presence — `presence_retention_days` (90).
 
-Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 4`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3); v4 — таблиці `presence` і `data_usage` із DDL. Журнал подій: `get_events`, `count_events(since, until)` (кількість за рівнями — підказки дашборду), `delete_events()` (кнопка з підтвердженням); `metric_summary` повертає й середні rx/tx.
+Схема версіонується через `PRAGMA user_version` (`_SCHEMA_VERSION = 5`); `Database._migrate()` послідовно викликає `_migrate_to_v2()` (власна назва з `nodes.extra` → `device_overrides`) і `_migrate_to_v3()` (прибирає з `nodes` перевизначення, записані туди до виправлення 0.4.3); v4 — таблиці `presence` і `data_usage` із DDL; v5 — `_migrate_to_v5()`, стовпці стеження в `device_overrides`, і таблиця `virtual_nodes` із DDL. Журнал подій: `get_events`, `count_events(since, until)` (кількість за рівнями — підказки дашборду), `delete_events()` (кнопка з підтвердженням); `metric_summary` повертає й середні rx/tx.
 
 `presence` — інтервали онлайн: `update_presence(online_ids)` після кожного LAN-скану, `close_presence()` на паузі й виході, `close_dangling_presence()` при відкритті (кінець — `nodes.last_seen`). `presence_seconds(since, until)` обрізає інтервали межами проміжку; на ньому побудовані колонка «Онлайн за 7 днів» (`DevicesTab`) і звіт за період (`build_period_report`, `export_period_html` з вбудованим SVG, `export_period_csv`).
 

@@ -29,12 +29,12 @@ def test_confirm_morphs_title_into_greeting_in_chosen_language(qapp, lang, greet
     set_language("uk")
 
 
-def test_confirm_fades_screen_only_after_greeting(qapp, monkeypatch):
+def test_confirm_squeezes_screen_out_only_after_greeting(qapp, monkeypatch):
     set_language("en")
     screen = SetupScreen()
     screen.show()
     started = []
-    monkeypatch.setattr("netops.gui.setup_screen.fade_out", lambda *a, **k: started.append(a[1]) or None)
+    monkeypatch.setattr("netops.gui.setup_screen.squeeze_out", lambda *a, **k: started.append(a[1]) or None)
     screen.confirm()
     assert started == []                 # одразу після підтвердження ще не зникає
     screen._start_fade()

@@ -9,19 +9,18 @@ from __future__ import annotations
 from typing import Optional
 
 from PySide6.QtCore import (
-    QEasingCurve, QEvent, QPoint, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, QVariantAnimation,
-    Signal,
+    QEvent, QPointF, Qt, QTimer, Signal,
 )
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import (
-    QApplication, QComboBox, QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QSlider, QSizePolicy,
-    QVBoxLayout, QWidget,
+    QApplication, QComboBox, QFrame, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget,
 )
 
 from netops.config.settings import Settings
-from netops.gui.animations import MORPH_MS, LiquidToggle, MorphText, fade_out
+from netops.gui.animations import MORPH_MS, LiquidToggle, MorphText, squeeze_change, squeeze_out
 from netops.gui.theme import Colors, Fonts
 from netops.gui.topology import MAX_PERCENT, MIN_PERCENT, initial_percent
+from netops.gui.wheel_guard import WheelGuard
 from netops.i18n import _, current_language, is_rtl, set_language
 
 _ACCENT_FILL = "#8A0F0F"
@@ -108,7 +107,6 @@ class SetupScreen(QWidget):
         super().__init__(parent)
         self._settings = Settings.instance()
         self._done = False
-        self._fade: Optional[QPropertyAnimation] = None
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         if parent is not None:
             parent.installEventFilter(self)
@@ -216,6 +214,8 @@ class SetupScreen(QWidget):
         self._btn_continue.setCursor(Qt.CursorShape.PointingHandCursor)
         self._btn_continue.clicked.connect(self.confirm)
         lyt.addWidget(self._btn_continue, alignment=Qt.AlignmentFlag.AlignCenter)
+        self._wheel_guard = WheelGuard(self)       # коліщатко не змінює мову й частку пакетів
+        self._wheel_guard.protect(self)
         self.retranslate_ui()
 
     def retranslate_ui(self) -> None:
@@ -240,6 +240,9 @@ class SetupScreen(QWidget):
         self._on_auto(self._btn_auto.isChecked())
 
     def _on_language_selected(self, code: str) -> None:
+        squeeze_change(self, lambda: self._switch_language(code), depth=0.03, hole=self._morph)
+
+    def _switch_language(self, code: str) -> None:
         set_language(code)
         apply_layout_direction()
         self._morph.select(code)
@@ -279,7 +282,7 @@ class SetupScreen(QWidget):
         QTimer.singleShot(MORPH_MS + _GREET_HOLD_MS, self._start_fade)
 
     def _start_fade(self) -> None:
-        self._fade = fade_out(self, _FADE_MS, self._finish)
+        squeeze_out(self, _FADE_MS, self._finish)
 
     def _finish(self) -> None:
         self.hide()

@@ -143,13 +143,13 @@ class DhcpSnifferCollector(QThread):
         return info
 
     def run(self) -> None:
-        from netops.collectors.capture import capture_available
+        from netops.collectors.capture import capture_available, load_sniff
 
         ok, message = capture_available()
         if not ok:
             self.status_changed.emit(message)
             return
-        from scapy.all import sniff
+        sniff = load_sniff()
 
         self.status_changed.emit(_("Passive DHCP listening is active"))
         try:

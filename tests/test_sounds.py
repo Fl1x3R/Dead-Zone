@@ -125,6 +125,76 @@ def test_long_text_fits_the_structure():
     assert len(text.encode("utf-16-le")) // 2 <= 255 and text == "\U0001F4E1" * 127
 
 
+def test_preview_follows_the_selected_sound(qapp, _silent_alerts, monkeypatch, tmp_path):
+    """Кнопки «Прослухати» грають те, що вибрано у списку, навіть якщо це ще не збережено."""
+    windows_wav = tmp_path / "windows.wav"
+    windows_wav.touch()
+    monkeypatch.setattr(sounds, "_windows_sound_path", lambda: windows_wav, raising=False)
+    tab = SettingsTab()
+    tab._cmb_sound.setCurrentIndex(tab._cmb_sound.findData(SOUND_WINDOWS))
+    for button in tab._btn_sounds:
+        button.click()
+    assert _silent_alerts == [windows_wav, windows_wav]
+    tab._cmb_sound.setCurrentIndex(tab._cmb_sound.findData(SOUND_OFF))
+    for button in tab._btn_sounds:
+        assert not button.isEnabled()
+        button.click()
+    assert len(_silent_alerts) == 2
+    tab._cmb_sound.setCurrentIndex(tab._cmb_sound.findData(SOUND_DEADZONE))
+    tab._btn_sounds[0].click()
+    assert _silent_alerts[2:] == [WARN]
+
+
+def test_windows_sound_comes_from_the_sound_scheme(monkeypatch, tmp_path, _silent_alerts):
+    winreg = pytest.importorskip("winreg")
+    wav = tmp_path / "scheme.wav"
+    wav.touch()
+    monkeypatch.setenv("DZ_TEST_MEDIA", str(tmp_path))
+    asked = []
+
+    def query(_root, key):
+        asked.append(key)
+        return r"%DZ_TEST_MEDIA%\scheme.wav"
+    monkeypatch.setattr(winreg, "QueryValue", query)
+    assert sounds.preview_windows() and _silent_alerts == [wav]
+    assert asked == [r"AppEvents\Schemes\Apps\.Default\Notification.Default\.Current"]
+    monkeypatch.setattr(winreg, "QueryValue", lambda *_a: "")          # у схемі звуків вибрано «(Немає)»
+    assert not sounds.preview_windows() and _silent_alerts == [wav]
+
+
+def test_question_sound_is_short_and_quieter_than_a_warning():
+    import array
+
+    def loudness(path):
+        with wave.open(str(path)) as f:
+            assert f.getsampwidth() == 2 and f.getnchannels() == 1
+            data, rate = array.array("h", f.readframes(f.getnframes())), f.getframerate()
+        step = rate // 20
+        return len(data) / rate, max(sum(x * x for x in data[i:i + step]) for i in range(0, len(data) - step, step))
+
+    seconds, loud = loudness(sounds.QUESTION_FILE)
+    assert seconds <= 0.5 and loud < loudness(WARN)[1] and loud < loudness(CRIT)[1]
+
+
+@pytest.mark.parametrize("saved,played,native_icon", [
+    (SOUND_DEADZONE, [sounds.SOUNDS_DIR / "question.wav"], False), (SOUND_WINDOWS, [], True), (SOUND_OFF, [], False),
+])
+def test_unsaved_menu_sound(qapp, _silent_alerts, monkeypatch, saved, played, native_icon):
+    """Значок QMessageBox.Warning змушує Qt грати звук Windows, тому він лишається лише для «Стандартний Windows»."""
+    from PySide6.QtWidgets import QMessageBox
+    from netops.config.settings import Settings
+    Settings.instance().set("notifications", {"sound": saved})
+    tab = SettingsTab()
+    other = SOUND_OFF if saved != SOUND_OFF else SOUND_DEADZONE        # незбережений вибір не діє
+    tab._cmb_sound.setCurrentIndex(tab._cmb_sound.findData(other))
+    boxes = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: boxes.append(box))
+    tab._ask_unsaved()
+    assert _silent_alerts == played
+    assert (boxes[0].icon() == QMessageBox.Icon.Warning) is native_icon
+    assert native_icon or not boxes[0].iconPixmap().isNull()           # трикутник видно в будь-якому разі
+
+
 def test_settings_choice_and_preview(qapp, _silent_alerts):
     tab = SettingsTab()
     assert tab._cmb_sound.currentData() == SOUND_DEADZONE and not tab.has_unsaved_changes()

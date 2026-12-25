@@ -14,11 +14,11 @@ def _ev(ev_type, level=EventLevel.WARNING):
     return Event(level=level, event_type=ev_type, obj_id="x", description="d")
 
 
-def test_defaults_keep_previous_behaviour():
+def test_default_modes():
     p = NotificationPolicy(None)
     assert p.should_popup(_ev(EventType.NODE_OFFLINE), now=NOON)                         # зник пристрій
     assert p.should_popup(_ev(EventType.LINK_CRITICAL, EventLevel.CRITICAL), now=NOON)
-    assert not p.should_popup(_ev(EventType.NODE_DISCOVERED, EventLevel.INFO), now=NOON)  # новий - лише журнал
+    assert p.should_popup(_ev(EventType.NODE_DISCOVERED, EventLevel.INFO), now=NOON)     # новий - з 0.7.0 спливає
     assert p.should_log(_ev(EventType.NODE_DISCOVERED, EventLevel.INFO))
     assert not p.should_popup(_ev(EventType.LINK_NORMAL, EventLevel.INFO), now=NOON)      # норма - лише журнал
 

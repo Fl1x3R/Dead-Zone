@@ -39,9 +39,11 @@ from PySide6.QtWidgets import (
 from netops.core.data_usage import format_bytes
 from netops.core.database import Database
 from netops.core.models import Metric
+from netops.analysis.device_stats import metric_id
 from netops.analysis.graph import NetworkGraph
 from netops.config.settings import Settings
 from netops.gui import hints
+from netops.gui.animations import squeeze_change
 from netops.gui.theme import Colors, Fonts, Icons, themed_icon, themed_pixmap
 from netops.i18n import N_, _, pgettext
 
@@ -409,15 +411,6 @@ class _KpiCard(QFrame):
         self._icon = icon
         self.setFixedHeight(76)
         self.setObjectName("kpiCard")
-        self.setStyleSheet(f"""
-            QFrame#kpiCard {{
-                background-color: {Colors.SURFACE_RAISED};
-                border: 1px solid {Colors.BORDER_SOFT};
-                border-radius: 8px;
-                border-left: 4px solid {color};
-                border-right: 4px solid {color};
-            }}
-        """)
 
         lyt = QVBoxLayout(self)
         lyt.setContentsMargins(12, 6, 12, 6)
@@ -439,9 +432,7 @@ class _KpiCard(QFrame):
 
         # Значення
         self._val_lbl = QLabel("—")
-        self._val_lbl.setStyleSheet(
-            f"color: {color}; font-size: 20px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
-        )
+        self.set_color(color)
         lyt.addWidget(self._val_lbl)
 
         # Підпис (avg/max)
@@ -450,6 +441,22 @@ class _KpiCard(QFrame):
             "color: #737373; font-size: 10px; font-weight: 600; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
         )
         lyt.addWidget(self._sub_lbl)
+
+    def set_color(self, color: str) -> None:
+        """Колір смужок і значення."""
+        self._color = color
+        self.setStyleSheet(f"""
+            QFrame#kpiCard {{
+                background-color: {Colors.SURFACE_RAISED};
+                border: 1px solid {Colors.BORDER_SOFT};
+                border-radius: 8px;
+                border-left: 4px solid {color};
+                border-right: 4px solid {color};
+            }}
+        """)
+        self._val_lbl.setStyleSheet(
+            f"color: {color}; font-size: 20px; font-weight: 800; font-family: 'Montserrat', sans-serif; border: none; background: transparent;"
+        )
 
     def set_title(self, title: str) -> None:
         """Оновити заголовок картки (для перемикання мови)."""
@@ -515,6 +522,11 @@ class _UtilizationBar(QFrame):
         self._bar.setValue(int(pct))
         self._bar.setStyleSheet(self._bar_style(color))
         self._update_card_style(pct)
+
+    def set_unknown(self) -> None:
+        """Ємність каналу цього джерела невідома."""
+        self.set_utilization(0.0)
+        self._val_lbl.setText("—")
 
     def _update_card_style(self, pct: float) -> None:
         color = self._level_color(pct)
@@ -618,6 +630,18 @@ class _TrafficChart(QWidget):
     def retranslate(self) -> None:
         _set_axis_texts(self._plot, _("Speed"), _("bps"))
         self._refresh_legend()
+
+    def reset(self) -> None:
+        """Почати графік заново: вибрано інше джерело, його значення не продовжують попередню лінію."""
+        self._rx_data.extend([0.0] * _HISTORY)
+        self._tx_data.extend([0.0] * _HISTORY)
+        self._time_data.extend(float(-i) for i in range(_HISTORY - 1, -1, -1))
+        self._t0 = time.time()
+        self._rx_curve.setData([], [])
+        self._tx_curve.setData([], [])
+        self._legend.set_value("rx", None)
+        self._legend.set_value("tx", None)
+        self._refresh_loss_bars()
 
     def update_data(self, rx_bps: float, tx_bps: float) -> None:
         elapsed = time.time() - self._t0
@@ -733,7 +757,32 @@ class _UtilizationChart(QWidget):
         self._util_curve.setData(t, pct_list)
 
 
-class _LatencyChart(QWidget):
+class _TargetChart(QWidget):
+    """Спільне для графіків затримки, джитеру і втрат: замість трьох цілей - один вибраний пристрій (0.7.0)."""
+
+    DEVICE = "device"
+
+    def _add_target(self, target: str, color) -> None:
+        raise NotImplementedError
+
+    def set_device(self, name: Optional[str]) -> None:
+        """Показати лише пристрій з такою назвою (графік починається заново); None - повернути звичайні цілі."""
+        if name is not None:
+            if self.DEVICE not in self._curves:
+                self._add_target(self.DEVICE, Colors.RX)
+            self._data[self.DEVICE].clear()
+            self._time_data[self.DEVICE].clear()
+            self._curves[self.DEVICE].setData([], [])
+            self._legend.set_items([(self.DEVICE, name, Colors.RX)])
+            self._legend.set_value(self.DEVICE, None)
+        for key, curve in self._curves.items():
+            shown = (key == self.DEVICE) == (name is not None)
+            item = self._legend.items[key]
+            item.setVisible(shown)
+            curve.setVisible(shown and item.isChecked())
+
+
+class _LatencyChart(_TargetChart):
     """Графік RTT для кількох цілей."""
 
     # Кольори для різних цілей
@@ -764,16 +813,7 @@ class _LatencyChart(QWidget):
         self._time_data: Dict[str, deque] = {}
 
         for target, color in self.TARGET_COLORS.items():
-            name = _target_name(target)
-            self._curves[target] = self._plot.plot(
-                pen=pg.mkPen(color=color, width=2),
-                symbol="o",
-                symbolSize=4,
-                symbolBrush=color,
-                name=name,
-            )
-            self._data[target] = deque(maxlen=_HISTORY)
-            self._time_data[target] = deque(maxlen=_HISTORY)
+            self._add_target(target, color)
 
         layout.addWidget(self._plot)
         self._legend = _ChartLegend(_ms_str)
@@ -782,6 +822,17 @@ class _LatencyChart(QWidget):
         self._refresh_legend()
 
         self._t0 = time.time()
+
+    def _add_target(self, target: str, color) -> None:
+        self._curves[target] = self._plot.plot(
+            pen=pg.mkPen(color=color, width=2),
+            symbol="o",
+            symbolSize=4,
+            symbolBrush=color,
+            name=_target_name(target),
+        )
+        self._data[target] = deque(maxlen=_HISTORY)
+        self._time_data[target] = deque(maxlen=_HISTORY)
 
     def _refresh_legend(self) -> None:
         self._legend.set_items(_target_items(self.TARGET_COLORS))
@@ -832,7 +883,7 @@ class _LatencyChart(QWidget):
         self._legend.set_value(target, values[-1])
 
 
-class _JitterChart(QWidget):
+class _JitterChart(_TargetChart):
     """Окремий графік Jitter для кількох цілей (F-3.5)."""
 
     TARGET_COLORS = _LatencyChart.TARGET_COLORS
@@ -857,16 +908,7 @@ class _JitterChart(QWidget):
         self._time_data: Dict[str, deque] = {}
 
         for target, color in self.TARGET_COLORS.items():
-            name = _target_name(target)
-            self._curves[target] = self._plot.plot(
-                pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashDotLine),
-                name=name,
-            )
-            self._data[target] = deque([0.0] * _HISTORY, maxlen=_HISTORY)
-            self._time_data[target] = deque(
-                [float(-i) for i in range(_HISTORY - 1, -1, -1)],
-                maxlen=_HISTORY,
-            )
+            self._add_target(target, color)
 
         layout.addWidget(self._plot)
         self._legend = _ChartLegend(_ms_str)
@@ -878,6 +920,17 @@ class _JitterChart(QWidget):
 
     def _refresh_legend(self) -> None:
         self._legend.set_items(_target_items(self.TARGET_COLORS))
+
+    def _add_target(self, target: str, color) -> None:
+        self._curves[target] = self._plot.plot(
+            pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashDotLine),
+            name=_target_name(target),
+        )
+        self._data[target] = deque([0.0] * _HISTORY, maxlen=_HISTORY)
+        self._time_data[target] = deque(
+            [float(-i) for i in range(_HISTORY - 1, -1, -1)],
+            maxlen=_HISTORY,
+        )
 
     def _set_series_visible(self, key: str, visible: bool) -> None:
         self._curves[key].setVisible(visible)
@@ -913,7 +966,7 @@ class _JitterChart(QWidget):
         self._legend.set_value(target, values[-1])
 
 
-class _LossChart(QWidget):
+class _LossChart(_TargetChart):
     """Графік втрат пакетів (%) для кількох цілей."""
 
     TARGET_COLORS = {
@@ -945,16 +998,7 @@ class _LossChart(QWidget):
         self._time_data: Dict[str, deque] = {}
 
         for target, color in self.TARGET_COLORS.items():
-            name = _target_name(target)
-            self._curves[target] = self._plot.plot(
-                pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashLine),
-                symbol="o",
-                symbolSize=4,
-                symbolBrush=color,
-                name=name,
-            )
-            self._data[target] = deque(maxlen=_HISTORY)
-            self._time_data[target] = deque(maxlen=_HISTORY)
+            self._add_target(target, color)
 
         layout.addWidget(self._plot)
         self._legend = _ChartLegend(_pct_str)
@@ -966,6 +1010,17 @@ class _LossChart(QWidget):
 
     def _refresh_legend(self) -> None:
         self._legend.set_items(_target_items(self.TARGET_COLORS))
+
+    def _add_target(self, target: str, color) -> None:
+        self._curves[target] = self._plot.plot(
+            pen=pg.mkPen(color=color, width=2, style=Qt.PenStyle.DashLine),
+            symbol="o",
+            symbolSize=4,
+            symbolBrush=color,
+            name=_target_name(target),
+        )
+        self._data[target] = deque(maxlen=_HISTORY)
+        self._time_data[target] = deque(maxlen=_HISTORY)
 
     def _set_series_visible(self, key: str, visible: bool) -> None:
         self._curves[key].setVisible(visible)          # вісь втрат фіксована: 0-100 %
@@ -1226,7 +1281,9 @@ class DashboardTab(QWidget):
         self._util_history: deque = deque(maxlen=_HISTORY)
 
         # Вибране джерело трафіку
-        self._traffic_source = "local"  # "local" або "router"
+        self._traffic_source = "local"  # "local", "router" або id пристрою (0.7.0)
+        self._router_history = (deque(maxlen=_HISTORY), deque(maxlen=_HISTORY))
+        self._device_history = (deque(maxlen=_HISTORY), deque(maxlen=_HISTORY))
         self._router_rx = 0.0
         self._router_tx = 0.0
 
@@ -1254,7 +1311,9 @@ class DashboardTab(QWidget):
         self._period_timer = QTimer(self)
         self._period_timer.timeout.connect(self._load_period_stats)
         self._period_timer.timeout.connect(self.refresh_breakdowns)
+        self._period_timer.timeout.connect(self.refresh_sources)
         self._period_timer.start(5000)
+        self.refresh_sources()
 
     def _setup_ui(self) -> None:
         root = QVBoxLayout(self)
@@ -1296,8 +1355,8 @@ class DashboardTab(QWidget):
         self._source_combo.setIconSize(QSize(16, 16))
         self._source_combo.setStyleSheet(self._combo_style())
         self._source_combo.currentIndexChanged.connect(self._on_source_changed)
-        hints.attach(self._source_combo, N_("Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."))
-        hints.attach(self._lbl_source, N_("Traffic source\nWhat the charts and cards show: this PC adapters or the WAN counters of the router."))
+        hints.attach(self._source_combo, N_("Traffic source\nWhat the charts and cards show: this PC adapters, the WAN counters of the router or one device."))
+        hints.attach(self._lbl_source, N_("Traffic source\nWhat the charts and cards show: this PC adapters, the WAN counters of the router or one device."))
         controls_row.addWidget(self._source_combo)
 
         controls_row.addSpacing(24)
@@ -1465,7 +1524,8 @@ class DashboardTab(QWidget):
             action.setData(key)
             action.setText(_chart_title(key))
             action.toggled.connect(
-                lambda checked, chart_key=key: self._on_chart_visibility_changed(chart_key, checked)
+                lambda checked, chart_key=key: self._squeeze_charts(
+                    lambda: self._on_chart_visibility_changed(chart_key, checked))
             )
             self._chart_menu.addAction(action)
             self._chart_actions[key] = action
@@ -1490,7 +1550,8 @@ class DashboardTab(QWidget):
             action = QAction(self._layout_menu)
             action.setData(layout_key)
             action.setText(_layout_title(layout_key))
-            action.triggered.connect(lambda checked=False, key=layout_key: self._apply_chart_layout(key))
+            action.triggered.connect(
+                lambda checked=False, key=layout_key: self._squeeze_charts(lambda: self._apply_chart_layout(key)))
             self._layout_menu.addAction(action)
             self._layout_actions[layout_key] = action
 
@@ -1560,9 +1621,107 @@ class DashboardTab(QWidget):
         self._period_combo.setCurrentIndex(curr_period_idx)
         self._period_combo.blockSignals(False)
 
+    # --- пристрій як джерело (F-3.1, версія 0.7.0) --------------------------------------------------
+
+    def source_device(self) -> str:
+        """id вибраного пристрою; "" - вибрано цей ПК або WAN роутера."""
+        return "" if self._traffic_source in ("local", "router") else str(self._traffic_source)
+
+    def refresh_sources(self) -> None:
+        """Пристрої у списку джерел: спершу ті, за якими стежать, далі решта онлайн за назвою."""
+        from netops.core.models import NodeState, NodeType
+
+        if self._source_combo.view().isVisible():
+            return                                   # список відкрито: не міняти його під мишкою
+        nodes = [n for n in self._graph.get_all_nodes()
+                 if n.mac and not n.is_virtual and n.node_type not in (NodeType.HOP, NodeType.INTERNET)
+                 and not (n.extra or {}).get("is_self")
+                 and (n.state == NodeState.ONLINE or n.id == self._traffic_source or self._graph.is_watched(n.id))]
+        nodes.sort(key=lambda n: (not self._graph.is_watched(n.id), n.display_name().lower()))
+        wanted = [(n.display_name(), n.id) for n in nodes]
+        combo = self._source_combo
+        if wanted == [(combo.itemText(i), combo.itemData(i)) for i in range(2, combo.count())]:
+            return
+        combo.blockSignals(True)
+        while combo.count() > 2:
+            combo.removeItem(2)
+        for name, node_id in wanted:
+            combo.addItem(themed_icon(Icons.DEVICE), name, node_id)
+        index = combo.findData(self._traffic_source)
+        combo.setCurrentIndex(max(index, 0))
+        combo.blockSignals(False)
+        if index < 0:
+            self._on_source_changed(0)               # вибраного пристрою більше немає в мережі
+
+    def select_device(self, node_id: str) -> None:
+        """Показати пристрій на дашборді (кнопка на сторінці пристрою)."""
+        previous, self._traffic_source = self._traffic_source, node_id
+        self.refresh_sources()                       # додати його до списку, навіть якщо він офлайн
+        index = self._source_combo.findData(node_id)
+        if index < 0:
+            self._traffic_source = previous
+            return
+        self._source_combo.blockSignals(True)
+        self._source_combo.setCurrentIndex(index)
+        self._source_combo.blockSignals(False)
+        self._on_source_changed(index)
+
+    def on_device_ping(self, node_id: str, metric: Metric) -> None:
+        """Вимір ping пристрою (стеження або відкрита сторінка): у БД і на графіки, якщо його вибрано."""
+        try:
+            self._db.insert_metric(metric)
+        except Exception:
+            pass
+        if node_id == self.source_device():
+            self._show_device_ping(metric)
+
+    def _show_device_ping(self, metric: Metric) -> None:
+        key = _TargetChart.DEVICE
+        if metric.loss_pct:
+            self._chart_traffic.mark_packet_loss(metric.ts)
+        for chart, history, value in ((self._chart_latency, self._rtt_history, metric.rtt_ms),
+                                      (self._chart_jitter, self._jitter_history, metric.jitter_ms),
+                                      (self._chart_loss, self._loss_history, metric.loss_pct)):
+            if self._active_period == "realtime":
+                chart.update_target(key, value)
+            if value is not None:
+                history.setdefault(key, deque(maxlen=_HISTORY)).append(value)
+        self._update_ping_kpi()
+
+    def _show_device_traffic(self) -> None:
+        """Швидкість вибраного пристрою з лічильників роутера (оновлюються приблизно раз на хвилину)."""
+        rate = self._client_traffic.rate(self.source_device()) if self._client_traffic is not None else None
+        if rate is not None:
+            for history, value in zip(self._device_history, rate):
+                history.append(value)
+            self._update_traffic_display(*rate)
+
+    def _start_source(self) -> None:
+        """Нове джерело: графіки починаються заново, а затримка, джитер і втрати - цього пристрою або спільні."""
+        device = self.source_device()
+        for history in self._device_history:
+            history.clear()
+        for histories in (self._rtt_history, self._jitter_history, self._loss_history):
+            histories.pop(_TargetChart.DEVICE, None)
+        name = self._node_name(device) if device else None
+        for chart in (self._chart_latency, self._chart_jitter, self._chart_loss):
+            chart.set_device(name)
+        self._chart_traffic.reset()
+        for card in (self._kpi_rx, self._kpi_tx, self._kpi_rtt, self._kpi_jitter, self._kpi_loss):
+            card.set_value("—")
+        if self._link_capacity_bps() <= 0:
+            self._kpi_util.set_unknown()
+
     def _on_source_changed(self, index: int) -> None:
         self._traffic_source = self._source_combo.itemData(index)
-        if self._traffic_source == "router":
+        self._start_source()
+        if self._active_period != "realtime":
+            self._load_period_stats()
+            return
+        self._update_ping_kpi()
+        if self.source_device():
+            self._show_device_traffic()
+        elif self._traffic_source == "router":
             self._update_traffic_display(self._router_rx, self._router_tx)
         else:
             self._update_traffic_display(
@@ -1719,6 +1878,11 @@ class DashboardTab(QWidget):
             self._apply_snap(next_window, zone)
             self._show_snap_assist(next_window)
 
+    def _squeeze_charts(self, change) -> None:
+        """Зміна складу чи розкладки графіків: новий вигляд проступає на місці старого. Панель не стискається,
+        бо тоді здригаються й ті вікна, яких зміна не стосується."""
+        squeeze_change(self._chart_area, change, ms=260, depth=0.0)
+
     def _on_chart_visibility_changed(self, chart_key: str, visible: bool) -> None:
         """Відкрити/закрити вікно графіка та зберегти вибір."""
         selected = {key for key, action in self._chart_actions.items() if action.isChecked()}
@@ -1759,7 +1923,7 @@ class DashboardTab(QWidget):
         action.blockSignals(True)
         action.setChecked(False)
         action.blockSignals(False)
-        self._on_chart_visibility_changed(chart_key, False)
+        self._squeeze_charts(lambda: self._on_chart_visibility_changed(chart_key, False))
 
     def _apply_chart_layout(self, layout_key: str) -> None:
         """Arrange chart subwindows inside the dashboard workspace."""
@@ -1941,6 +2105,8 @@ class DashboardTab(QWidget):
         # Якщо джерело "local" — оновлюємо графік та KPI
         if self._traffic_source == "local":
             self._update_traffic_display(total_rx, total_tx)
+        elif self.source_device():
+            self._show_device_traffic()
 
         # Зберегти в БД
         metric = Metric(id="local:all_ifaces", rx_bps=total_rx, tx_bps=total_tx)
@@ -1954,6 +2120,8 @@ class DashboardTab(QWidget):
         """Оновити дані WAN-трафіку роутера."""
         self._router_rx = metric.rx_bps or 0
         self._router_tx = metric.tx_bps or 0
+        self._router_history[0].append(self._router_rx)
+        self._router_history[1].append(self._router_tx)
 
         # Якщо джерело "router" — оновлюємо графік та KPI
         if self._traffic_source == "router":
@@ -1974,7 +2142,8 @@ class DashboardTab(QWidget):
         rtt = metric.rtt_ms
         jitter = metric.jitter_ms
         loss = metric.loss_pct
-        if loss is not None and loss > 0:
+        device = self.source_device()
+        if loss is not None and loss > 0 and not device:
             self._chart_traffic.mark_packet_loss(metric.ts)
 
         # Оновити графіки (передаємо 0 якщо значення відсутнє)
@@ -1997,6 +2166,9 @@ class DashboardTab(QWidget):
 
         # Оновити KPI (показуємо дані "external" або першого доступного)
         self._update_ping_kpi()
+        # Шлюз вимірюється завжди, тож як вибраний пристрій він бере ці самі виміри
+        if label == "gateway" and device and metric_id(self._graph, device) == metric.id:
+            self._show_device_ping(metric)
 
         # Зберегти в БД
         try:
@@ -2019,15 +2191,17 @@ class DashboardTab(QWidget):
 
     def _update_traffic_display(self, rx: float, tx: float) -> None:
         """Оновити KPI та графік трафіку."""
+        rx_history, tx_history = {"local": (self._rx_history, self._tx_history),
+                                  "router": self._router_history}.get(self._traffic_source, self._device_history)
 
         if self._active_period == "realtime":
             self._kpi_rx.set_value(
                 _bps_str(rx),
-                self._calc_avg_max_str(self._rx_history, lambda v: _bps_str(v)),
+                self._calc_avg_max_str(rx_history, lambda v: _bps_str(v)),
             )
             self._kpi_tx.set_value(
                 _bps_str(tx),
-                self._calc_avg_max_str(self._tx_history, lambda v: _bps_str(v)),
+                self._calc_avg_max_str(tx_history, lambda v: _bps_str(v)),
             )
 
         self._chart_traffic.update_data(rx, tx)
@@ -2046,7 +2220,8 @@ class DashboardTab(QWidget):
         if self._active_period != "realtime":
             return  # при обраному періоді KPI показує статистику з БД
 
-        for pref in ("external", "gateway", "dns"):
+        targets = (_TargetChart.DEVICE,) if self.source_device() else ("external", "gateway", "dns")
+        for pref in targets:
             if pref in self._rtt_history and self._rtt_history[pref]:
                 rtt_val = self._rtt_history[pref][-1]
                 self._kpi_rtt.set_value(
@@ -2055,7 +2230,7 @@ class DashboardTab(QWidget):
                 )
                 break
 
-        for pref in ("external", "gateway", "dns"):
+        for pref in targets:
             if pref in self._jitter_history and self._jitter_history[pref]:
                 jitter_val = self._jitter_history[pref][-1]
                 self._kpi_jitter.set_value(
@@ -2064,7 +2239,7 @@ class DashboardTab(QWidget):
                 )
                 break
 
-        for pref in ("external", "gateway", "dns"):
+        for pref in targets:
             if pref in self._loss_history and self._loss_history[pref]:
                 loss_val = self._loss_history[pref][-1]
                 self._kpi_loss.set_value(
@@ -2111,9 +2286,11 @@ class DashboardTab(QWidget):
             return
 
         # Завантажити статистику трафіку
+        device = self.source_device()
         source_id = "local:all_ifaces" if self._traffic_source == "local" else "router:wan"
         try:
-            agg = self._db.get_aggregated_metrics(source_id, since_ts, bucket_s)
+            agg = (self._device_traffic_rows(device, since_ts, until_ts) if device
+                   else self._db.get_aggregated_metrics(source_id, since_ts, bucket_s, until_ts))
             if agg:
                 avg_rx = sum(r.get("avg_rx", 0) or 0 for r in agg) / len(agg)
                 avg_tx = sum(r.get("avg_tx", 0) or 0 for r in agg) / len(agg)
@@ -2144,25 +2321,30 @@ class DashboardTab(QWidget):
             pass
 
         # Завантажити статистику RTT, Jitter, Loss
-        for target_label in ("external", "gateway", "dns"):
+        targets = ([(_TargetChart.DEVICE, metric_id(self._graph, device))] if device
+                   else [(label, f"ping:{label}") for label in ("external", "gateway", "dns")])
+        for target_label, target_id in targets:
             try:
-                agg = self._db.get_aggregated_metrics(f"ping:{target_label}", since_ts, bucket_s)
+                agg = self._db.get_aggregated_metrics(target_id, since_ts, bucket_s, until_ts)
                 if agg:
-                    avg_rtt = sum(r.get("avg_rtt", 0) or 0 for r in agg) / len(agg)
-                    max_rtt = max((r.get("max_rtt", 0) or 0 for r in agg), default=0)
+                    # Без відповіді затримки немає: це не 0 мс, тож у середнє й на графік вона не йде
+                    answered = [r for r in agg if r["avg_rtt"] is not None]
+                    avg_rtt = sum(r["avg_rtt"] for r in answered) / len(answered) if answered else None
+                    max_rtt = max((r["max_rtt"] for r in answered), default=None)
                     avg_loss = sum(r.get("avg_loss", 0) or 0 for r in agg) / len(agg)
 
                     ts_list = [r["bucket"] for r in agg]
-                    rtt_list = [r.get("avg_rtt", 0) or 0 for r in agg]
                     loss_list = [r.get("avg_loss", 0) or 0 for r in agg]
 
-                    self._chart_latency.set_historical_data(target_label, ts_list, rtt_list)
+                    self._chart_latency.set_historical_data(
+                        target_label, [r["bucket"] for r in answered], [r["avg_rtt"] for r in answered])
                     self._chart_loss.set_historical_data(target_label, ts_list, loss_list)
 
-                    if target_label == "external" or (target_label == "gateway" and "external" not in self._rtt_history):
+                    if device or target_label == "external" or (target_label == "gateway" and "external" not in self._rtt_history):
                         self._kpi_rtt.set_value(
                             _ms_str(avg_rtt),
-                            _("avg {avg} · max {max}").format(avg=_ms_str(avg_rtt), max=_ms_str(max_rtt)),
+                            _("avg {avg} · max {max}").format(avg=_ms_str(avg_rtt), max=_ms_str(max_rtt))
+                            if answered else "",
                         )
                         self._kpi_loss.set_value(
                             _pct_str(avg_loss),
@@ -2170,6 +2352,15 @@ class DashboardTab(QWidget):
                         )
             except Exception:
                 pass
+
+    def _device_traffic_rows(self, mac: str, since: float, until: float) -> list:
+        """Погодинний трафік пристрою у вигляді агрегованих метрик: середня швидкість за кожну годину."""
+        rows = []
+        for hour, rx, tx in self._db.client_traffic_hours(mac, since, until):
+            seconds = max(60.0, min(3600.0, until - hour))
+            rx_bps, tx_bps = rx * 8 / seconds, tx * 8 / seconds
+            rows.append({"bucket": hour, "avg_rx": rx_bps, "avg_tx": tx_bps, "max_rx": rx_bps, "max_tx": tx_bps})
+        return rows
 
     @staticmethod
     def _calc_avg_max_str(data: deque, fmt_fn) -> str:
@@ -2288,7 +2479,7 @@ class DashboardTab(QWidget):
                                 "counters (about a minute).")
                 else:
                     message = _("The router does not report traffic per device. Supported: MikroTik, "
-                                "OpenWrt (Wi-Fi clients), Keenetic, UniFi, ASUS (firmware 388+).")
+                                "OpenWrt (Wi-Fi clients), Keenetic, UniFi, Tenda (RX), ASUS (firmware 388+).")
             self._chart_top.set_rows(rows, message)
         if "protocols" in self._visible_chart_keys:
             data = stats.recent()

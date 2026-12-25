@@ -85,6 +85,7 @@ class EventType(str, Enum):
     LOSS             = "loss"           # втрати пакетів вище порога / норма (0.4.4)
     DATA_LIMIT       = "data_limit"     # мобільні дані за місяць наближаються до ліміту / вичерпано (0.4.4)
     CONNECTION       = "connection"     # лімітне з'єднання, IPv4 недоступний тощо (0.4.4)
+    WATCH            = "watch"          # пристрій під наглядом зник / повернувся (0.7.0)
     ANOMALY          = "anomaly"        # незвичні затримка / втрати / трафік для цієї години (0.5.0)
     SYSTEM           = "system"
 
@@ -147,6 +148,8 @@ class DeviceOverride:
         notes:       Довільні нотатки користувача.
         trusted:     True - користувач позначив пристрій як «свій».
         updated_at:  Unix timestamp останньої зміни.
+        watched:     True - за пристроєм стежать: частий ping і окреме сповіщення (версія 0.7.0).
+        watch_rtt_ms, watch_loss_pct: власні пороги; None - спільні пороги з налаштувань.
     """
     mac:         str
     custom_name: Optional[str] = None
@@ -154,10 +157,14 @@ class DeviceOverride:
     notes:       str = ""
     trusted:     bool = False
     updated_at:  float = field(default_factory=time.time)
+    watched:     bool = False
+    watch_rtt_ms:   Optional[float] = None
+    watch_loss_pct: Optional[float] = None
 
     def is_empty(self) -> bool:
         """True, якщо жодне поле не задано (запис можна не зберігати в БД)."""
-        return not self.custom_name and self.custom_type is None and not self.notes and not self.trusted
+        return (not self.custom_name and self.custom_type is None and not self.notes and not self.trusted
+                and not self.watched and self.watch_rtt_ms is None and self.watch_loss_pct is None)
 
 
 # ---------------------------------------------------------------------------

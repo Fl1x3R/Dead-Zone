@@ -32,6 +32,7 @@ from netops.core.models import (
 logger = logging.getLogger(__name__)
 
 _INTERNET_NODE_ID = "internet"
+WATCH_LIMIT = 10                               # за скількома пристроями можна стежити одночасно
 OFFLINE_AFTER_MISSES = 3                       # скільки невдалих сканів поспіль до Offline
 _CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
 _MAC_RE = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$")
@@ -130,6 +131,7 @@ class NetworkGraph:
         self._client_source: ClientSource = client_source or StarClientSource()
         self._fdb_confirmed: Set[str] = set()    # MAC клієнтів з підтвердженим зв'язком від роутера
         self._dhcp_hints: Dict[str, Dict[str, Any]] = {}   # MAC -> дані з пасивного DHCP (до появи вузла теж)
+        self._virtual: Dict[str, dict] = {}      # id уявного вузла -> запис таблиці virtual_nodes
 
     # ------------------------------------------------------------------
     # Відновлення
@@ -154,6 +156,8 @@ class NetworkGraph:
                 self._ip_index.setdefault(node.ip, node.id)
             self._misses[node.id] = OFFLINE_AFTER_MISSES
             count += 1
+        self._virtual = {rec["id"]: rec for rec in self._db.get_virtual_nodes()}
+        self._sync_virtual()
         if count:
             logger.info("NetworkGraph: відновлено %d пристроїв з БД", count)
         return count
@@ -188,6 +192,22 @@ class NetworkGraph:
             self._ip_index[gateway_ip] = gw_id
         self._gateway_id = gw_id
         self._ensure_internet()
+        self._sync_virtual()
+
+    def change_gateway(self, gateway_ip: str) -> None:
+        """Користувач вказав іншу адресу роутера: прибрати зв'язки зі старим і побудувати нові."""
+        old = self._gateway_id
+        self.set_gateway(gateway_ip)
+        if old is None or old == self._gateway_id:
+            return
+        for link_id, link in list(self._links.items()):
+            if link_id.startswith("fdb:"):
+                self.remove_link(link.src_id, link.dst_id)
+        self._fdb_confirmed = set()
+        if old.startswith("ip:"):                # заглушка старої адреси: справжнього пристрою за нею не знайдено
+            self.remove_node(old)
+        self._rebuild_client_links()
+        self._sync_virtual()
 
     def _apply_override(self, node: Node) -> Node:
         """
@@ -299,15 +319,63 @@ class NetworkGraph:
         self._set_override(self._nodes[node_id].mac, trusted=bool(trusted))
         return self.get_node(node_id)
 
+    # --- стеження за пристроєм (0.7.0) -------------------------------------------------------------
+
+    def is_watched(self, node_id: str) -> bool:
+        ov = self.get_override(node_id)
+        return bool(ov and ov.watched)
+
+    def can_watch(self, node_id: str) -> bool:
+        """Пристрій LAN (не цей ПК), і місце є (або за ним уже стежать)."""
+        if not self.can_rename(node_id) or (self._nodes[node_id].extra or {}).get("is_self"):
+            return False
+        return (
+            self.is_watched(node_id) or sum(ov.watched for ov in self._overrides.values()) < WATCH_LIMIT)
+
+    def set_watched(self, node_id: str, watched: bool) -> Optional[Node]:
+        """Почати або припинити стежити. None - не пристрій LAN або вже стежимо за WATCH_LIMIT пристроями."""
+        if not self.can_rename(node_id) or (watched and not self.can_watch(node_id)):
+            return None
+        self._set_override(self._nodes[node_id].mac, watched=bool(watched))
+        return self.get_node(node_id)
+
+    def watched_nodes(self) -> List[Node]:
+        return [n for n in self._nodes.values() if self._is_lan_node(n) and self.is_watched(n.id)]
+
+    def watch_targets(self) -> Dict[str, str]:
+        """{MAC: IP} для частого ping; "" - адреса невідома або вже належить іншому пристрою."""
+        return {n.mac: self.address_of(n.id) for n in self.watched_nodes()}
+
+    def address_of(self, node_id: str) -> str:
+        """IP пристрою або "", якщо він невідомий чи вже належить іншому пристрою."""
+        node = self._nodes.get(node_id)
+        if node is None or not node.ip:
+            return ""
+        return node.ip if self._ip_index.get(node.ip, node.id) == node.id else ""
+
+    def unknown_nodes(self) -> List[Node]:
+        """Пристрої LAN, які користувач не позначив своїми (без шлюзу й цього ПК): спершу ті, що онлайн."""
+        nodes = [n for n in self._nodes.values()
+                 if self._is_lan_node(n) and n.mac and n.id != self._gateway_id
+                 and not (n.extra or {}).get("is_self") and not self.is_trusted(n.id)]
+        return sorted(nodes, key=lambda n: (n.state != NodeState.ONLINE, -(n.last_seen or 0.0)))
+
     def set_overrides(self, node_id: str, *, name: str, node_type: Optional[NodeType],
-                      notes: str, trusted: bool) -> Optional[Node]:
-        """Зберегти всі поля перевизначення разом (діалог редагування: один запис замість чотирьох)."""
+                      notes: str, trusted: bool, watch: Optional[Dict[str, Any]] = None) -> Optional[Node]:
+        """
+        Зберегти всі поля перевизначення разом (діалог редагування: один запис замість чотирьох).
+        watch - поля стеження (watched, watch_rtt_ms, watch_loss_pct); None - не змінювати їх.
+        """
         if not self.can_rename(node_id):
             return None
+        watch = dict(watch or {})
+        if watch.get("watched") and not self.can_watch(node_id):
+            watch["watched"] = False
         name = " ".join(name.split())[:40]
         self._set_override(
             self._nodes[node_id].mac,
             custom_name=(name or None), custom_type=node_type, notes=notes.strip()[:500], trusted=bool(trusted),
+            **watch,
         )
         return self.get_node(node_id)
 
@@ -490,6 +558,7 @@ class NetworkGraph:
                     offline_ids.append(node_id)
 
         self._rebuild_client_links()
+        self._sync_virtual()
         return new_ids, offline_ids
 
     def _with_dhcp_hint(self, node: Node) -> Node:
@@ -521,17 +590,19 @@ class NetworkGraph:
         self.update_node(updated)
         return updated
 
-    def apply_router_clients(self, clients: List[Dict[str, Any]], source: str = "snmp") -> None:
+    def apply_router_clients(self, clients: List[Dict[str, Any]], source: str = "snmp") -> List[str]:
         """
         Підтверджені зв'язки з роутера / свіча (SNMP FDB): клієнт -> порт роутера.
 
         Пристрої, які роутер бачить, але ARP-скан не знайшов, додаються як вузли.
         Для клієнтів з підтвердженим портом «зірка» (припущення) не малюється,
         а з'являється канал inferred=False з позначкою порту та типу медіа.
+        Повертає id пристроїв, яких у графі ще не було.
         """
         gw = self._gateway_id
         if not gw:
-            return
+            return []
+        new_ids: List[str] = []
         now = time.time()
         confirmed: Dict[str, Dict[str, Any]] = {}
         for c in clients:
@@ -560,6 +631,7 @@ class NetworkGraph:
                     hostname=hostname or None, state=NodeState.ONLINE, last_seen=now,
                     extra={**ex_new, "source": "router"},
                 ))
+                new_ids.append(mac)
             else:
                 continue
             # Підтверджений зв'язок «клієнт -> порт роутера» лише коли порт справді відомий: оренда DHCP
@@ -583,6 +655,8 @@ class NetworkGraph:
                 self.remove_link(link.src_id, link.dst_id)
         self._fdb_confirmed = set(confirmed)
         self._rebuild_client_links()
+        self._sync_virtual()
+        return new_ids
 
     def _rebuild_client_links(self) -> None:
         """Перебудувати ребра клієнтів ("lan:...") через ClientSource."""
@@ -971,7 +1045,7 @@ class NetworkGraph:
         return float(value), [(u, v) for u in S for v in H.successors(u) if v in T]
 
     # ------------------------------------------------------------------
-    # «Що, якби» з вузлами (F-2.6, версія 0.4.5): віртуальні вузли й канали лише в пам'яті
+    # «Що, якби» з вузлами (F-2.6, версія 0.4.5): віртуальні вузли; з 0.7.0 переживають перезапуск
     # ------------------------------------------------------------------
 
     def add_virtual_node(self, name: str, node_type: NodeType, connect_to: str, capacity_bps: float,
@@ -979,19 +1053,49 @@ class NetworkGraph:
         """
         Додати уявний вузол (другий роутер, mesh-точку, LTE-модем), з'єднаний з connect_to каналом
         capacity_bps; uplink_bps > 0 - у нього власний канал до інтернету (резервний аплінк).
-        Вузли й канали позначені is_virtual і в БД не потрапляють. Повертає id вузла або None.
+        Вузли й канали позначені is_virtual і зберігаються окремо (таблиця virtual_nodes), а не серед
+        справжніх пристроїв. Повертає id вузла або None.
         """
         if connect_to not in self._nodes or capacity_bps <= 0:
             return None
         n = 1
-        while f"whatif:{n}" in self._nodes:
+        while f"whatif:{n}" in self._nodes or f"whatif:{n}" in self._virtual:
             n += 1
         node_id = f"whatif:{n}"
         name = " ".join(str(name or "").split())[:40] or f"What-if {n}"
-        self.update_node(Node(id=node_id, node_type=node_type, hostname=name, state=NodeState.ONLINE,
-                              is_virtual=True, extra={"what_if": True}))
-        self.update_link(Link(id=f"whatif:{connect_to}->{node_id}", src_id=connect_to, dst_id=node_id,
-                              link_type=LinkType.VIRTUAL, capacity_bps=float(capacity_bps), state=LinkState.OK,
+        record = {"id": node_id, "name": name, "node_type": node_type.value, "connect_to": connect_to,
+                  "to_gateway": int(connect_to == self._gateway_id), "capacity_bps": float(capacity_bps),
+                  "uplink_bps": float(uplink_bps or 0)}
+        self._virtual[node_id] = record
+        if self._db is not None:
+            self._db.save_virtual_node(record)
+        self._place_virtual(record, connect_to)
+        return node_id
+
+    def _sync_virtual(self) -> None:
+        """
+        Повернути уявні вузли на місце: після запуску, коли шлюз замінив адресу-заглушку на MAC або змінився.
+        Якщо вузла, до якого приєднували, немає, - тимчасово приєднати до шлюзу.
+        """
+        for record in self._virtual.values():
+            target = self._gateway_id if record["to_gateway"] else record["connect_to"]
+            if target not in self._nodes:
+                target = self._gateway_id
+            if target in self._nodes:
+                self._place_virtual(record, target)
+
+    def _place_virtual(self, record: dict, connect_to: str) -> None:
+        node_id, uplink_bps = record["id"], record["uplink_bps"]
+        link_id = f"whatif:{connect_to}->{node_id}"
+        if node_id in self._nodes and link_id in self._links:
+            return
+        for link in list(self._links.values()):              # приєднання до попереднього вузла
+            if link.dst_id == node_id and link.id.startswith("whatif:"):
+                self._remove_link_id(link.id)
+        self.update_node(Node(id=node_id, node_type=NodeType(record["node_type"]), hostname=record["name"],
+                              state=NodeState.ONLINE, is_virtual=True, extra={"what_if": True}))
+        self.update_link(Link(id=link_id, src_id=connect_to, dst_id=node_id,
+                              link_type=LinkType.VIRTUAL, capacity_bps=record["capacity_bps"], state=LinkState.OK,
                               is_virtual=True, extra={"virtual": True}))
         if uplink_bps > 0:
             if _INTERNET_NODE_ID not in self._nodes:
@@ -1001,7 +1105,6 @@ class NetworkGraph:
                                   dst_id=_INTERNET_NODE_ID, link_type=LinkType.VIRTUAL,
                                   capacity_bps=float(uplink_bps), state=LinkState.OK, is_virtual=True,
                                   extra={"virtual": True}))
-        return node_id
 
     def virtual_nodes(self) -> List[Node]:
         return [n for n in self._nodes.values() if n.is_virtual and n.id.startswith("whatif:")]
@@ -1009,6 +1112,9 @@ class NetworkGraph:
     def clear_virtual(self) -> int:
         """Прибрати всі уявні вузли й канали. Повертає кількість прибраних вузлів."""
         ids = [n.id for n in self.virtual_nodes()]
+        self._virtual.clear()
+        if self._db is not None:
+            self._db.clear_virtual_nodes()
         for node_id in ids:
             self.remove_node(node_id)
         return len(ids)

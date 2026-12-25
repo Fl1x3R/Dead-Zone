@@ -3,6 +3,7 @@ Dead Zone — точка входу.
 Запуск: python -m netops
 """
 
+import logging
 import os
 import sys
 from pathlib import Path
@@ -11,6 +12,11 @@ from pathlib import Path
 # Програмі вистачає одного потоку. Рядок має стояти до першого імпорту numpy.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
+# Типовий рушій тексту Qt (DirectWrite) заради одного символу, якого немає в Montserrat, відкриває всі
+# шрифти Windows (сотні файлів) і тримає їх у пам'яті. FreeType дає той самий вигляд і на ~45 МБ менше.
+if sys.platform == "win32":
+    os.environ.setdefault("QT_QPA_PLATFORM", "windows:fontengine=freetype")
+
 from PySide6.QtCore import QElapsedTimer, QTimer
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPalette
 from PySide6.QtWidgets import QApplication
@@ -18,7 +24,7 @@ import netops
 from netops.gui.loading_screen import LoadingScreen
 
 
-def _start_minimized(app: QApplication) -> bool:
+def _start_minimized(app: QApplication, restored=None) -> bool:
     """Створити головне вікно без показу (лише трей). False - показати звичайний запуск."""
     from PySide6.QtWidgets import QSystemTrayIcon
     from netops.config.settings import Settings
@@ -28,6 +34,7 @@ def _start_minimized(app: QApplication) -> bool:
     from netops.gui.main_window import MainWindow
 
     window = MainWindow()
+    window.report_restore(restored)
     app._main_window = window
     if QSystemTrayIcon.isSystemTrayAvailable():
         app.setQuitOnLastWindowClosed(False)   # вікна ще немає на екрані; вихід - з меню трея
@@ -68,6 +75,15 @@ def main() -> None:
     palette.setColor(QPalette.ColorRole.Link, QColor("#e06a6a"))   # типовий синій не видно на темному тлі
     app.setPalette(palette)
 
+    # Відновлення з копії, вибраної минулого разу: до відкриття налаштувань і бази
+    restored = None
+    try:
+        from netops.config import settings as settings_module
+        from netops.core.backup import apply_pending
+        restored = apply_pending(settings_module._PROJECT_ROOT, settings_module._SETTINGS_FILE)
+    except Exception:
+        logging.getLogger(__name__).exception("Restore failed")
+
     # Мова екрана завантаження береться з налаштувань ще до створення головного вікна
     try:
         from netops.config.settings import Settings
@@ -80,7 +96,7 @@ def main() -> None:
 
     # Автозапуск з Windows (--minimized, версія 0.4.4): без екрана завантаження, одразу в трей.
     # Перший запуск (екран вибору мови ще не пройдено) завжди показує вікно.
-    if "--minimized" in sys.argv[1:] and _start_minimized(app):
+    if "--minimized" in sys.argv[1:] and _start_minimized(app, restored):
         sys.exit(app.exec())
 
     loading = LoadingScreen()
@@ -93,6 +109,7 @@ def main() -> None:
         from netops.gui.main_window import MainWindow
 
         window = MainWindow()
+        window.report_restore(restored)
         # Екран вибору мови (лише перший раз або після скидання) готується під екраном завантаження,
         # тож анімація відкриття показує одразу його, а не програму
         setup_screen = window.maybe_show_setup_screen()

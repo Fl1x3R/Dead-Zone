@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QApplication
 import netops.config.settings as settings_module
 from netops.config.settings import Settings
 from netops.gui.settings_tab import SettingsTab
-from netops.gui.animations import LiquidToggle
 from netops.gui.setup_screen import PRIMARY_LANGUAGES, SetupScreen
 from netops.i18n import current_language
 
@@ -79,18 +78,3 @@ def test_reset_can_be_cancelled(qapp, isolated, monkeypatch):
     monkeypatch.setattr(tab, "_confirm_reset", lambda: False)
     tab._on_reset_clicked()
     assert settings.get("warn_pct") == 40.0
-
-
-def test_droplets_spread_during_transition_and_vanish_at_ends(qapp):
-    morph = LiquidToggle(PRIMARY_LANGUAGES, "uk")
-    morph.resize(560, morph.minimumHeight())
-    assert morph.droplets() == []
-    morph.select("en", animate=False)
-    assert morph.droplets() == []
-    morph._t = 0.5
-    drops = morph.droplets()
-    assert len(drops) >= 10
-    center = morph.height() / 2
-    assert any(y < center - morph._HEIGHT / 2 for _x, y, _r, _a in drops)     # розтікаються вгору
-    assert any(y > center + morph._HEIGHT / 2 for _x, y, _r, _a in drops)     # і вниз
-    assert all(0 <= x <= morph.width() and 0 <= y <= morph.height() for x, y, _r, _a in drops)

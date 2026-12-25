@@ -26,30 +26,38 @@ gui/main_window.py
 
 from __future__ import annotations
 
+import copy
 import logging
+import sys
 import time
+from ipaddress import IPv4Address
+from pathlib import Path
 from typing import Optional
 
-from PySide6.QtCore import QTimer, Qt, Slot, QThread, Signal, QEvent, QPoint, QRect, QSize
+from PySide6.QtCore import (
+    QTimer, Qt, Slot, QThread, Signal, QEvent, QPoint, QProcess, QProcessEnvironment, QRect, QSize,
+)
 from PySide6.QtGui import QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QMainWindow, QStatusBar,
-    QTabWidget, QVBoxLayout, QWidget, QPushButton,
+    QVBoxLayout, QWidget, QPushButton,
     QFrame,
 )
 
 from netops import __version__
 from netops.core import updates
+from netops.core import backup
 from netops.core.database import Database
 from netops.core.netutil import detect_physical_gateway
 from netops.core.event_engine import EventEngine
 from netops.core.models import VENDOR_UNKNOWN, Event, EventLevel, EventType, Metric, NodeState, NodeType
-from netops.core.notify_policy import SOUND_DEADZONE, SOUND_WINDOWS, NotificationPolicy, merged_config
+from netops.core.notify_policy import SOUND_DEADZONE, SOUND_WINDOWS, NotificationPolicy, category_of, merged_config
 from netops.core.sounds import AlertSound
 from netops.config.settings import Settings
 from netops.analysis.graph import NetworkGraph
 from netops.collectors.interfaces import InterfaceCollector
 from netops.collectors.ping import PingCollector
+from netops.collectors.watch import WatchCollector
 from netops.collectors.lan_scan import LanScanCollector
 from netops.collectors.traceroute import TracerouteCollector
 from netops.collectors.speedtest import SpeedtestCollector
@@ -68,6 +76,8 @@ from netops.core.baseline import AnomalyDetector, Baseline
 from netops.analysis.forecast import forecast_text, wan_forecast
 from netops.collectors import dns_check, wifi as wifi_scan
 
+from netops.collectors.base import BaseCollector
+from netops.gui.animations import PulseButton, SqueezeLabel, SqueezeTabs, press_squeeze
 from netops.gui.dashboard import DashboardTab
 from netops.gui.topology import TopologyTab
 from netops.gui.devices_tab import DevicesTab
@@ -80,7 +90,9 @@ from netops.core.messages import encode_msg, render_msg
 from netops.i18n import N_, _, current_language, set_language
 from netops.gui.theme import Fonts, Icons, LOGO_PATH, APP_ICON_PATH, themed_icon
 from netops.gui.side_menu import SideMenu, BurgerButton
-from netops.gui import hints, scrollbars, tray_notify
+from netops.gui import hints, scrollbars, titlebar, tray_notify
+from netops.gui.loading_screen import LoadingScreen
+from netops.gui.wheel_guard import blocks_wheel
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +161,26 @@ class _DriverThread(QThread):
             self.driver_selected.emit(driver, statuses)
 
 
+class _BackupThread(QThread):
+    """Створення копії або перевірка й розпакування вибраної: велика база не повинна зупиняти вікно."""
+    done = Signal(str)          # "" - успішно, інакше msgid помилки
+
+    def __init__(self, job, parent=None) -> None:
+        super().__init__(parent)
+        self._job = job
+
+    def run(self) -> None:
+        error = ""
+        try:
+            self._job()
+        except backup.BackupError as exc:
+            error = str(exc)
+        except Exception:
+            logger.exception("Backup job failed")
+            error = N_("Something went wrong. See the log for details.")
+        self.done.emit(error)
+
+
 class _StatusLog:
     """
     Замість нижнього рядка стану (версія 0.4.5): повідомлення програми («Знайдено 5 пристроїв»,
@@ -211,6 +243,12 @@ class MainWindow(QMainWindow):
         self._tray_hint_shown = False
         self._graph = NetworkGraph(db=self._db)
         self._graph.restore_from_db()
+        # Нові й повернені пристрої (0.7.0): швидкий результат ARP лише запам'ятовує їх, а подія створюється
+        # на повному скані, коли вже відомі ім'я й виробник
+        self._known_lan = any(self._graph.can_rename(n.id) for n in self._graph.get_all_nodes())
+        self._pending_new: set = set()
+        self._pending_back: set = set()
+        self._seen_online: set = set()               # хто був у мережі цього сеансу
         bus()                      # шина пакетів створюється в потоці GUI (до запуску колекторів)
         self._capture = None       # PacketCaptureCollector (етап 2), створюється за потреби
         self._warn_pct = float(self._settings.get("warn_pct", 70.0))
@@ -262,9 +300,22 @@ class MainWindow(QMainWindow):
             interval_s=float(self._settings.get("interval_ping_s", 5.0)),
         )
 
+        # Пристрої, за якими стежать, і той, чия сторінка відкрита (0.7.0); цілі задає _sync_watch
+        self._watch_collector = WatchCollector(
+            interval_s=max(3.0, float(self._settings.get("interval_watch_s", 10.0) or 10.0)))
+        self._watch_collector.gateway = lambda: self._gateway_ip or ""
+        self._watch_targets: dict = {}
+        self._watched_ids: set = set()
+        self._router_ip_setting = str(self._settings.get("router_ip") or "")
+
         # Колектор роутера (буде створений після зондування)
         self._router_collector = None
         self._probe_thread: Optional[_ProbeThread] = None
+        self._probe_running = False
+        self._probe_foreign = False                  # перевіряється вписана адреса, а не поточний шлюз
+        self._probe_queued: Optional[str] = None     # адреса, яку просили перевірити під час іншого зонду
+        self._probe_on_resume = False                # адресу роутера змінено під час паузи
+        self._backup_thread: Optional[_BackupThread] = None
 
         # LAN-сканер (тиждень 3)
         self._lan_scan_collector = LanScanCollector(
@@ -278,6 +329,7 @@ class MainWindow(QMainWindow):
         # після запуску (_start_driver_detection); без драйвера працюють LAN-скан, DHCP і DNS.
         self._driver_collector: Optional[RouterDriverCollector] = None
         self._driver_thread: Optional[_DriverThread] = None
+        self._retired: list = []             # зупинені колектори, чий останній запит ще триває
         self._driver_statuses: list = []
 
         # Пасивний DHCP: імена й ОС пристроїв за будь-якого роутера (потрібен Npcap)
@@ -392,7 +444,7 @@ class MainWindow(QMainWindow):
         content_layout.addWidget(self._content_topbar)
 
         # Вкладки
-        self._tabs = QTabWidget()
+        self._tabs = SqueezeTabs()
         self._tabs.setDocumentMode(True)
         self._tabs.setMovable(False)
         self._tabs.tabBar().hide()
@@ -405,6 +457,8 @@ class MainWindow(QMainWindow):
             self._graph, db=self._db, warn_pct=self._warn_pct, crit_pct=self._crit_pct,
         )
         self._tab_devices.node_activated.connect(self._on_device_activated)
+        self._tab_devices.topology_requested.connect(self._show_on_topology)
+        self._tab_devices.dashboard_requested.connect(self._show_on_dashboard)
         self._tab_recommendations.graph_changed.connect(self._tab_topology.refresh_from_graph)
         self._tab_dashboard.set_client_traffic(self._client_traffic)
         self._tab_devices.set_client_traffic(self._client_traffic)
@@ -423,6 +477,8 @@ class MainWindow(QMainWindow):
         self._tab_settings.probe_requested.connect(self._on_probe_router)
         self._tab_settings.saved.connect(self._apply_runtime_settings)
         self._tab_settings.update_check_requested.connect(self.check_updates_now)
+        self._tab_settings.backup_requested.connect(self._on_backup_requested)
+        self._tab_settings.restore_requested.connect(self._on_restore_requested)
         self._tabs.addTab(self._tab_settings, _(" Settings"))
         self._settings_return_index = 0   # вкладка, на яку повертає повторне натискання ⚙
         self._tabs.currentChanged.connect(self._on_tab_changed)
@@ -464,7 +520,7 @@ class MainWindow(QMainWindow):
         self._btn_lang_ua.clicked.connect(lambda: self.set_language("uk"))
         self._btn_lang_en.clicked.connect(lambda: self.set_language("en"))
         self._btn_probe = QPushButton(_(" Probe Router"))
-        self._btn_probe.clicked.connect(self._on_probe_router)
+        self._btn_probe.clicked.connect(lambda: self._on_probe_router())
 
         # Застосувати локалізацію
         self.set_language(current_language())
@@ -622,7 +678,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._btn_toggle_topbar)
 
         # Назва активної вкладки
-        self._lbl_active_title = QLabel("DASHBOARD")
+        self._lbl_active_title = SqueezeLabel("DASHBOARD")
         self._lbl_active_title.setFont(QFont(Fonts.DISPLAY, 15, QFont.Weight.ExtraBold))
         self._lbl_active_title.setObjectName("activeTabTitle")
         layout.addWidget(self._lbl_active_title)
@@ -684,13 +740,30 @@ class MainWindow(QMainWindow):
         return self._tabs.currentWidget() is not self._tab_settings or self._tab_settings.confirm_leave()
 
     def _on_device_activated(self, node_id: str) -> None:
-        """Подвійний клік по рядку в «Пристроях» -> показати вузол на топології."""
+        """Подвійний клік по рядку в «Пристроях» або «Докладніше» -> сторінка пристрою."""
+        self._tabs.setCurrentWidget(self._tab_devices)
+        self._tab_devices.open_device(node_id)
+        self._sync_watch()
+
+    def _show_on_topology(self, node_id: str) -> None:
         self._tabs.setCurrentWidget(self._tab_topology)
         self._tab_topology.focus_node(node_id)
 
+    def _show_on_dashboard(self, node_id: str) -> None:
+        self._tab_dashboard.select_device(node_id)
+        self._tabs.setCurrentWidget(self._tab_dashboard)
+        self._sync_watch()
+
     def eventFilter(self, watched, event) -> bool:
-        """Закриття меню при кліку за його межами (в режимі auto)."""
+        """Події всієї програми: коліщатко над полем нічого не змінює, заголовок вікна - кольору програми,
+        клік поза меню закриває його (в режимі auto)."""
+        if blocks_wheel(watched, event):
+            return True
+        if event.type() == QEvent.Type.Show:
+            titlebar.paint(watched)
         if event.type() == QEvent.Type.MouseButtonPress:
+            if type(watched) in (QPushButton, PulseButton) and event.button() == Qt.MouseButton.LeftButton:
+                press_squeeze(watched)
             if (
                 getattr(self, "_current_layout_mode", "auto") == "auto"
                 and hasattr(self, "_side_menu")
@@ -1008,6 +1081,8 @@ class MainWindow(QMainWindow):
         self._ping_collector.data_ready.connect(self._on_ping_metric_alerts)
         self._ping_collector.error_occurred.connect(self._on_collector_error)
         self._ping_collector.initial_cycle_finished.connect(self._on_ping_cycle_finished)
+        self._watch_collector.result_ready.connect(self._on_watch_result)
+        self._watch_collector.error_occurred.connect(self._on_collector_error)
 
         # LAN scan → TopologyTab + NetworkGraph + Dashboard device count
         self._lan_scan_collector.devices_partial.connect(self._on_devices_partial)
@@ -1092,9 +1167,18 @@ class MainWindow(QMainWindow):
         if hasattr(self, "_lbl_conn_topbar"):
             self._lbl_conn_topbar.setText(text)
 
-    @Slot()
-    def _on_probe_router(self) -> None:
-        """Запустити зонд роутера у фоновому потоці."""
+    def _on_probe_router(self, address: str = "") -> None:
+        """
+        Запустити зонд роутера у фоновому потоці. address - адреса, вписана в налаштуваннях: якщо це не
+        поточний шлюз, програма лише показує результат, а робочий колектор, драйвер і налаштування не чіпає.
+        """
+        address = (address or "").strip()
+        if self._probe_running:
+            self._probe_queued = address             # стартує, щойно завершиться поточний
+            return
+        if address and address != self._gateway_ip:
+            self._start_probe(address, None, foreign=True)
+            return
         gw = self._gateway_ip
         if not gw:
             gw = self._detect_physical_gateway()
@@ -1102,6 +1186,7 @@ class MainWindow(QMainWindow):
                 self._gateway_ip = gw
             else:
                 self._set_conn_status(N_("Gateway not found"))
+                self._tab_settings.set_probe_result("none")
                 return
         if detect_hotspot(gw):
             self._connection.hotspot = detect_hotspot(gw)
@@ -1111,10 +1196,14 @@ class MainWindow(QMainWindow):
         self._set_conn_status(N_("Probing…"))
 
         # Ручний запуск - повний зонд (без збереженого методу): користувач хоче перевірити все заново
-        self._probe_thread = _ProbeThread(gw, None, self)
+        self._start_probe(gw, None)
+        self._start_driver_detection()
+
+    def _start_probe(self, ip: str, saved_method: Optional[str], foreign: bool = False) -> None:
+        self._probe_running, self._probe_foreign = True, foreign
+        self._probe_thread = _ProbeThread(ip, saved_method, self)
         self._probe_thread.probe_finished.connect(self._on_probe_finished)
         self._probe_thread.start()
-        self._start_driver_detection()
 
     def _auto_probe_router(self) -> None:
         """Автоматичне зондування роутера при запуску: спершу збережений метод (швидкий шлях)."""
@@ -1123,9 +1212,7 @@ class MainWindow(QMainWindow):
             return
         self._set_conn_status(N_("Probing…"))
         saved = self._settings.get("router_method", None)
-        self._probe_thread = _ProbeThread(self._gateway_ip, saved, self)
-        self._probe_thread.probe_finished.connect(self._on_probe_finished)
-        self._probe_thread.start()
+        self._start_probe(self._gateway_ip, saved)
         self._start_driver_detection()
 
     # ------------------------------------------------------------------
@@ -1145,16 +1232,24 @@ class MainWindow(QMainWindow):
         if self._driver_thread is not None and self._driver_thread.isRunning():
             return                                    # перебір уже йде
         if self._driver_collector is not None:
-            self._driver_collector.stop_collecting()
+            self._retire(self._driver_collector)
             self._driver_collector = None
         self._driver_key = self._driver_settings_key()
         self._tab_settings.set_driver_status(None)    # «перевіряється…»
-        self._driver_thread = _DriverThread(self._gateway_ip, self)
-        self._driver_thread.driver_selected.connect(self._on_driver_selected)
-        self._driver_thread.start()
+        thread = self._driver_thread = _DriverThread(self._gateway_ip, self)
+        thread.driver_selected.connect(lambda driver, statuses: self._on_driver_selected(driver, statuses, thread))
+        thread.start()
 
-    @Slot(object, object)
-    def _on_driver_selected(self, driver, statuses) -> None:
+    def _on_driver_selected(self, driver, statuses, thread=None) -> None:
+        """Перебір завершено; thread - хто саме відповів: результат для попередньої адреси роутера відкидається."""
+        thread = thread or self._driver_thread
+        if thread is not None and (thread is not self._driver_thread or thread._gw != self._gateway_ip):
+            if driver is not None:
+                driver.close()
+            if thread is self._driver_thread and not self._quitting:
+                thread.wait(2000)                                      # потік уже віддав результат і завершується
+                self._start_driver_detection()
+            return
         self._driver_statuses = list(statuses or [])
         self._tab_settings.set_driver_status(self._driver_statuses)
         if driver is None:
@@ -1168,8 +1263,12 @@ class MainWindow(QMainWindow):
         logger.info("Router driver: %s %s", driver.name, driver.info)
         collector = RouterDriverCollector(
             driver, interval_s=float(self._settings.get("interval_router_clients_s", 60.0)))
-        collector.clients_ready.connect(self._on_router_clients)
+        # Відповідь колектора, який уже замінено (інша адреса роутера), могла чекати в черзі - вона не потрібна
+        collector.clients_ready.connect(
+            lambda data: self._on_router_clients(data) if collector is self._driver_collector else None)
         collector.driver_failed.connect(self._on_driver_failed)
+        if self._driver_collector is not None:
+            self._retire(self._driver_collector)
         self._driver_collector = collector
         collector.start_collecting()
 
@@ -1395,9 +1494,19 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_probe_finished(self, result) -> None:
         """Обробка результату зондування роутера (у головному потоці)."""
+        foreign, self._probe_foreign = self._probe_foreign, False
+        queued, self._probe_queued = self._probe_queued, None
+        self._probe_running = False
+        if queued is None:                           # результат видно на сторінці налаштувань
+            self._tab_settings.set_probe_result("none" if result is None else result.method)
+        if not foreign:
+            self._apply_probe_result(result)
+        if queued is not None:
+            self._on_probe_router(queued)
+
+    def _apply_probe_result(self, result) -> None:
+        """Результат для поточного шлюзу: запам'ятати метод і запустити колектор."""
         self._mark_startup_stage("probe")
-        # результат видно на сторінці налаштувань
-        self._tab_settings.set_probe_result("none" if result is None else result.method)
         if result is None or result.method == "none":
             self._set_conn_status(N_("Method not found"))
             logger.warning("Router probe: no method found")
@@ -1424,11 +1533,34 @@ class MainWindow(QMainWindow):
                 result.method, result.gateway_ip,
             )
 
+    def _retire(self, collector) -> None:
+        """
+        Зупинити колектор, який більше не потрібен, не чекаючи на нього: роутер, що не відповідає, тримає запит
+        до 10 с. Посилання живе до кінця потоку - знищений працюючий QThread аварійно закриває програму.
+        """
+        if not (isinstance(collector, QThread) and collector.isRunning()):
+            collector.stop_collecting()
+            return
+        for name in ("data_ready", "clients_ready", "driver_failed", "error_occurred"):
+            if hasattr(collector, name):
+                try:
+                    getattr(collector, name).disconnect()
+                except (RuntimeError, TypeError):
+                    pass
+        self._retired.append(collector)
+        collector.finished.connect(lambda: self._drop_retired(collector))
+        collector.request_stop()
+
+    def _drop_retired(self, collector) -> None:
+        collector.wait(1000)
+        if collector in self._retired:
+            self._retired.remove(collector)
+
     def _start_router_collector(self, collector) -> None:
         """Запустити колектор WAN-трафіку роутера."""
         # Зупинити попередній, якщо був
         if self._router_collector is not None:
-            self._router_collector.stop_collecting()
+            self._retire(self._router_collector)
 
         self._router_collector = collector
         self._router_collector.data_ready.connect(self._tab_dashboard.on_router_metric)
@@ -1448,7 +1580,7 @@ class MainWindow(QMainWindow):
 
     @Slot(object)
     def _on_iface_metrics_sidebar(self, metrics) -> None:
-        """РћРЅРѕРІРёС‚Рё РЅР°Р·РІСѓ Р°РєС‚РёРІРЅРѕРіРѕ С–РЅС‚РµСЂС„РµР№СЃСѓ РІ СЃР°Р№РґР±Р°СЂС–."""
+        """Назва активного інтерфейсу в сайдбарі."""
         if not hasattr(self, "_info_iface"):
             return
         try:
@@ -1637,6 +1769,254 @@ class MainWindow(QMainWindow):
                 return node.id
         return None
 
+    # ------------------------------------------------------------------
+    # Стеження за пристроями (0.7.0)
+    # ------------------------------------------------------------------
+
+    def _sync_watch(self) -> None:
+        """
+        Цілі частого ping: пристрої під наглядом, а також вибраний на дашборді чи відкритий у «Пристроях»
+        (без сповіщень). Викликається щосекунди: змін зазвичай немає, тож це лише порівняння словників.
+        """
+        targets = self._graph.watch_targets()
+        watched = set(targets)
+        for node_id in (self._tab_dashboard.source_device(), self._tab_devices.open_device_id()):
+            node = self._graph.get_node(node_id) if node_id else None
+            if node is None or not node.mac or node_id == self._graph.gateway_id or (node.extra or {}).get("is_self"):
+                continue
+            address = self._graph.address_of(node_id)
+            if address:
+                targets.setdefault(node_id, address)
+        for node_id in self._watched_ids - watched:
+            self._event_engine.forget(f"watch:{node_id}", f"ping:{node_id}")
+        self._watched_ids = watched
+        if targets != self._watch_targets:
+            added = set(targets) - set(self._watch_targets)
+            self._watch_targets = targets
+            self._watch_collector.set_watch(targets, [i for i in added if self._db.has_replies(f"ping:{i}")])
+
+    @Slot(object)
+    def _on_watch_result(self, result) -> None:
+        """Одна перевірка пристрою: виміри - у БД й на графіки, зникнення й пороги - лише для тих, за ким стежать."""
+        if result.metric is not None:
+            self._tab_dashboard.on_device_ping(result.mac, result.metric)
+        node, override = self._graph.get_node(result.mac), self._graph.get_override(result.mac)
+        if node is None or override is None or not override.watched:
+            return
+        if not result.reachable and result.isolated:
+            return                       # від мережі відрізано цей ПК: про пристрій нічого не відомо
+        name = node.display_name()
+        self._event_engine.check_reachability(
+            f"watch:{result.mac}", result.reachable,
+            lambda up: Event(level=EventLevel.INFO if up else EventLevel.CRITICAL, event_type=EventType.WATCH,
+                             obj_id=result.mac, description=encode_msg("ev_watch_back" if up else "ev_watch_lost",
+                                                                       name=name)))
+        if result.reachable and result.metric is not None:
+            self._event_engine.check_metric(result.metric, name=name, obj_id=result.mac,
+                                            rtt_warn_ms=override.watch_rtt_ms, loss_warn_pct=override.watch_loss_pct)
+
+    # ------------------------------------------------------------------
+    # Нова адреса роутера без перезапуску (0.7.0)
+    # ------------------------------------------------------------------
+
+    def _apply_router_address(self) -> None:
+        """Адресу в налаштуваннях змінено (або скинуто - тоді її знову визначає програма)."""
+        setting = str(self._settings.get("router_ip") or "").strip()
+        if setting == self._router_ip_setting:
+            return
+        self._router_ip_setting = setting
+        address = setting or self._detect_physical_gateway() or ""
+        try:
+            IPv4Address(address)
+        except ValueError:
+            return
+        if address != self._gateway_ip:
+            self._change_gateway(address)
+
+    def _change_gateway(self, address: str) -> None:
+        logger.info("Router address changed: %s -> %s", self._gateway_ip, address)
+        self._gateway_ip = address
+        self._graph.change_gateway(address)
+        # Виміри старого роутера не продовжуються виміром нового
+        self._ping_loss.pop("gateway", None)
+        self._event_engine.forget("gateway", "ping:gateway")
+        ping_v4, tracert_v4 = self._ipv4_targets
+        ping_v4 = {"gateway": address, **{k: v for k, v in ping_v4.items() if k != "gateway"}}
+        self._ipv4_targets = (ping_v4, tracert_v4)
+        if not self._ipv6_mode:
+            self._ping_collector.set_targets(ping_v4)
+        self._lan_scan_collector._dns_server = self._settings.get("dns_server", "") or address
+        self._info_gateway.setText(address)
+        self._tab_settings.set_gateway_ip(address)
+        if self._router_collector is not None:
+            self._retire(self._router_collector)
+            self._router_collector = None
+        if self._driver_collector is not None:
+            self._retire(self._driver_collector)
+            self._driver_collector = None
+        self._client_traffic.reset()                 # лічильники іншого роутера не продовжують старі
+        if self._driver_thread is not None and self._driver_thread.isRunning():
+            self._driver_thread.cancelled = True     # його результат стосується старої адреси
+        if self._probe_running:
+            self._probe_foreign = True
+        self._settings.set("router_method", "auto")
+        self._settings.save()
+        self._connection.hotspot = detect_hotspot(address)
+        self._tab_topology.on_devices_found(self._graph.get_all_nodes())
+        if self._paused:
+            self._probe_on_resume = True
+            return
+        self._on_probe_router()
+        self._lan_scan_collector.trigger_now()
+        self._traceroute_collector.trigger_now()     # маршрут на схемі починається з нового шлюзу
+
+    # ------------------------------------------------------------------
+    # Резервна копія (0.7.0)
+    # ------------------------------------------------------------------
+
+    def _data_root(self) -> Path:
+        from netops.core import database
+        return Path(database._PROJECT_ROOT)
+
+    def _run_backup_job(self, job, finished, status: str) -> None:
+        self._tab_settings.set_backup_status(status, busy=True)
+        self._backup_thread = _BackupThread(job, self)
+        self._backup_thread.done.connect(finished)
+        self._backup_thread.start()
+
+    def _on_backup_requested(self) -> None:
+        name = f"Dead Zone {time.strftime('%Y-%m-%d')}{backup.SUFFIX}"
+        path = self._ask_backup_path(save=True, name=name)
+        if not path:
+            return
+        settings, layouts = copy.deepcopy(self._settings._data), self._data_root() / "data" / "layouts.json"
+        self._run_backup_job(
+            lambda: backup.create_backup(Path(path), self._db.path, settings, layouts, __version__),
+            lambda error: self._tab_settings.set_backup_status(
+                _(error) if error else _("Backup saved: {path}").format(path=path)),
+            _("Creating the backup…"))
+
+    def _on_restore_requested(self) -> None:
+        path = self._ask_backup_path(save=False)
+        if not path:
+            return
+        try:
+            manifest = backup.read_manifest(Path(path))
+        except backup.BackupError as exc:
+            self._tab_settings.set_backup_status(_(str(exc)))
+            return
+        created = manifest.get("created")
+        date = time.strftime("%d.%m.%Y %H:%M", time.localtime(created)) if isinstance(created, (int, float)) else "?"
+        if not self._confirm_restore(date):
+            return
+        status = _("Checking the backup…")
+        self._restore_screen = LoadingScreen(self, title=_("Restore from a backup"))
+        self._restore_screen.set_status(status)
+        self._restore_screen.show()
+        self._run_backup_job(lambda: backup.stage_restore(Path(path), self._data_root()),
+                             self._on_restore_staged, status)
+
+    def _on_restore_staged(self, error: str) -> None:
+        self._tab_settings.set_backup_status(_(error) if error else "")
+        if error:
+            self._restore_screen.dismiss()
+            return
+        self._restart_for_restore()
+
+    def _restart_for_restore(self) -> None:
+        """
+        Базу не можна замінити, поки її тримають потоки цього вікна, тож копію застосовує новий запуск.
+        Екран завантаження лишається, доки новий не взявся за дані: програма не зникає з екрана.
+        """
+        app = QApplication.instance()
+        screen, pending = self._restore_screen, backup.pending_dir(self._data_root())
+        screen.detach()
+        self._wind_down(8.0)
+        app.setQuitOnLastWindowClosed(False)
+        app._main_window = None            # інакше closeEvent завершив би програму разом з екраном
+        app._closing_window = self         # потоки ще живі: вікно не можна знищити до виходу
+        self._session_ending = True        # незбережені зміни в полях замінить копія - не питати про них
+        self.quit_app()
+        if not self._start_again():
+            screen.finish()
+            self._tell_restore_ready()     # не вдалося запустити: далі - вручну
+            app.quit()
+            return
+        deadline = time.monotonic() + 15.0
+
+        def hand_over() -> None:
+            if pending.exists() and time.monotonic() < deadline:
+                return
+            self._handover_timer.stop()
+            QTimer.singleShot(700, leave)         # новий екран завантаження з'являється одразу після заміни даних
+
+        def leave() -> None:
+            screen.finish()                       # відкритий екран не дає закрити себе й скасував би вихід
+            app.quit()
+
+        self._handover_timer = QTimer(self)
+        self._handover_timer.timeout.connect(hand_over)
+        self._handover_timer.start(100)
+
+    def _wind_down(self, limit_s: float) -> None:
+        """Попросити колектори спинитись і дочекатись їх, не зупиняючи анімацію екрана завантаження."""
+        running = [c for c in vars(self).values() if isinstance(c, BaseCollector) and c.isRunning()]
+        for collector in running:
+            collector.request_stop()
+        deadline = time.monotonic() + limit_s
+        while any(c.isRunning() for c in running) and time.monotonic() < deadline:
+            QApplication.processEvents()
+            time.sleep(0.005)
+
+    def _start_again(self) -> bool:
+        """Запустити програму знову окремим процесом (окремий метод - тести його підмінюють)."""
+        process = QProcess()
+        environment = QProcessEnvironment.systemEnvironment()
+        environment.insert("PYINSTALLER_RESET_ENVIRONMENT", "1")     # новий екземпляр, а не дочірній процес цього
+        process.setProcessEnvironment(environment)
+        process.setProgram(sys.executable)
+        if not getattr(sys, "frozen", False):
+            process.setArguments(["-m", "netops"])
+            process.setWorkingDirectory(str(Path(__file__).resolve().parents[2]))
+        return bool(process.startDetached())
+
+    def _ask_backup_path(self, save: bool, name: str = "") -> str:
+        """Вибір файлу (окремий метод - тести його підмінюють)."""
+        from PySide6.QtWidgets import QFileDialog
+
+        kinds = _("Dead Zone backup") + f" (*{backup.SUFFIX})"
+        if save:
+            return QFileDialog.getSaveFileName(self, _("Create a backup"), str(Path.home() / name), kinds)[0]
+        return QFileDialog.getOpenFileName(self, _("Restore from a backup"), str(Path.home()), kinds)[0]
+
+    def _confirm_restore(self, date: str) -> bool:
+        from PySide6.QtWidgets import QMessageBox
+
+        box = QMessageBox(QMessageBox.Icon.Warning, _("Restore from a backup"),
+                          _("Replace the current settings, device names and history with the backup of {date}? "
+                            "The current data will be kept in the «before_restore» folder. "
+                            "The router password is not in the backup and will not change.").format(date=date),
+                          parent=self)
+        yes = box.addButton(_("Restore"), QMessageBox.ButtonRole.AcceptRole)
+        cancel = box.addButton(_("Cancel"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(cancel)
+        box.exec()
+        return box.clickedButton() is yes
+
+    def _tell_restore_ready(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        QMessageBox.information(self, _("Restore from a backup"),
+                                _("The backup is ready. Dead Zone will close now; start it again to finish."))
+
+    def report_restore(self, restored: Optional[bool]) -> None:
+        """Чим закінчилось відновлення під час цього запуску (None - його не було)."""
+        if restored is not None:
+            self._lbl_status.setText(
+                _("Data restored from the backup.") if restored else
+                _("The backup could not be restored: the data is in use. Close all Dead Zone windows and start again."),
+                EventLevel.INFO if restored else EventLevel.WARNING)
+
     def _apply_runtime_settings(self) -> None:
         """Застосувати пороги сповіщень і ємність WAN одразу після закриття налаштувань (F-4.8)."""
         self._warn_pct = float(self._settings.get("warn_pct", 70.0))
@@ -1670,6 +2050,7 @@ class MainWindow(QMainWindow):
         from netops.gui.topology import initial_percent
         self._tab_topology.set_packet_percent(initial_percent(self._settings))
         self._tab_topology.set_auto(bool(self._settings.get("packet_auto_fps", False)))
+        self._apply_router_address()
         # Змінено логін роутера / вибір драйвера - підібрати драйвер заново
         if self._gateway_ip and self._driver_settings_key() != getattr(self, "_driver_key", None):
             self._start_driver_detection()
@@ -1693,12 +2074,27 @@ class MainWindow(QMainWindow):
         self._act_tray_quit = menu.addAction("", self.quit_app)
         tray.setContextMenu(menu)
         tray.activated.connect(self._on_tray_activated)
+        tray.messageClicked.connect(self._on_tray_message_clicked)
         self._tray_menu = menu
         self._retranslate_tray()
         tray.show()
         self._tray = tray
         # Вихід з Windows або оновлення інсталятором (Restart Manager): «закривати в трей» не має цьому заважати
         QApplication.instance().commitDataRequest.connect(self._on_session_end)
+
+    def _on_tray_message_clicked(self) -> None:
+        """Натиснуто сповіщення: про новий пристрій - список незнайомих, про пристрій під наглядом - його сторінка."""
+        category, node_id = getattr(self, "_tray_target", ("", ""))
+        if category not in ("device_new", "device_watch"):
+            return
+        self.show_from_tray()
+        if not self._can_leave_settings():
+            return
+        if category == "device_watch":
+            self._on_device_activated(node_id)
+        else:
+            self._tabs.setCurrentWidget(self._tab_devices)
+            self._tab_devices.show_unknown()
 
     def _on_session_end(self, _manager=None) -> None:
         self._quitting = True
@@ -1718,7 +2114,7 @@ class MainWindow(QMainWindow):
             self.show_from_tray()
 
     # ------------------------------------------------------------------
-    # Оновлення (core/updates.py): після запуску й далі раз на годину дивимось, чи минула доба
+    # Оновлення (core/updates.py): під час кожного запуску, а далі раз на годину дивимось, чи минула доба
     # ------------------------------------------------------------------
 
     def _setup_updates(self) -> None:
@@ -1726,19 +2122,28 @@ class MainWindow(QMainWindow):
         self._update_manual = False                 # перевірку запустив користувач з налаштувань
         self._pending_update = None                 # знайдено, поки вікно було сховане в трей
         self._update_dialog_open = False
+        self._update_checked = False                # цього запуску GitHub уже відповів
         self._update_timer = QTimer(self)
         self._update_timer.timeout.connect(self._check_updates_if_due)
         self._update_timer.start(3_600_000)
         self._first_update_check = QTimer(self)     # не заважаємо екрану завантаження й привітанню
         self._first_update_check.setSingleShot(True)
-        self._first_update_check.setInterval(5000)
-        self._first_update_check.timeout.connect(self._check_updates_if_due)
-        self.startup_ready.connect(self._first_update_check.start)
+        self._first_update_check.timeout.connect(self._on_first_update_check)
+        self.startup_ready.connect(lambda: self._first_update_check.start(5000))
+        # Запуск у трей (--minimized): вікна не видно, графіки не малюються, і startup_ready не настає
+        self._first_update_check.start(60_000)
+
+    def _on_first_update_check(self) -> None:
+        if self.isVisible() and not self._startup_ready_emitted:
+            self._first_update_check.start(5000)    # ще триває екран завантаження
+            return
+        self._check_updates_if_due()
 
     def _check_updates_if_due(self) -> None:
+        """Перша вдала перевірка після запуску - завжди, наступні - не частіше разу на добу."""
         s = self._settings
         if (s.get("update_check_enabled", True) and s.get("setup_completed", False)
-                and updates.is_due(s.get("update_last_check", 0.0))):
+                and (not self._update_checked or updates.is_due(s.get("update_last_check", 0.0)))):
             self._start_update_check()
 
     def check_updates_now(self) -> None:
@@ -1769,6 +2174,7 @@ class MainWindow(QMainWindow):
         self._finish_update_check(_("Could not check for updates. Try again later."))
 
     def _on_update_checked(self, release) -> None:
+        self._update_checked = True
         self._settings.set("update_last_check", time.time())
         self._settings.save()
         if release is None:
@@ -1822,6 +2228,9 @@ class MainWindow(QMainWindow):
             self._sync_packet_capture()
             if self._router_collector is not None:
                 self._router_collector.start_collecting()
+            if self._probe_on_resume:
+                self._probe_on_resume = False
+                self._on_probe_router()
         else:
             self._paused = True
             self._stop_collectors()
@@ -1856,9 +2265,11 @@ class MainWindow(QMainWindow):
         else:
             icon = QSystemTrayIcon.MessageIcon.Information
         self._tray_message(render_msg(event.description), icon, 6000, event.level)
+        self._tray_target = (category_of(event), event.obj_id)
 
     def _tray_message(self, text: str, icon, msecs: int, level: Optional[EventLevel] = None) -> None:
         """Сповіщення з вибраним звуком: власний (лише для попереджень і критичних), Windows або без звуку."""
+        self._tray_target = ("", "")
         sound = merged_config(self._settings.get("notifications"))["sound"]
         if sound == SOUND_WINDOWS or not tray_notify.show_silent("Dead Zone", text, icon):
             self._tray.showMessage("Dead Zone", text, icon, msecs)      # зі стандартним звуком
@@ -1914,14 +2325,59 @@ class MainWindow(QMainWindow):
         if self._graph.set_link_down(link_id, down, self._warn_pct, self._crit_pct):
             self._tab_topology.on_devices_found(self._graph.get_all_nodes())
 
-    def _on_event(self, event: Event) -> None:
+    def _on_event(self, event: Event, popup: bool = True) -> None:
         """Callback з EventEngine -> зберегти в БД, оновити вкладку подій і системне повідомлення."""
         if not self._notification_policy().should_log(event):
             return   # тип події вимкнено в налаштуваннях
         self._db.insert_event(event)
         self._tab_events.add_event(event)
         # Рішення, чи спливати, - у _notify_tray (у т.ч. INFO-події про незнайомі пристрої)
-        self._notify_tray(event)
+        if popup:
+            self._notify_tray(event)
+
+    # ------------------------------------------------------------------
+    # Нові й повернені пристрої
+    # ------------------------------------------------------------------
+
+    _MANY_NEW = 3        # більше нових пристроїв одразу - одне спільне сповіщення замість низки
+
+    def _offline_ids(self) -> set:
+        """
+        Пристрої, що цього сеансу вже були в мережі й зникли. Відновлені з бази після запуску теж офлайн,
+        але їхня поява - не «повернення», інакше кожен запуск писав би подію про кожен пристрій.
+        """
+        return {n.id for n in self._graph.get_all_nodes() if n.state == NodeState.OFFLINE and n.id in self._seen_online}
+
+    def _announce_devices(self) -> None:
+        """Події про нові й повернені пристрої, накопичені швидкими результатами та повним сканом."""
+        back, new = self._pending_back - self._pending_new, self._pending_new
+        self._pending_back, self._pending_new = set(), set()
+        nodes = {i: self._graph.get_node(i) for i in back | new}
+        nodes = {i: n for i, n in nodes.items() if n is not None}
+        for node_id in back & set(nodes):
+            if self._graph.is_watched(node_id):
+                continue                            # про нього повідомляє стеження, і раніше
+            self._on_event(Event(level=EventLevel.INFO, event_type=EventType.NODE_ONLINE, obj_id=node_id,
+                                 description=encode_msg("ev_device_back", name=nodes[node_id].display_name())))
+        new = [i for i in nodes if i in new and i != self._graph.gateway_id
+               and not (nodes[i].extra or {}).get("is_self")]
+        # Перший скан на цьому комп'ютері: нові всі, тож замість десятків сповіщень - одне
+        single = self._known_lan and len(new) <= self._MANY_NEW
+        night = self._is_night()
+        for node_id in new:
+            node = nodes[node_id]
+            match_id = self._graph.possible_match(node_id)
+            match_node = self._graph.get_node(match_id) if match_id else None
+            code = "ev_device_new_night" if night else "ev_device_new"
+            params = {"name": node.display_name(), "vendor": node.vendor or VENDOR_UNKNOWN}
+            if match_node is not None:
+                code += "_hint"
+                params["match"] = match_node.display_name()
+            self._on_event(Event(level=EventLevel.WARNING, event_type=EventType.NODE_DISCOVERED, obj_id=node_id,
+                                 description=encode_msg(code, **params)), popup=single)
+        if new and not single:
+            self._notify_tray(Event(level=EventLevel.WARNING, event_type=EventType.NODE_DISCOVERED, obj_id="",
+                                    description=encode_msg("ev_devices_new_many", n=str(len(new)))))
 
     @Slot(object)
     def _on_devices_found(self, nodes: list) -> None:
@@ -1931,10 +2387,7 @@ class MainWindow(QMainWindow):
         """
         from netops.core.models import Event, EventLevel, EventType
 
-        previously_offline = {
-            node.id for node in self._graph.get_all_nodes()
-            if node.state.value == "offline"
-        }
+        previously_offline = self._offline_ids()
         # Побудувати топологію через NetworkGraph (виявить нових та офлайн)
         new_ids, offline_ids = self._graph.build_topology_from_lan(
             nodes, gateway_ip=self._gateway_ip
@@ -1952,40 +2405,13 @@ class MainWindow(QMainWindow):
             and n.node_type not in (NodeType.HOP, NodeType.INTERNET)
         )
 
-        # Report recovery transitions separately from first discovery.
         current_ids = {node.id for node in nodes}
-        for node_id in previously_offline & current_ids:
-            node = self._graph.get_node(node_id)
-            if node:
-                self._on_event(Event(
-                    level=EventLevel.INFO,
-                    event_type=EventType.NODE_ONLINE,
-                    obj_id=node_id,
-                    description=encode_msg("ev_device_back", name=node.display_name()),
-                ))
-
-        # Генерувати події для нових пристроїв
-        for node_id in new_ids:
-            node = self._graph.get_node(node_id)
-            if node:
-                name = node.display_name()
-                match_id = self._graph.possible_match(node_id)
-                match_node = self._graph.get_node(match_id) if match_id else None
-                night = self._is_night()
-                level = EventLevel.WARNING if night else EventLevel.INFO
-                if match_node is not None:
-                    description = encode_msg("ev_device_new_night_hint" if night else "ev_device_new_hint", name=name, vendor=node.vendor or VENDOR_UNKNOWN,
-                                             match=match_node.display_name())
-                else:
-                    description = encode_msg("ev_device_new_night" if night else "ev_device_new",
-                                             name=name, vendor=node.vendor or VENDOR_UNKNOWN)
-                evt = Event(
-                    level=level,
-                    event_type=EventType.NODE_DISCOVERED,
-                    obj_id=node_id,
-                    description=description,
-                )
-                self._on_event(evt)
+        self._pending_new.update(new_ids)
+        self._pending_back.update(previously_offline & current_ids)
+        self._seen_online.update(current_ids)
+        new_count = len(self._pending_new)
+        self._announce_devices()
+        self._known_lan = True
 
         # Генерувати події для зниклих пристроїв
         for node_id in offline_ids:
@@ -1994,6 +2420,8 @@ class MainWindow(QMainWindow):
                 # Persist the state transition as well as the event so the
                 # database does not keep showing this node as online.
                 self._db.upsert_node(self._graph.get_node_for_storage(node_id) or node)
+                if self._graph.is_watched(node_id):
+                    continue                        # про нього вже повідомило стеження
                 name = node.display_name()
                 evt = Event(
                     level=EventLevel.WARNING,
@@ -2013,7 +2441,7 @@ class MainWindow(QMainWindow):
         self._tab_settings.set_device_count(online_count)
         self._lbl_status.setText(
             _("Found {n} devices on the LAN").format(n=len(nodes))
-            + (_(" (+{n} new)").format(n=len(new_ids)) if new_ids else "")
+            + (_(" (+{n} new)").format(n=new_count) if new_count else "")
             + (_(" ({n} offline)").format(n=len(offline_ids)) if offline_ids else "")
         )
         self._topology_step_done("lan")
@@ -2026,7 +2454,8 @@ class MainWindow(QMainWindow):
         if "clients" not in data:
             return                       # цикл лише сигналу мобільної мережі
         clients = data.get("clients", [])
-        self._graph.apply_router_clients(clients, source=data.get("source", "snmp"))
+        self._pending_new.update(self._graph.apply_router_clients(clients, source=data.get("source", "snmp")))
+        # Про нові повідомить найближчий повний скан: він дасть імена й виробників
         self._client_traffic.update(clients)          # трафік пристроїв (драйвери з CLIENT_TRAFFIC, 0.4.6)
         for c in clients:
             node = self._graph.get_node_for_storage(str(c.get("mac", "")).upper())
@@ -2041,7 +2470,12 @@ class MainWindow(QMainWindow):
     @Slot(object)
     def _on_devices_partial(self, nodes: list) -> None:
         """Швидкий результат ARP (MAC + виробник) -> граф і топологія без лічильника пропусків."""
-        self._graph.build_topology_from_lan(nodes, gateway_ip=self._gateway_ip, count_misses=False)
+        ids = {n.id for n in nodes}
+        self._pending_back.update(self._offline_ids() & ids)
+        new_ids, _offline = self._graph.build_topology_from_lan(
+            nodes, gateway_ip=self._gateway_ip, count_misses=False)
+        self._pending_new.update(new_ids)
+        self._seen_online.update(ids)
         self._tab_topology.on_devices_found(self._graph.get_all_nodes())
 
     @Slot(object)
@@ -2068,6 +2502,7 @@ class MainWindow(QMainWindow):
     @Slot()
     def _update_status(self) -> None:
         self._aggregate_if_due()
+        self._sync_watch()
         # Оновити аптайм у сайдбарі
         if hasattr(self, "_info_uptime") and hasattr(self, "_sidebar_uptime_start"):
             elapsed = int(time.time() - self._sidebar_uptime_start)
@@ -2090,6 +2525,8 @@ class MainWindow(QMainWindow):
     def _start_collectors(self) -> None:
         self._iface_collector.start_collecting()
         self._ping_collector.start_collecting()
+        self._sync_watch()
+        self._watch_collector.start_collecting()
         self._lan_scan_collector.start_collecting()
         self._traceroute_collector.start_collecting()
         if self._driver_collector is not None:
@@ -2103,6 +2540,7 @@ class MainWindow(QMainWindow):
         self._lbl_status.setText(_("Collectors running"))
 
     def _stop_collectors(self) -> None:
+        self._watch_collector.request_stop()        # його цикл найдовший - хай завершується, поки спиняються інші
         self._iface_collector.stop_collecting()
         self._ping_collector.stop_collecting()
         self._lan_scan_collector.stop_collecting()
@@ -2116,6 +2554,7 @@ class MainWindow(QMainWindow):
             self._driver_thread.wait(8000)
         if self._speedtest_collector is not None:
             self._speedtest_collector.stop_collecting()
+        self._watch_collector.stop_collecting()
         self._connection_monitor.stop_collecting()
         self._wifi_collector.stop_collecting()
         self._dns_collector.stop_collecting()
@@ -2160,11 +2599,16 @@ class MainWindow(QMainWindow):
         self._status_timer.stop()
         self._update_timer.stop()
         self._first_update_check.stop()
+        self._probe_queued = None
         self._tab_dashboard.close_chart_windows()
         self._stop_collectors()
+        for collector in list(self._retired):
+            collector.wait(10_000)
         if self._probe_thread is not None and self._probe_thread.isRunning():
             self._probe_thread.quit()
             self._probe_thread.wait(2000)
+        if self._backup_thread is not None and self._backup_thread.isRunning():
+            self._backup_thread.wait(60_000)        # обірваний запис лишив би неповну копію
         self._db.close_presence()
         self._db.close()
         self._settings.save()

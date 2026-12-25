@@ -34,6 +34,10 @@ data/*.db-wal
 # Збережені розміщення топології: містять MAC-адреси пристроїв домашньої мережі
 data/layouts.json
 data/backup_*/
+# Відновлення з резервної копії: попередні й підготовлені дані користувача
+data/before_restore/
+data/restore_pending/
+data/restore_unpack/
 
 # Налаштування користувача: програма створює їх сама зі значень за замовчуванням (netops/config/settings.py)
 config/settings.json

@@ -128,28 +128,36 @@ class EventEngine:
     # Перевірка затримки й втрат (ping, версія 0.4.4)
     # ------------------------------------------------------------------
 
-    def check_metric(self, metric: Metric) -> None:
+    def check_metric(self, metric: Metric, name: str = "", obj_id: str = "",
+                     rtt_warn_ms: Optional[float] = None, loss_warn_pct: Optional[float] = None) -> None:
         """
         RTT і втрати однієї цілі ping (metric.id = "ping:<ціль>"). Кожна величина має власний стан
         дебаунсингу. Початковий стан «норма» не створює події - лише перехід з проблеми назад.
         Ціль, що не відповіла взагалі (100 % втрат, RTT None), оцінюється лише за втратами.
+
+        Для пристрою під наглядом (0.7.0): name і obj_id - назва в тексті й об'єкт події, а власний поріг
+        замінює обидва спільні: вище нього - попередження (критичного рівня в такого порога немає).
         """
-        target = metric.id.split(":", 1)[1] if ":" in metric.id else metric.id
+        target = name or (metric.id.split(":", 1)[1] if ":" in metric.id else metric.id)
+        event_obj = obj_id or metric.id
+        rtt_warn, rtt_crit = (rtt_warn_ms, float("inf")) if rtt_warn_ms else (self.rtt_warn_ms, self.rtt_crit_ms)
+        loss_warn, loss_crit = ((loss_warn_pct, float("inf")) if loss_warn_pct
+                                else (self.loss_warn_pct, self.loss_crit_pct))
         if metric.rtt_ms is not None:
-            level = self._grade(metric.rtt_ms, self.rtt_warn_ms, self.rtt_crit_ms)
+            level = self._grade(metric.rtt_ms, rtt_warn, rtt_crit)
             self._process(
                 obj_id=f"{metric.id}:rtt", current_level=level, quiet_initial_ok=True,
                 make_event=lambda lvl, m=metric: self._metric_event(
-                    m.id, EventType.LATENCY, lvl, "rtt", target, m.rtt_ms,
-                    self.rtt_warn_ms if lvl == "warning" else self.rtt_crit_ms),
+                    event_obj, EventType.LATENCY, lvl, "rtt", target, m.rtt_ms,
+                    rtt_warn if lvl == "warning" else rtt_crit),
             )
         if metric.loss_pct is not None:
-            level = self._grade(metric.loss_pct, self.loss_warn_pct, self.loss_crit_pct)
+            level = self._grade(metric.loss_pct, loss_warn, loss_crit)
             self._process(
                 obj_id=f"{metric.id}:loss", current_level=level, quiet_initial_ok=True,
                 make_event=lambda lvl, m=metric: self._metric_event(
-                    m.id, EventType.LOSS, lvl, "loss", target, m.loss_pct,
-                    self.loss_warn_pct if lvl == "warning" else self.loss_crit_pct),
+                    event_obj, EventType.LOSS, lvl, "loss", target, m.loss_pct,
+                    loss_warn if lvl == "warning" else loss_crit),
             )
 
     # ------------------------------------------------------------------
@@ -174,6 +182,12 @@ class EventEngine:
         if state is None or state.last_emitted_level is None:
             return None
         return state.last_emitted_level == "up"
+
+    def forget(self, *obj_ids: str) -> None:
+        """Забути стан об'єктів: стеження вимкнено або адресу роутера змінено - відлік починається заново."""
+        for obj_id in obj_ids:
+            for suffix in ("", ":reach", ":rtt", ":loss"):
+                self._states.pop(obj_id + suffix, None)
 
     @staticmethod
     def _grade(value: float, warn: float, crit: float) -> str:

@@ -26,6 +26,10 @@ CODES = {
     "ev_device_new": N_("New device detected: {name} ({vendor})"),
     "ev_device_new_hint": N_("New device detected: {name} ({vendor}) - possibly the same as {match}"),
     "ev_device_lost": N_("Device not responding: {name}"),
+    # Стеження за пристроєм і багато нових пристроїв одразу (версія 0.7.0)
+    "ev_watch_lost": N_("Watched device is not responding: {name}"),
+    "ev_watch_back": N_("Watched device is responding again: {name}"),
+    "ev_devices_new_many": N_("New devices on the network: {n}. Check them on the Devices page, «Unknown»."),
     "ev_speed": N_("Measured link capacity: {mbps} Mbps"),
     "ev_speed_iperf": N_("Measured link capacity (iperf3): download {down} Mbps, upload {up} Mbps"),
     "ev_link_ok": N_("Link {id}: load back to normal ({util}%)"),

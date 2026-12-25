@@ -64,4 +64,4 @@ def test_old_closed_intervals_removed_by_retention(db):
 
 
 def test_schema_version_is_current(db):
-    assert db._conn.execute("PRAGMA user_version").fetchone()[0] == _SCHEMA_VERSION == 4
+    assert db._conn.execute("PRAGMA user_version").fetchone()[0] == _SCHEMA_VERSION == 5

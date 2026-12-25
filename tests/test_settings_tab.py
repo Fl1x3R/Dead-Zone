@@ -107,6 +107,26 @@ def test_probe_and_language_do_not_write_settings(qapp, fake):
     assert fake.data["language"] == "en" and fake.data["router_ip"] == "10.0.0.1" and fake.saves == 1
 
 
+def test_probe_uses_the_typed_address(qapp, fake):
+    tab = SettingsTab()
+    asked = []
+    tab.probe_requested.connect(asked.append)
+    tab._txt_gw.setText(" 10.0.0.1 ")
+    tab._btn_probe.click()
+    assert asked == ["10.0.0.1"] and tab._probe_busy
+    tab.set_probe_result("upnp")
+    for bad in ("10.0.0", "router", "10.0.0.300"):
+        tab._txt_gw.setText(bad)
+        tab._btn_probe.click()
+        assert len(asked) == 1 and not tab._probe_busy
+        assert "IPv4" in tab._lbl_probe_status.text()
+    tab._txt_gw.setText("")                                      # порожнє поле - адресу визначає програма
+    tab._btn_probe.click()
+    assert asked == ["10.0.0.1", ""]
+    tab.set_probe_result("snmp")
+    assert "snmp" in tab._lbl_probe_status.text() and fake.saves == 0
+
+
 def test_detected_gateway_is_not_a_user_change(qapp, fake):
     tab = SettingsTab()
     tab.set_gateway_ip("192.168.50.1")
@@ -184,14 +204,23 @@ def test_save_button_pulses_only_while_there_are_changes(qapp, fake):
         levels.add(round(save._level, 1))
     assert len(levels) >= 4                                      # яскравість справді змінюється
     tab._spn_wan.setValue(0)                                     # повернули старе значення вручну
-    assert not save.is_pulsing() and save._level == 0.0
+    assert not save.is_pulsing()
+    QTest.qWait(500)                                             # кнопка гасне плавно, а не миттєво
+    assert save._level == 0.0
     tab._spn_wan.setValue(5)
     save.click()
     assert not save.is_pulsing() and tab._lbl_saved.text() == "Налаштування збережено"
     tab.hide()
 
 
-def test_wheel_scrolls_the_page_and_never_changes_values(qapp, fake):
+@pytest.fixture
+def only_page_guard(monkeypatch):
+    """Вікно з іншого тесту, якщо воно ще живе, захищає поля всього застосунку; тут перевіряється захист самої сторінки."""
+    import netops.gui.main_window as main_window_module
+    monkeypatch.setattr(main_window_module, "blocks_wheel", lambda *_args: False)
+
+
+def test_wheel_scrolls_the_page_and_never_changes_values(qapp, fake, only_page_guard):
     """Події йдуть через вікно (QTest.wheelEvent), як від справжньої мишки: лише так Qt передає їх батькам."""
     tab = SettingsTab()
     tab.resize(800, 400)

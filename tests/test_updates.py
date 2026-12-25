@@ -194,16 +194,48 @@ def test_automatic_check_rules(win, monkeypatch):
     s.set("update_check_enabled", True)
     s.set("setup_completed", False)                  # ще триває перший запуск
     win._check_updates_if_due()
-    s.set("setup_completed", True)
-    s.set("update_last_check", time.time() - 3600)
-    win._check_updates_if_due()
     assert started == []
-    s.set("update_last_check", 0.0)
+    s.set("setup_completed", True)
+    s.set("update_last_check", time.time() - 3600)   # минулий запуск був годину тому: перевіряємо все одно
     win._check_updates_if_due()
     win._check_updates_if_due()                      # друга перевірка одночасно не стартує
     assert started == [True]
     win._on_update_checked(None)
     assert not updates.is_due(s.get("update_last_check"))
+    win._check_updates_if_due()                      # далі, поки програма працює, - раз на добу
+    assert started == [True]
+    s.set("update_last_check", time.time() - 86_401)
+    win._check_updates_if_due()
+    assert started == [True, True]
+
+
+def test_failed_startup_check_is_silent_and_retried(win, monkeypatch):
+    started = []
+    monkeypatch.setattr(main_window_module.UpdateChecker, "start", lambda self: started.append(True))
+    win._settings.set("update_last_check", time.time() - 3600)
+    win._check_updates_if_due()
+    win._on_update_check_failed()                    # немає мережі
+    assert win._tab_settings._lbl_updates.text() == "" and win._pending_update is None
+    win._check_updates_if_due()                      # за годину таймер пробує ще раз
+    assert started == [True, True]
+
+
+def test_first_check_timer(win, monkeypatch):
+    checks = []
+    monkeypatch.setattr(win, "_check_updates_if_due", lambda: checks.append(True))
+    timer = win._first_update_check
+    assert timer.isActive() and timer.interval() == 60_000      # запуск у трей: startup_ready не настане
+    win._on_first_update_check()
+    assert checks == [True]
+    win._startup_ready_emitted = False
+    win.show()
+    win._on_first_update_check()                     # вікно видно, але воно ще завантажується
+    assert checks == [True] and timer.isActive()
+    win._startup_ready_emitted = True
+    win.startup_ready.emit()
+    assert timer.interval() == 5000
+    win._on_first_update_check()
+    assert checks == [True, True]
 
 
 def test_skipped_version_is_silent_but_manual_check_shows_it(win, monkeypatch):

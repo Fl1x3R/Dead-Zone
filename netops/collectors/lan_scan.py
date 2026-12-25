@@ -26,6 +26,7 @@ import re
 import socket
 import struct
 import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -128,6 +129,7 @@ def _scapy_oui() -> Dict[str, str]:
             prefix, _sep, bits = cols[0].partition("/")
             size = int(bits) // 4 if bits.isdigit() else 6
             table[prefix.replace(":", "").lower()[:size]] = cols[2]
+        sys.modules.pop("scapy.libs.manuf", None)      # вихідний текст бази (5 МБ) більше не потрібен
         _scapy_table = table
     return _scapy_table
 

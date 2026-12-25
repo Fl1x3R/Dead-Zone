@@ -18,10 +18,11 @@ import sys
 import textwrap
 from typing import List, Optional
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QRectF, Qt, QTimer
+from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QAbstractItemView, QApplication, QGraphicsView, QHeaderView, QWidget
 
+from netops.gui.animations import tween
 from netops.gui.theme import Colors, Fonts
 from netops.i18n import _
 
@@ -67,6 +68,8 @@ class DetailPopup(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self._lines: list = []
+        self._grown = 1.0                          # 0..1 - панель розтискається, коли з'являється
+        self._grow = tween(self, 180, self._set_grown, QEasingCurve.Type.OutCubic)
         self._title_font = QFont()
         self._title_font.setFamilies([Fonts.DISPLAY, Fonts.BODY])
         self._title_font.setPixelSize(14)
@@ -75,6 +78,10 @@ class DetailPopup(QWidget):
         self._font.setFamilies([Fonts.BODY])
         self._font.setPixelSize(12)
         self._font.setWeight(QFont.Weight.DemiBold)
+
+    def _set_grown(self, value: float) -> None:
+        self._grown = value
+        self.update()
 
     def lines(self) -> list:
         return list(self._lines)
@@ -112,11 +119,18 @@ class DetailPopup(QWidget):
         if (x, y) != (self.x(), self.y()):
             self.move(x, y)
         if not self.isVisible():
+            self._grown = 0.0
+            self._grow.start()
             self.show()
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setOpacity(self._grown)
+        scale = 0.85 + 0.15 * self._grown
+        painter.translate(self.width() / 2, self.height() / 2)
+        painter.scale(scale, scale)
+        painter.translate(-self.width() / 2, -self.height() / 2)
         fill = QColor(Colors.APP_BG)
         fill.setAlpha(225)
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)

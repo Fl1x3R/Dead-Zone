@@ -102,8 +102,11 @@ def test_blob_moves_from_one_language_to_the_other(qapp):
     start = morph.blob_span()
     assert start == pytest.approx((left.left(), left.right()))
     morph.select("en", animate=False)
-    morph._t = 0.5                       # посередині переходу крапля розтягнута на обидві мови
-    x1, x2 = morph.blob_span()
-    assert x2 - x1 > left.width() * 1.2
+    morph._span.snap(0.0, 0.0)
+    morph._span.go(1.0, 1.0)
+    widths = [(lambda s: s[1] - s[0])(morph.blob_span(i / 100)) for i in range(101)]
+    peak = widths.index(max(widths))
+    assert widths[peak] > left.width() * 1.2              # у дорозі повзунок розтягнутий на обидві мови
+    assert min(widths[peak:]) < left.width() * 0.97       # біля краю стискається
     morph._t = 1.0
     assert morph.blob_span() == pytest.approx((right.left(), right.right()))
